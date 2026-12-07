@@ -4,7 +4,7 @@ interface ShareEnv {
 
 import { buildZipStream } from "../api/_zip";
 import { contentDisposition } from "../api/_disposition";
-import { isInternalKey, sha256Hex, timingSafeEqual } from "../api/_apikey";
+import { isCollectionObject, isInternalKey, sha256Hex, timingSafeEqual } from "../api/_apikey";
 import { withUtf8Charset } from "../_contentType";
 
 const SHARES_PREFIX = "_$flaredrive$/shares/";
@@ -61,8 +61,10 @@ function sharePath(token: string): string {
 // 落地页内的下载/预览链接要继承 ?code=（旧式门禁直链），
 // 让这些子请求能通过与页面相同的提取码授予（cookie 之外的路径）
 function actionHref(request: Request, token: string, extra: Record<string, string>): string {
-  const code = new URL(request.url).searchParams.get("code");
+  const current = new URL(request.url).searchParams;
+  const code = current.get("code");
   const params = new URLSearchParams(extra);
+  if (!params.has("path") && current.has("path")) params.set("path", current.get("path")!);
   if (code) params.set("code", code);
   const query = params.toString();
   return query ? `${sharePath(token)}?${query}` : sharePath(token);
@@ -78,7 +80,7 @@ const PAGE_TEXT = {
     truncated: "内容较长，仅预览前一部分；完整内容请下载 .txt。",
     sizeLabel: "大小",
     sharedAtLabel: "分享时间",
-    folderBadge: "文件夹（zip 下载）",
+    folderBadge: "文件夹",
     incorrectCode: "提取码不正确",
     formTitle: "提取文件",
     formHint: "请输入提取码后查看文件",
@@ -94,7 +96,7 @@ const PAGE_TEXT = {
     truncated: "Preview shows the beginning only — download the .txt for the full text.",
     sizeLabel: "Size",
     sharedAtLabel: "Shared at",
-    folderBadge: "Folder (zip download)",
+    folderBadge: "Folder",
     incorrectCode: "Incorrect extract code",
     formTitle: "Extract file",
     formHint: "Enter the extract code to view the file",
@@ -253,6 +255,8 @@ type LandingPage = {
   /** Escaped-ready raw text for text/plain paste preview (already decoded) */
   textBody?: string | null;
   textTruncated?: boolean;
+  navigation?: string;
+  directory?: string;
 };
 
 function renderLandingPage(options: LandingPage) {
@@ -308,7 +312,7 @@ function renderLandingPage(options: LandingPage) {
   });
 })();
   </script>`
-    : `<a class="btn" href="${escapeHtml(options.downloadHref)}" download>${t.download}</a>`;
+    : `<a class="btn" href="${escapeHtml(options.downloadHref)}" download>${t.download}${options.isDir ? " ZIP" : ""}</a>`;
   const html = `<!DOCTYPE html>
 <html lang="${options.lang === "zh" ? "zh-CN" : "en"}">
 <head>
@@ -316,11 +320,20 @@ function renderLandingPage(options: LandingPage) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${name} · ${t.title}</title>
   <link rel="icon" href="/favicon.png" />
-  <style>${PAGE_CSS}</style>
+  <style>${PAGE_CSS}
+  .card.browser { width: min(1200px, 100%); max-width: 1200px; }
+  .browser .preview iframe { height: 75vh; }
+  .browser .preview img, .browser .preview video { max-height: 75vh; margin: auto; }
+  .entries { list-style: none; padding: 0; text-align: left; }
+  .entries li { display: flex; gap: 16px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #8884; }
+  .entries a { overflow-wrap: anywhere; }
+  .entries small { white-space: nowrap; }
+  </style>
 </head>
 <body>
-  <main class="card${showPaste ? " paste" : ""}">
+  <main class="card${showPaste ? " paste" : ""}${options.navigation !== undefined || options.directory !== undefined ? " browser" : ""}">
     <header class="bmark"><img src="/favicon.png" alt="" width="20" height="20">Davflare</header>
+    ${options.navigation || ""}
     <span class="badge">${escapeHtml(badge)}</span>
     <h1>${name}</h1>
     <dl class="meta">
@@ -329,6 +342,7 @@ function renderLandingPage(options: LandingPage) {
     </dl>
     ${pasteMarkup}
     ${previewMarkup}
+    ${options.directory || ""}
     ${actions}
   </main>
 </body>
@@ -380,6 +394,50 @@ async function loadMeta(bucket: R2Bucket, token: string): Promise<ShareMeta | nu
     return null;
   }
   return parsed;
+}
+
+async function selectSharePath(bucket: R2Bucket, request: Request, metadata: ShareMeta): Promise<Response | void> {
+  const relative = new URL(request.url).searchParams.get("path") || "";
+  if (!relative) return;
+  if (!metadata.isDir || relative.split("/").some((part) => !part || part === "." || part === "..") ||
+      /[\\\u0000-\u001f]/.test(relative) || isInternalKey(relative)) {
+    return new Response("Invalid share path", { status: 400 });
+  }
+  const key = `${metadata.key!.replace(/\/$/, "")}/${relative}`;
+  const object = await bucket.head(key);
+  const isDir = isCollectionObject(object) || (object === null &&
+    (await bucket.list({ prefix: `${key}/`, limit: 1 })).objects.length > 0);
+  if (object === null && !isDir) return new Response("File not found", { status: 404 });
+  metadata.key = key;
+  metadata.isDir = isDir;
+}
+
+function shareNavigation(request: Request, token: string): string {
+  const relative = new URL(request.url).searchParams.get("path") || "";
+  if (!relative) return "";
+  const parent = relative.split("/").slice(0, -1).join("/");
+  return `<nav><a href="${escapeHtml(actionHref(request, token, { path: parent }))}">${acceptLanguage(request) === "zh" ? "返回上级目录" : "Back to folder"}</a></nav>`;
+}
+
+async function directoryEntries(bucket: R2Bucket, request: Request, token: string, key: string): Promise<string> {
+  const params = new URL(request.url).searchParams;
+  const relative = params.get("path") || "";
+  const prefix = `${key.replace(/\/$/, "")}/`;
+  const listing = await bucket.list({ prefix, delimiter: "/", limit: 200, cursor: params.get("cursor") || undefined, include: ["httpMetadata", "customMetadata"] });
+  const entries = new Map<string, { directory: boolean; size: number }>();
+  for (const folder of listing.delimitedPrefixes) entries.set(folder.slice(prefix.length).replace(/\/$/, ""), { directory: true, size: 0 });
+  for (const object of listing.objects) {
+    const name = object.key.slice(prefix.length);
+    if (name) entries.set(name, { directory: entries.get(name)?.directory || isCollectionObject(object), size: object.size });
+  }
+  const rows = [...entries].filter(([name]) => !isInternalKey(name) && name !== "." && name !== "..").sort(([first, left], [second, right]) =>
+    Number(right.directory) - Number(left.directory) || first.localeCompare(second)).map(([name, entry]) => {
+    const href = actionHref(request, token, { path: relative ? `${relative}/${name}` : name });
+    return `<li><a href="${escapeHtml(href)}">${escapeHtml(name)}${entry.directory ? "/" : ""}</a><small>${entry.directory ? "" : escapeHtml(formatSize(entry.size))}</small></li>`;
+  });
+  const zh = acceptLanguage(request) === "zh";
+  const next = listing.truncated ? `<a href="${escapeHtml(actionHref(request, token, { cursor: listing.cursor }))}">${zh ? "下一页" : "Next page"}</a>` : "";
+  return `<ul class="entries">${rows.join("") || `<li>${zh ? "空文件夹" : "Empty folder"}</li>`}</ul>${next}`;
 }
 
 // 与 /api/download、WebDAV GET 相同的 Content-Range 计算（R2 range 语义）
@@ -441,7 +499,8 @@ export const onRequestPost: PagesFunction<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
   if (!token) return new Response("Not found", { status: 404 });
-  const target = sharePath(token);
+  const relative = new URL(request.url).searchParams.get("path");
+  const target = relative ? `${sharePath(token)}?${new URLSearchParams({ path: relative })}` : sharePath(token);
 
   const metadata = await loadMeta(env.BUCKET, token);
   if (metadata === null || !metadata.key) {
@@ -472,7 +531,7 @@ export const onRequestPost: PagesFunction<ShareEnv> = async (context) => {
   const headers = new Headers({ Location: target });
   headers.append(
     "Set-Cookie",
-    `${SHARE_COOKIE}=${await sha256Hex(required)}; Path=${target}; HttpOnly; SameSite=Lax${secure}`
+    `${SHARE_COOKIE}=${await sha256Hex(required)}; Path=${sharePath(token)}; HttpOnly; SameSite=Lax${secure}`
   );
   return new Response(null, { status: 303, headers });
 };
@@ -481,7 +540,6 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
   if (!token) return new Response("Not found", { status: 404 });
-  const target = sharePath(token);
 
   const metadata = await loadMeta(env.BUCKET, token);
   if (metadata === null) {
@@ -496,8 +554,12 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
     return new Response("分享链接已过期", { status: 410 });
   }
 
-  const gated = await gateExtractCode(request, metadata, target);
+  const gated = await gateExtractCode(request, metadata, actionHref(request, token, {}));
   if (gated) return gated;
+
+  const folderShare = metadata.isDir;
+  const invalidPath = await selectSharePath(env.BUCKET, request, metadata);
+  if (invalidPath) return invalidPath;
 
   const url = new URL(request.url);
   const wantsDownload = url.searchParams.get("download") === "1";
@@ -505,7 +567,6 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
   const name = metadata.key.split("/").pop() || "download";
   const downloadHref = actionHref(request, token, { download: "1" });
 
-  // 目录分享没有内容预览：默认落地页，?download=1 / ?raw=1 都给 zip 流
   if (metadata.isDir) {
     if (!wantsDownload && !wantsRaw) {
       return renderLandingPage({
@@ -517,6 +578,8 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
         createdAt: metadata.createdAt ?? null,
         downloadHref,
         previewHref: "",
+        navigation: shareNavigation(request, token),
+        directory: await directoryEntries(env.BUCKET, request, token, metadata.key),
       });
     }
     const stream = await buildZipStream(env.BUCKET, [metadata.key], {
@@ -563,6 +626,7 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
       previewHref: actionHref(request, token, { raw: "1" }),
       textBody,
       textTruncated,
+      navigation: folderShare ? shareNavigation(request, token) : undefined,
     });
   }
 
@@ -625,6 +689,9 @@ export const onRequestHead: PagesFunction<ShareEnv> = async (context) => {
     return new Response(null, { status: 403 });
   }
 
+  const invalidPath = await selectSharePath(env.BUCKET, request, metadata);
+  if (invalidPath) return new Response(null, { status: invalidPath.status });
+
   const url = new URL(request.url);
   const wantsDownload = url.searchParams.get("download") === "1";
   const wantsRaw = url.searchParams.get("raw") === "1";
@@ -660,5 +727,7 @@ export const onRequestHead: PagesFunction<ShareEnv> = async (context) => {
     "Content-Type",
     withUtf8Charset(object.httpMetadata?.contentType || "application/octet-stream")
   );
+  headers.set("Cache-Control", "no-store");
+  applyShareHardening(headers);
   return new Response(null, { headers });
 };

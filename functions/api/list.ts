@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   decodeRawPath,
@@ -116,6 +117,7 @@ function sortItems(items: ListItem[]): ListItem[] {
 }
 
 export const onRequestGet: PagesFunction<ListEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

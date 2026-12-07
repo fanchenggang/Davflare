@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   copyThenDelete,
@@ -62,6 +63,7 @@ async function readRenameInput(request: Request): Promise<
 }
 
 export const onRequestPost: PagesFunction<RenameEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import { contentDisposition } from "./_disposition";
 import { withUtf8Charset } from "../_contentType";
 import {
@@ -69,6 +70,7 @@ function calcContentRange(object: R2ObjectBody) {
 }
 
 export const onRequestGet: PagesFunction<DownloadEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

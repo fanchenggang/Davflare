@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   conflictBackupKey,
@@ -82,6 +83,7 @@ async function uniqueDirBackupKey(
 }
 
 export const onRequestPost: PagesFunction<BackupEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

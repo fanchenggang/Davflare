@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import { featureDisabledResponse, loadFeatureFlags } from "../_flags";
 import {
   SITE_PASSWORD_MAX_LEN,
@@ -957,6 +958,7 @@ async function publishBookshelf(
 }
 
 export const onRequestGet: PagesFunction<SitesApiEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,
@@ -1021,6 +1023,7 @@ export const onRequestGet: PagesFunction<SitesApiEnv> = async (context) => {
 };
 
 export const onRequestPost: PagesFunction<SitesApiEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,
@@ -1217,6 +1220,7 @@ export const onRequestPost: PagesFunction<SitesApiEnv> = async (context) => {
 };
 
 export const onRequestDelete: PagesFunction<SitesApiEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,

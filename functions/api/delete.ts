@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   deleteDirectory,
@@ -17,6 +18,7 @@ interface DeleteEnv {
 }
 
 export const onRequestDelete: PagesFunction<DeleteEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

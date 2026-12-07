@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   decodeRawPath,
@@ -31,6 +32,7 @@ function normalizeDirKey(raw: string | null): string | Response {
 }
 
 export const onRequestPost: PagesFunction<MkdirEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

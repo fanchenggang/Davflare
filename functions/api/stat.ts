@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   isCollectionObject,
@@ -15,6 +16,7 @@ interface StatEnv {
 
 /** 单对象元数据：供 MCP stat 工具与脚本判断存在性/大小/类型 */
 export const onRequestGet: PagesFunction<StatEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

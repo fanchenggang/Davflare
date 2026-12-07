@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 /**
  * 文件收集链接匿名路由（无需登录，令牌即凭据）：
  *   GET|HEAD /collect/{token}            上传页
@@ -36,6 +37,7 @@ const ACTIONS: Record<string, string> = {
 };
 
 export const onRequest: PagesFunction<CollectEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const method = request.method.toUpperCase();
   const [token, action, ...rest] = segmentsFromParams(context.params as Record<string, unknown>);

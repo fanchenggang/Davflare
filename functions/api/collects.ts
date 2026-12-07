@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 /**
  * 文件收集链接管理（需登录：Basic 会话或 API key，与 /api/shares 相同）。
  *   GET    /api/collects                    列出全部收集链接
@@ -70,7 +71,8 @@ export function sanitizeCollectNote(raw: unknown): string {
   return Array.from(raw.replace(NOTE_STRIP_RE, "").trim()).slice(0, COLLECT_NOTE_MAX).join("");
 }
 
-export const onRequestGet: PagesFunction<CollectsEnv> = async ({ request, env }) => {
+export const onRequestGet: PagesFunction<CollectsEnv> = async (context) => {
+  const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   const origin = new URL(request.url).origin;
   const items: Array<ReturnType<typeof collectView>> = [];
@@ -90,7 +92,8 @@ export const onRequestGet: PagesFunction<CollectsEnv> = async ({ request, env })
   return jsonResponse(items);
 };
 
-export const onRequestPost: PagesFunction<CollectsEnv> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<CollectsEnv> = async (context) => {
+  const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   let body: Record<string, unknown>;
   try {
@@ -167,7 +170,8 @@ function tokenParam(request: Request): string | null {
   return isCollectToken(token) ? token : null;
 }
 
-export const onRequestPatch: PagesFunction<CollectsEnv> = async ({ request, env }) => {
+export const onRequestPatch: PagesFunction<CollectsEnv> = async (context) => {
+  const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   const token = tokenParam(request);
   if (!token) return textResponse("Bad Request", 400);
@@ -187,7 +191,8 @@ export const onRequestPatch: PagesFunction<CollectsEnv> = async ({ request, env 
   return jsonResponse(collectView(token, result, new URL(request.url).origin));
 };
 
-export const onRequestDelete: PagesFunction<CollectsEnv> = async ({ request, env }) => {
+export const onRequestDelete: PagesFunction<CollectsEnv> = async (context) => {
+  const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   const token = tokenParam(request);
   if (!token) return textResponse("Bad Request", 400);

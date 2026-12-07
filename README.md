@@ -31,7 +31,8 @@ Share (expiry + extract code):
 ## Features
 
 - Chunked web uploads, folders, search, drag-and-drop, image/video/PDF thumbnails
-- Share links with expiry or forever, extract code, folder zip; zero-JS preview for media/PDF, monospace preview + copy for `text/plain`
+- Share links with expiry or forever and extract codes; browse nested folders, preview individual files in a wide view, or download a folder ZIP; media/PDF previews and monospace preview + copy for `text/plain`
+- Configurable storage capacity in Settings, with stored/reserved usage and server-side limits across WebDAV, API, MCP, images, collections and site publishing. [Accounting, deployment and recovery](docs/storage-limits.md). Capacity limits are not billing caps.
 - **Quick paste**: toolbar paste → `.txt` + existing shares (expiry / extract code) — a self-hosted Pastebin
 - **Paste screenshot → CDN**: Ctrl/Cmd+V in the file manager, Image host page, or Settings — uploads via `POST /api/images`, toast copies `https://<SITES_HOST>/i/{id}`
 - **PDF library / bookshelf**: publish a PDF/EPUB folder to `sites/{slug}/` with open/download + optional covers

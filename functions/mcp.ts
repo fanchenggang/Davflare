@@ -1,3 +1,4 @@
+import { StorageError, storageContext } from "./_storage";
 import { authorizeApiKey } from "./api/_apikey";
 import { featureDisabledResponse, loadFeatureFlags } from "./_flags";
 import { onRequestPost as copyOnPost } from "./api/copy";
@@ -37,6 +38,8 @@ import {
 import {
   dispatchMcpRequest,
   parseJsonRpcBody,
+  rpcResult,
+  toolError,
   type JsonRpcResponse,
   type ToolCallApis,
 } from "./_mcp";
@@ -98,6 +101,7 @@ function cloneApiRequest(
   }
   const hasBody = init?.body !== undefined && method !== "GET" && method !== "HEAD";
   if (!hasBody) delete headers["content-type"];
+  if (hasBody && ArrayBuffer.isView(init!.body)) headers["content-length"] = String(init!.body.byteLength);
   return new Request(url.toString(), {
     method,
     headers,
@@ -349,6 +353,7 @@ function makeApis(context: McpContext): ToolCallApis {
 }
 
 export const onRequest: PagesFunction<McpEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const flags = await loadFeatureFlags(env.BUCKET);
   if (!flags.mcp || !flags.apiKey) {
@@ -376,7 +381,10 @@ export const onRequest: PagesFunction<McpEnv> = async (context) => {
   const parsed = parseJsonRpcBody(raw);
   if (!parsed.ok) return rpcResponse(parsed.body);
 
-  const result = await dispatchMcpRequest(parsed.rpc, makeApis(context));
+  const result = await dispatchMcpRequest(parsed.rpc, makeApis(context)).catch((error) => {
+    if (!(error instanceof StorageError)) throw error;
+    return { kind: "rpc" as const, body: rpcResult(parsed.rpc.id ?? null, toolError(error.message)) };
+  });
   if (result.kind === "accepted") {
     return new Response(null, { status: 202, headers: CORS });
   }
