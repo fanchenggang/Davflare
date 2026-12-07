@@ -45,6 +45,10 @@ try {
   apiKey = await (await json("/api/keys", "POST", { name: prefix })).json();
   const apiAuth = { Authorization: `Bearer ${apiKey.key}` };
   await call("/api/list", { headers: apiAuth });
+  const largeContent = Buffer.alloc(2_000_000, 65);
+  const largeMcp = await (await json("/mcp", "POST", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "upload", arguments: { path: prefix, name: "mcp-large.bin", content: largeContent.toString("base64"), encoding: "base64" } } }, 200, apiAuth)).json();
+  assert.notEqual(largeMcp.result.isError, true);
+  assert.deepEqual(Buffer.from(await (await call(`/webdav/${prefix}/mcp-large.bin`)).arrayBuffer()), largeContent);
   const collect = await (await json("/api/collects", "POST", { folder: `${prefix}/sub` }, 201)).json();
   collectToken = collect.token;
   const collectionUpload = await (await json(`/collect/${collectToken}/create`, "POST", { name: "collected.txt", size: 20, type: "text/plain" })).json();
