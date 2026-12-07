@@ -645,7 +645,8 @@ describe("share directory (zip download)", () => {
     const response = await callShareGet(bucket, "dir");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain("Folder (zip download)");
+    expect(html).toContain("Folder");
+    expect(html).toContain("Download ZIP");
     expect(html).not.toContain("<iframe");
   });
 

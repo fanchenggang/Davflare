@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   isSessionOrKeyAuthorized,
   jsonResponse,
@@ -105,6 +106,7 @@ async function listImages(
 }
 
 export const onRequestGet: PagesFunction<ImagesEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,
@@ -124,6 +126,7 @@ export const onRequestGet: PagesFunction<ImagesEnv> = async (context) => {
 };
 
 export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,
@@ -192,6 +195,7 @@ export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
 };
 
 export const onRequestDelete: PagesFunction<ImagesEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,

@@ -220,7 +220,7 @@ DTHEAD=$(curl -s --noproxy '*' -o /dev/null -w "%{http_code}|%{content_type}" -I
 assert_contains "dir share HEAD 200 landing-html" "$DTHEAD" "200|text/html"
 DTZIPHEAD=$(curl -s --noproxy '*' -o /dev/null -w "%{http_code}|%{content_type}" -I "$BASE/share/$DTOKEN?download=1")
 assert_contains "dir share HEAD download=1 zip" "$DTZIPHEAD" "200|application/zip"
-assert_contains "dir landing folder badge" "$(curl -s --noproxy '*' "$BASE/share/$DTOKEN")" "Folder (zip download)"
+assert_contains "dir landing folder badge" "$(curl -s --noproxy '*' "$BASE/share/$DTOKEN")" 'class="badge">Folder</span>'
 # 过期：expiresInHours 接受小数（0.00001h = 36ms），落地页与直链都应 410
 EXP_SHARE=$(curl -s --noproxy '*' -X POST "$BASE/api/shares" -H "$BASIC" -H "Content-Type: application/json" -d "{\"key\":\"$DIR/apitest/shareable.txt\",\"expiresInHours\":0.00001}")
 ETOKEN=$(echo "$EXP_SHARE" | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")

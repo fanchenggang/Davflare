@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   isSessionOrKeyAuthorized,
   textResponse,
@@ -10,6 +11,7 @@ interface SearchEnv {
 }
 
 export const onRequestGet: PagesFunction<SearchEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
 
   if (

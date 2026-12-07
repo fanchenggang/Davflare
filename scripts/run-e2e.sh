@@ -77,6 +77,7 @@ fi
 
 echo "== 运行 api-e2e.sh =="
 BASE="$BASE" WEBDAV_USER="$WEBDAV_USER" WEBDAV_PASS="$WEBDAV_PASS" SITES_HOST="$SITES_HOST" bash scripts/api-e2e.sh
+BASE="$BASE" WEBDAV_USER="$WEBDAV_USER" WEBDAV_PASS="$WEBDAV_PASS" node scripts/storage-share-e2e.mjs
 
 echo "== litmus (basic / copymove / props) =="
 # 复用已起的 wrangler；SKIP_BUILD=1 且不另起进程 —— 直接对本机 BASE 跑 litmus

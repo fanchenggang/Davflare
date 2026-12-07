@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   ensureFolderMarkers,
   isInternalKey,
@@ -113,6 +114,7 @@ async function listTrashItems(bucket: R2Bucket) {
 }
 
 export const onRequestGet: PagesFunction<TrashEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
     request,
@@ -130,6 +132,7 @@ export const onRequestGet: PagesFunction<TrashEnv> = async (context) => {
 };
 
 export const onRequestPost: PagesFunction<TrashEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
     request,
@@ -148,6 +151,7 @@ export const onRequestPost: PagesFunction<TrashEnv> = async (context) => {
 };
 
 export const onRequestDelete: PagesFunction<TrashEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
     request,

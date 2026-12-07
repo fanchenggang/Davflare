@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 // WebDAV 方法实现与请求分发；工具层在 davUtil/davXml/davLock，类型在 davTypes。
 import { utf8ToBase64 } from "../api/_apikey";
 import { applyStoredContentHardening, withUtf8Charset } from "../_contentType";
@@ -1423,6 +1424,7 @@ function addCorsHeaders(response: Response, request: Request): Response {
 }
 
 export const onRequest: PagesFunction<WebDavEnv> = async function (context) {
+  context = storageContext(context);
   const response = await handleRequest(context);
   return addCorsHeaders(response, context.request);
 };

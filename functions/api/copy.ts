@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   copyObject,
@@ -62,6 +63,7 @@ async function readCopyInput(request: Request): Promise<
 }
 
 export const onRequestPost: PagesFunction<CopyEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

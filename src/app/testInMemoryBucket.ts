@@ -368,6 +368,7 @@ export class InMemoryBucket {
       return null;
     }
     const bytes = await streamToBytes(value);
+    if (!evaluateOnlyIf(options?.onlyIf, this.objects.get(key))) return null;
     const stored: StoredObject = {
       key,
       bytes,

@@ -156,6 +156,9 @@ export async function handleCollectCreate(
     if (check) return { write: false, result: check };
     fresh.pending[upload.uploadId] = { staging, name, size, contentType, at };
     return { write: true, result: null };
+  }).catch(async (error) => {
+    await abortCollectUpload(bucket, staging, upload.uploadId);
+    throw error;
   });
   if (!mutation.ok || mutation.result !== null) {
     await abortCollectUpload(bucket, staging, upload.uploadId);

@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   isInternalKey,
   jsonResponse,
@@ -48,6 +49,7 @@ async function countDirectChildren(
  * 单个路径失败不进结果（前端保留占位文案）。
  */
 export const onRequestPost: PagesFunction<CountsEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
     return textResponse("Unauthorized", 401);

@@ -24,6 +24,7 @@ import ImageHostExportCard from "./ImageHostExportCard";
 import McpExportCard from "./McpExportCard";
 import AgentsSkillCard from "./AgentsSkillCard";
 import MobileUploadCard from "./MobileUploadCard";
+import StorageCard from "./StorageCard";
 
 const SWITCHES: Array<{
   key: FeatureFlagName;
@@ -114,6 +115,7 @@ function SettingsView({
           <Typography variant="body2">{strings.imagesHostMissingHint}</Typography>
         </Alert>
       )}
+      <StorageCard />
       <Typography variant="subtitle1" sx={{ mb: 1.5 }}>{strings.featureSettings}</Typography>
       <Stack spacing={1.5}>
         {SWITCHES.map((item) => (

@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   hasApiKeyHeader,
   jsonResponse,
@@ -46,6 +47,7 @@ function configBody(
 }
 
 export const onRequestGet: PagesFunction<ConfigEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
     return textResponse("Unauthorized", 401);
@@ -56,6 +58,7 @@ export const onRequestGet: PagesFunction<ConfigEnv> = async (context) => {
 };
 
 export const onRequestPatch: PagesFunction<ConfigEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = authorizeConfigWrite(
     request,

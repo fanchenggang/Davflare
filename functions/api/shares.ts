@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   isCollectionObject,
   isInternalKey,
@@ -64,6 +65,7 @@ async function readShares(
 }
 
 export const onRequestGet: PagesFunction<SharesEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,
@@ -79,6 +81,7 @@ export const onRequestGet: PagesFunction<SharesEnv> = async (context) => {
 };
 
 export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,
@@ -160,6 +163,7 @@ export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
 };
 
 export const onRequestDelete: PagesFunction<SharesEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
       request,

@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
   INTERNAL_PREFIX,
@@ -185,6 +186,7 @@ function parsePartNumber(raw: string | null): number | Response {
 }
 
 export const onRequestPost: PagesFunction<UploadEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;
@@ -318,6 +320,7 @@ export const onRequestPost: PagesFunction<UploadEnv> = async (context) => {
 
 // —— 分块上传 ②：上传分块（PUT /api/upload?path=&uploadId=&partNumber=，原始请求体）——
 export const onRequestPut: PagesFunction<UploadEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;
@@ -343,6 +346,7 @@ export const onRequestPut: PagesFunction<UploadEnv> = async (context) => {
 
 // —— 分块上传 ④：放弃（DELETE /api/upload?path=&uploadId=）——
 export const onRequestDelete: PagesFunction<UploadEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
   if (auth instanceof Response) return auth;

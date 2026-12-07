@@ -1,3 +1,4 @@
+import { storageContext } from "../_storage";
 import {
   KEYS_PREFIX,
   StoredApiKey,
@@ -66,6 +67,7 @@ async function listKeysSorted(bucket: R2Bucket): Promise<StoredApiKey[]> {
 }
 
 export const onRequestGet: PagesFunction<KeysEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
     return textResponse("Unauthorized", 401);
@@ -75,6 +77,7 @@ export const onRequestGet: PagesFunction<KeysEnv> = async (context) => {
 };
 
 export const onRequestPost: PagesFunction<KeysEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
     return textResponse("Unauthorized", 401);
@@ -133,6 +136,7 @@ export const onRequestPost: PagesFunction<KeysEnv> = async (context) => {
 };
 
 export const onRequestDelete: PagesFunction<KeysEnv> = async (context) => {
+  context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
     return textResponse("Unauthorized", 401);

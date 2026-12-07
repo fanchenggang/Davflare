@@ -1,0 +1,313 @@
+export const STORAGE_KEY = "_$flaredrive$/storage.json";
+
+type Pending = { keys: string[]; bytes: number; startedAt: string; failed?: boolean };
+type Upload = { key: string; parts: Record<string, { size: number; etag: string }> };
+type StorageState = {
+  version: 1;
+  ready: boolean;
+  limitBytes: number | null;
+  usedBytes: number;
+  pending: Record<string, Pending>;
+  uploads: Record<string, Upload>;
+};
+
+export class StorageError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+const originals = new WeakMap<R2Bucket, R2Bucket>();
+export function storageBucket(bucket: R2Bucket): R2Bucket { return originals.get(bucket) || bucket; }
+
+export function storageContext<Env extends { BUCKET: R2Bucket }, Params extends string, Data>(context: EventContext<Env, Params, Data>): EventContext<Env, Params, Data> {
+  const shared = (context.data as { storageQuota?: { errors: StorageError[] } }).storageQuota;
+  if (!shared) return context;
+  const storage = withStorageQuota(context.env.BUCKET, context.request, (error) => shared.errors.push(error));
+  return { ...context, env: { ...context.env, BUCKET: storage.bucket } };
+}
+
+async function scanBytes(bucket: R2Bucket): Promise<number> {
+  let bytes = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await bucket.list({ cursor });
+    for (const object of page.objects) if (object.key !== STORAGE_KEY) bytes += object.size;
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return bytes;
+}
+
+async function readState(bucket: R2Bucket) {
+  const object = await bucket.get(STORAGE_KEY);
+  if (!object) return null;
+  const state = await object.json<StorageState>();
+  if (state.version !== 1) throw new StorageError(503, "Unsupported storage accounting version");
+  return { state, etag: object.etag };
+}
+
+async function initialize(bucket: R2Bucket): Promise<void> {
+  const state: StorageState = { version: 1, ready: false, limitBytes: null, usedBytes: 0, pending: {}, uploads: {} };
+  const claimed = await bucket.put(STORAGE_KEY, JSON.stringify(state), { onlyIf: { etagDoesNotMatch: "*" } });
+  if (!claimed) return;
+  try {
+    state.usedBytes = await scanBytes(bucket);
+    state.ready = true;
+    await bucket.put(STORAGE_KEY, JSON.stringify(state), { onlyIf: { etagMatches: claimed.etag } });
+  } catch (error) {
+    const current = await bucket.head(STORAGE_KEY);
+    if (current?.etag === claimed.etag) await bucket.delete(STORAGE_KEY);
+    throw error;
+  }
+}
+
+async function mutate<T>(bucket: R2Bucket, update: (state: StorageState) => T): Promise<T> {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    try {
+      const loaded = await readState(bucket);
+      if (!loaded) { await initialize(bucket); continue; }
+      if (!loaded.state.ready) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        continue;
+      }
+      const result = update(loaded.state);
+      const saved = await bucket.put(STORAGE_KEY, JSON.stringify(loaded.state), { onlyIf: { etagMatches: loaded.etag } });
+      if (saved) return result;
+    } catch (error) {
+      if (!/429|rate.?limit|too many requests/i.test(String(error))) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, Math.min(1000, 50 * 2 ** attempt) + Math.random() * 100));
+  }
+  throw new StorageError(503, "Storage accounting is busy; retry later");
+}
+
+function multipartBytes(state: StorageState): number {
+  return Object.values(state.uploads).reduce((total, upload) => total + Object.values(upload.parts).reduce((sum, part) => sum + part.size, 0), 0);
+}
+
+function occupiedBytes(state: StorageState): number {
+  return state.usedBytes + multipartBytes(state) + Object.values(state.pending).reduce((sum, item) => sum + item.bytes, 0);
+}
+
+function checkLimit(state: StorageState, extra: number) {
+  if (extra > 0 && state.limitBytes !== null && occupiedBytes(state) + extra > state.limitBytes) {
+    throw new StorageError(507, "Storage limit exceeded. Free space or increase the limit in Settings.");
+  }
+}
+
+export async function storageStatus(input: R2Bucket) {
+  const bucket = storageBucket(input);
+  if (!(await readState(bucket))) await initialize(bucket);
+  const loaded = await readState(bucket);
+  if (!loaded || !loaded.state.ready) throw new StorageError(503, "Storage recount in progress; retry later");
+  const state = loaded.state;
+  const reservedBytes = occupiedBytes(state) - state.usedBytes;
+  return { usedBytes: state.usedBytes, reservedBytes, limitBytes: state.limitBytes, pendingOperations: Object.keys(state.pending).length, failedOperations: Object.values(state.pending).filter((entry) => entry.failed).length, incompleteUploads: Object.keys(state.uploads).length };
+}
+
+export async function setStorageLimit(input: R2Bucket, limitBytes: number | null) {
+  if (limitBytes !== null && (!Number.isSafeInteger(limitBytes) || limitBytes <= 0)) throw new StorageError(400, "limitBytes must be a positive integer or null");
+  const bucket = storageBucket(input);
+  await mutate(bucket, (state) => { state.limitBytes = limitBytes; });
+  return storageStatus(bucket);
+}
+
+export async function recountStorage(input: R2Bucket, recover = false) {
+  const bucket = storageBucket(input);
+  await mutate(bucket, (state) => {
+    if (Object.values(state.pending).some((entry) => !recover || !entry.failed)) throw new StorageError(409, "Storage writes are still pending; stop clients before recovery");
+    state.ready = false;
+  });
+  const loaded = (await readState(bucket))!;
+  if (recover) {
+    try {
+      for (const [uploadId, upload] of Object.entries(loaded.state.uploads)) {
+        try { await bucket.resumeMultipartUpload(upload.key, uploadId).abort(); }
+        catch (error) { if (!/not found|does not exist|already (?:closed|completed|aborted)/i.test(String(error))) throw error; }
+      }
+      loaded.state.uploads = {};
+      loaded.state.pending = {};
+    } catch (error) {
+      loaded.state.ready = true;
+      await bucket.put(STORAGE_KEY, JSON.stringify(loaded.state), { onlyIf: { etagMatches: loaded.etag } });
+      throw error;
+    }
+  }
+  try {
+    loaded.state.usedBytes = await scanBytes(bucket);
+    loaded.state.ready = true;
+    const saved = await bucket.put(STORAGE_KEY, JSON.stringify(loaded.state), { onlyIf: { etagMatches: loaded.etag } });
+    if (!saved) throw new StorageError(503, "Storage recount conflicted; retry later");
+  } catch (error) {
+    loaded.state.ready = true;
+    await bucket.put(STORAGE_KEY, JSON.stringify(loaded.state), { onlyIf: { etagMatches: loaded.etag } });
+    throw error;
+  }
+  return storageStatus(bucket);
+}
+
+export function withStorageQuota(input: R2Bucket, request: Request, onError?: (error: StorageError) => void): { bucket: R2Bucket } {
+  const bucket = storageBucket(input);
+  const sizes = new WeakMap<ReadableStream, number>();
+  const contentLength = request.headers.get("Content-Length");
+  if (request.body && contentLength !== null && /^\d+$/.test(contentLength)) sizes.set(request.body, Number(contentLength));
+
+  function sizeOf(value: ReadableStream | ArrayBuffer | ArrayBufferView | string | null | Blob): number {
+    if (value === null) return 0;
+    if (typeof value === "string") return new TextEncoder().encode(value).byteLength;
+    if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) return value.byteLength;
+    if (value instanceof Blob) return value.size;
+    const size = sizes.get(value as ReadableStream);
+    if (size === undefined || !Number.isSafeInteger(size)) throw new StorageError(411, "Upload requires a known Content-Length");
+    return size;
+  }
+
+  async function begin(keys: string[]): Promise<string> {
+    const id = crypto.randomUUID();
+    await mutate(bucket, (state) => {
+      if (Object.values(state.pending).some((entry) => entry.keys.some((key) => keys.includes(key)))) throw new StorageError(503, "This file has a pending write; retry later");
+      if (Object.keys(state.pending).length >= 100) throw new StorageError(503, "Too many pending storage writes");
+      state.pending[id] = { keys, bytes: 0, startedAt: new Date().toISOString() };
+    });
+    return id;
+  }
+
+  async function finish(id: string, update: (state: StorageState) => void = () => {}) {
+    await mutate(bucket, (state) => {
+      if (!state.pending[id]) throw new StorageError(503, "Storage reservation is missing");
+      update(state);
+      delete state.pending[id];
+    });
+  }
+
+  async function reserve(id: string, bytes: number) {
+    if (bytes === 0) return;
+    await mutate(bucket, (state) => {
+      checkLimit(state, bytes);
+      state.pending[id].bytes = bytes;
+    });
+  }
+
+  async function guarded<T>(action: () => Promise<T>): Promise<T> {
+    try { return await action(); }
+    catch (error) {
+      if (error instanceof StorageError) onError?.(error);
+      throw error;
+    }
+  }
+
+  async function write<T>(id: string, action: () => Promise<T>): Promise<T> {
+    try { return await action(); }
+    catch (error) {
+      await mutate(bucket, (state) => { if (state.pending[id]) state.pending[id].failed = true; });
+      throw error;
+    }
+  }
+
+  function multipart(upload: R2MultipartUpload): R2MultipartUpload {
+    const resource = `upload:${upload.uploadId}`;
+    return {
+      key: upload.key,
+      uploadId: upload.uploadId,
+      uploadPart: (partNumber, value, options) => guarded(async () => {
+        const size = sizeOf(value);
+        const id = await begin([resource]);
+        try {
+          await mutate(bucket, (state) => {
+            const entry = state.uploads[upload.uploadId];
+            if (!entry || entry.key !== upload.key) throw new StorageError(409, "Restart this upload to enable storage accounting");
+            const extra = Math.max(0, size - (entry.parts[String(partNumber)]?.size || 0));
+            checkLimit(state, extra);
+            state.pending[id].bytes = extra;
+          });
+        } catch (error) { await finish(id); throw error; }
+        return write(id, async () => {
+          const part = await upload.uploadPart(partNumber, value, options);
+          await finish(id, (state) => { state.uploads[upload.uploadId].parts[String(partNumber)] = { size, etag: part.etag }; });
+          return part;
+        });
+      }),
+      complete: (parts) => guarded(async () => {
+        const id = await begin([resource, `object:${upload.key}`]);
+        let previous: R2Object | null;
+        try {
+          const loaded = (await readState(bucket))!;
+          const entry = loaded.state.uploads[upload.uploadId];
+          if (!entry || entry.key !== upload.key || parts.some((part) => entry.parts[String(part.partNumber)]?.etag !== part.etag)) throw new StorageError(409, "Upload parts are not accounted for; restart the upload");
+          previous = await bucket.head(upload.key);
+        } catch (error) { await finish(id); throw error; }
+        return write(id, async () => {
+          const object = await upload.complete(parts);
+          await finish(id, (state) => {
+            state.usedBytes += object.size - (previous?.size || 0);
+            delete state.uploads[upload.uploadId];
+          });
+          return object;
+        });
+      }),
+      abort: () => guarded(async () => {
+        const id = await begin([resource]);
+        await write(id, async () => {
+          await upload.abort();
+          await finish(id, (state) => { delete state.uploads[upload.uploadId]; });
+        });
+      }),
+    };
+  }
+
+  const wrapped = new Proxy(bucket, {
+    get(target, property) {
+      if (property === "put") return (key: string, value: Parameters<R2Bucket["put"]>[1], options?: R2PutOptions) => guarded(async () => {
+        if (key === STORAGE_KEY) throw new StorageError(403, "Storage accounting is protected");
+        const size = sizeOf(value);
+        const id = await begin([`object:${key}`]);
+        let previous: R2Object | null;
+        try {
+          previous = await bucket.head(key);
+          await reserve(id, Math.max(0, size - (previous?.size || 0)));
+        } catch (error) { await finish(id); throw error; }
+        return write(id, async () => {
+          const object = await bucket.put(key, value, options);
+          await finish(id, (state) => { if (object) state.usedBytes += object.size - (previous?.size || 0); });
+          return object;
+        });
+      });
+      if (property === "delete") return (keys: string | string[]) => guarded(async () => {
+        const selected = [...new Set(Array.isArray(keys) ? keys : [keys])];
+        if (selected.includes(STORAGE_KEY)) throw new StorageError(403, "Storage accounting is protected");
+        const id = await begin(selected.map((key) => `object:${key}`));
+        await write(id, async () => {
+          const objects = await Promise.all(selected.map((key) => bucket.head(key)));
+          await bucket.delete(selected);
+          await finish(id, (state) => { state.usedBytes -= objects.reduce((sum, object) => sum + (object?.size || 0), 0); });
+        });
+      });
+      if (property === "get") return async (key: string, options?: R2GetOptions) => {
+        const object = await bucket.get(key, options);
+        if (object && "body" in object && object.body) {
+          const range = object.range;
+          const size = !range ? object.size : "suffix" in range ? Math.min(range.suffix, object.size) : Math.min(range.length ?? object.size, object.size - (range.offset || 0));
+          sizes.set(object.body, size);
+        }
+        return object;
+      };
+      if (property === "createMultipartUpload") return (key: string, options?: R2MultipartOptions) => guarded(async () => {
+        if (key === STORAGE_KEY) throw new StorageError(403, "Storage accounting is protected");
+        const upload = await bucket.createMultipartUpload(key, options);
+        try {
+          await mutate(bucket, (state) => {
+            if (Object.keys(state.uploads).length >= 100) throw new StorageError(503, "Too many incomplete uploads; cancel unused uploads first");
+            state.uploads[upload.uploadId] = { key, parts: {} };
+          });
+        } catch (error) { await upload.abort(); throw error; }
+        return multipart(upload);
+      });
+      if (property === "resumeMultipartUpload") return (key: string, uploadId: string) => {
+        if (key === STORAGE_KEY) throw new StorageError(403, "Storage accounting is protected");
+        return multipart(bucket.resumeMultipartUpload(key, uploadId));
+      };
+      const value = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  originals.set(wrapped, bucket);
+  return { bucket: wrapped };
+}
