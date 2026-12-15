@@ -165,3 +165,14 @@ describe("FileGrid thumbnails (#149)", () => {
     expect(screen.getAllByTestId("mime-icon").length).toBeGreaterThanOrEqual(3);
   });
 });
+
+test.each(["list", "grid"] as const)("%s keeps long extensions visible and opens details without preview", view => {
+  const item = { ...file, name: "工作报告2026年最终修订版.txt" };
+  const onDetails = vi.fn();
+  const { props } = renderList({ files: [item], view, onDetails });
+  expect(screen.getByText(".txt")).toBeInTheDocument();
+  expect(screen.getByTitle(item.name)).toHaveTextContent(item.name);
+  fireEvent.click(screen.getByLabelText(`${item.name} ${translate("detailsOpen")}`));
+  expect(onDetails).toHaveBeenCalledWith(item);
+  expect(props.onOpen).not.toHaveBeenCalled();
+});

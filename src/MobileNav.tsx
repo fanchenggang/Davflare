@@ -19,12 +19,14 @@ function NavButton({
   label,
   onClick,
   active = false,
+  primary = false,
   badge,
 }: {
   icon: React.ReactNode;
   label: string;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
   active?: boolean;
+  primary?: boolean;
   badge?: React.ReactNode;
 }) {
   return (
@@ -56,6 +58,10 @@ function NavButton({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          ...(primary && {
+            bgcolor: "primary.main", color: "primary.contrastText",
+            borderRadius: "18px", px: 2, py: 0.25,
+          }),
           transition: `transform ${MOTION.base}ms ${MOTION.spring}`,
         },
         "@media (prefers-reduced-motion: reduce)": {
@@ -113,6 +119,7 @@ function MobileNav({
         <CircularProgress
           variant="determinate"
           value={overallPercent}
+          color="inherit"
           size={30}
           thickness={3.5}
           sx={{ position: "absolute", left: -3, top: -3 }}
@@ -151,6 +158,7 @@ function MobileNav({
           <NavButton
             icon={<CloudUploadIcon />}
             label={strings.upload}
+            primary
             badge={uploadIcon}
             onClick={(event) => setUploadAnchor(event.currentTarget)}
           />

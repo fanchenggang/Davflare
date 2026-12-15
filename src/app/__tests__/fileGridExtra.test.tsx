@@ -142,7 +142,8 @@ describe("FileGrid extras", () => {
         emptyMessage={null}
       />
     );
-    const row = screen.getByText(file.name).closest("[data-file-key]")!;
+    const row = screen.getByTitle(file.name).closest("[data-file-key]")!;
+    expect(row).toHaveTextContent(file.name);
     fireEvent.keyDown(row, { key: "Enter" });
     expect(onOpen).toHaveBeenCalledWith(file.key);
     fireEvent.keyDown(row, { key: " " });
@@ -167,7 +168,8 @@ describe("FileGrid extras", () => {
         emptyMessage={null}
       />
     );
-    const tile = screen.getByText(file.name).closest("[data-file-key]")!;
+    const tile = screen.getByTitle(file.name).closest("[data-file-key]")!;
+    expect(tile).toHaveTextContent(file.name);
     fireEvent.keyDown(tile, { key: "Enter" });
     expect(onOpen).toHaveBeenCalledWith(file.key);
   });

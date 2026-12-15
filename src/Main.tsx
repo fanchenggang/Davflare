@@ -545,7 +545,16 @@ function Main({
 
   const emptyMessage = useMemo(
     () =>
-      debouncedSearch ? (
+      typeFilter !== "all" ? (
+        <EmptyState
+          variant="search"
+          icon={<SearchOffIcon />}
+          title={strings.noSearchResult}
+          actions={<Button variant="outlined" onClick={() => setTypeFilter("all")}>
+            {strings.resetFileFilter}
+          </Button>}
+        />
+      ) : debouncedSearch ? (
         <EmptyState
           variant="search"
           icon={<SearchOffIcon />}
@@ -564,18 +573,18 @@ function Main({
           title={strings.noFiles}
           description={strings.noFilesHint}
           actions={
-            <>
+            <Box sx={{ display: { xs: "none", sm: "flex" }, gap: 1 }}>
               <Button variant="contained" onClick={openFilePicker}>
                 {strings.upload}
               </Button>
               <Button variant="outlined" onClick={() => setShowCreateFolder(true)}>
                 {strings.createFolder}
               </Button>
-            </>
+            </Box>
           }
         />
       ),
-    [debouncedSearch, onSearchChange, openFilePicker]
+    [debouncedSearch, onSearchChange, openFilePicker, typeFilter]
   );
 
   const handleSectionChange = (next: ExplorerSection) => {
@@ -627,6 +636,17 @@ function Main({
           borderColor: "divider",
         }}
       >
+        {route.kind === "folder" && (
+          <PathBar
+            cwd={cwd}
+            onNavigate={navigateFolder}
+            stats={listingStats}
+            searchScope={searchScope}
+            onSearchScopeChange={setSearchScope}
+            searchQuery={debouncedSearch}
+            onNotify={onNotify}
+          />
+        )}
         <ExplorerBar
           showSections={compactNavigation}
           onOpenShortcut={async item => {
@@ -659,17 +679,6 @@ function Main({
           recents={recents}
           onOpenRecent={openRecent}
         />
-        {route.kind === "folder" && (
-          <PathBar
-            cwd={cwd}
-            onNavigate={navigateFolder}
-            stats={listingStats}
-            searchScope={searchScope}
-            onSearchScopeChange={setSearchScope}
-            searchQuery={debouncedSearch}
-            onNotify={onNotify}
-          />
-        )}
       </Box>
 
       {route.kind === "trash" && (
@@ -775,6 +784,7 @@ function Main({
                 onOpen={handleOpen}
                 onOpenMenu={handleOpenMenu}
                 onDropOnFolder={handleDropOnFolder}
+                onDetails={setDetailsFile}
                 onDownload={handleDownload}
                 onShareFile={(file) => setShareTarget(file)}
                 onDeleteFile={(file) => setConfirmDelete([file.key])}

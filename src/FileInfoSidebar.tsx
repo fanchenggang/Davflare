@@ -215,14 +215,15 @@ function FileInfoSidebar({
       onClose={onClose}
       PaperProps={{
         sx: {
-          width: { xs: "100vw", sm: 345 },
+          width: { xs: "100vw", sm: 384 },
+          boxSizing: "border-box",
+          "& > *": { flexShrink: 0 },
           maxWidth: "100vw",
           display: "flex",
           flexDirection: "column",
           padding: 2.5,
           gap: 2,
-          borderTopLeftRadius: 16,
-          borderBottomLeftRadius: 16,
+          borderRadius: { xs: 0, sm: "18px 0 0 18px" },
           boxShadow: `${warmShadow(dark, "0 12px 32px", 0.22)}, ${warmShadow(
             dark,
             "0 2px 8px",
@@ -233,7 +234,7 @@ function FileInfoSidebar({
     >
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h6">{strings.detailsTitle}</Typography>
-        <IconButton aria-label={strings.close} onClick={onClose} size="small">
+        <IconButton aria-label={strings.close} onClick={onClose} sx={{ width: 44, height: 44 }}>
           <CloseIcon />
         </IconButton>
       </Box>
@@ -253,7 +254,7 @@ function FileInfoSidebar({
         {preview}
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.5 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 0.25 }}>
         {actions.map((action) => (
           <Tooltip key={action.key} title={action.label}>
             <IconButton
@@ -262,6 +263,7 @@ function FileInfoSidebar({
               color={action.color}
               onClick={action.onClick}
               sx={{
+                width: 44, height: 44, bgcolor: "background.default",
                 transition: `background-color ${MOTION.fast}ms ease`,
               }}
             >
@@ -273,7 +275,7 @@ function FileInfoSidebar({
 
       <Divider />
 
-      <Stack spacing={1.25} sx={{ overflowY: "auto", minHeight: 0 }}>
+      <Stack spacing={1.5} divider={<Divider flexItem />}>
         {metaRows.map((row) => (
           <Box key={row.label}>
             <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
@@ -283,7 +285,7 @@ function FileInfoSidebar({
               variant="body2"
               sx={{
                 fontWeight: 600,
-                wordBreak: "break-all",
+                overflowWrap: "anywhere",
                 ...(row.mono
                   ? { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }
                   : {}),

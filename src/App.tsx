@@ -117,9 +117,10 @@ function AppContent({
   const [snackOpen, setSnackOpen] = useState(false);
   const snackKeyRef = useRef(0);
   const currentSnack = snackQueue[0] ?? null;
+  const phone = useMediaQuery("(max-width:599.95px)");
   const [view, setView] = usePersistedState<ViewMode>(
     "flaredrive.view",
-    "grid",
+    phone ? "list" : "grid",
   );
   const [sort, setSort] = usePersistedState<SortPref>("flaredrive.sort", {
     field: "name",
@@ -208,6 +209,9 @@ function AppContent({
       route={route}
       navigate={goTo}
       onOpenShortcut={openShortcut}
+      storageUser={desktopNavigation || navOpen ? username : null}
+      uploads={transferQueue.filter(task => task.type === "upload" &&
+        ["completed", "failed", "canceled"].includes(task.status)).length}
     />
   );
 

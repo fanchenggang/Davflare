@@ -398,3 +398,14 @@ describe("Main", () => {
     await waitFor(() => expect(mockFetchPath).not.toHaveBeenCalled());
   });
 });
+
+test("an empty filtered view offers to clear the file type instead of uploading", async () => {
+  mockFetchPath.mockResolvedValue([file]);
+  renderMain();
+  await screen.findByText(file.name);
+  fireEvent.click(screen.getByLabelText(strings.fileFilters));
+  fireEvent.click(screen.getByText(strings.typeImage));
+  fireEvent.click(screen.getByLabelText(strings.close));
+  fireEvent.click(await screen.findByText(strings.resetFileFilter));
+  expect(await screen.findByText(file.name)).toBeInTheDocument();
+});
