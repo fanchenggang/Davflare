@@ -65,6 +65,7 @@ export interface CollectRecord {
   version: 1;
   folder: string;
   note: string;
+  thanks?: string;
   createdAt: string;
   expiresAt: string;
   disabledAt: string | null;
@@ -151,6 +152,9 @@ export function parseCollectRecord(raw: unknown): CollectRecord | null {
     kind: "collect",
     version: 1,
     folder,
+    ...(typeof data.thanks === "string"
+      ? { thanks: data.thanks.slice(0, COLLECT_NOTE_MAX) }
+      : {}),
     note: typeof data.note === "string" ? data.note.slice(0, COLLECT_NOTE_MAX) : "",
     createdAt: typeof data.createdAt === "string" ? data.createdAt : "",
     expiresAt,

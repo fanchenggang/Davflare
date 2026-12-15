@@ -176,3 +176,19 @@ test.each(["list", "grid"] as const)("%s keeps long extensions visible and opens
   expect(onDetails).toHaveBeenCalledWith(item);
   expect(props.onOpen).not.toHaveBeenCalled();
 });
+
+it("只挂载可见行，键盘聚焦末尾时滚动到对应窗口", () => {
+  const files = Array.from({ length: 1000 }, (_, index) => ({
+    ...file,
+    key: String(index),
+    name: String(index),
+  }));
+  const { container, rerender, props } = renderList({ files });
+  expect(container.querySelectorAll("[data-file-key]").length).toBeLessThan(50);
+  rerender(
+    <ThemeProvider theme={createTheme()}>
+      <FileGrid {...props} focusedKey="999" />
+    </ThemeProvider>
+  );
+  expect(container.querySelector('[data-file-key="999"]')).toBeInTheDocument();
+});

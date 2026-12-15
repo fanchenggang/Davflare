@@ -51,6 +51,13 @@ export interface TransferTask {
 }
 
 export interface ShareInfo {
+  brand?: string;
+  logo?: string;
+  accent?: string;
+  limit?: number;
+  track?: boolean;
+  views?: number;
+  downloads?: number;
   token: string;
   key: string;
   name: string;

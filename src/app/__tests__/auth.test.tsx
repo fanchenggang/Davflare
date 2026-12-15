@@ -112,3 +112,22 @@ describe("auth / AuthProvider", () => {
     expect(getCredentials()).toBeNull();
   });
 });
+
+it("clears remembered credentials when starting a tab session and revokes the cookie on logout", () => {
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+  act(() => result.current.login({ username: "user", password: "pass" }));
+  act(() => result.current.login({ username: "user", password: "", session: "handle" }));
+  expect(basicAuthHeader()).toBe("Session handle");
+  expect(localStorage.getItem("flaredrive.auth")).toBeNull();
+  expect(JSON.parse(sessionStorage.getItem("flaredrive.auth")!)).toMatchObject({
+    session: "handle",
+    password: "",
+  });
+  global.fetch = vi.fn(async () => new Response(null, { status: 204 }));
+  act(() => result.current.logout());
+  expect(global.fetch).toHaveBeenCalledWith(
+    "/api/session",
+    expect.objectContaining({ method: "DELETE" })
+  );
+  expect(sessionStorage.getItem("flaredrive.auth")).toBeNull();
+});

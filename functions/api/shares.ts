@@ -41,11 +41,20 @@ async function readShares(
         // 单个损坏的分享元数据不应让整个列表 500，跳过即可。
         continue;
       }
-      const token = object.key
-        .slice(SHARES_PREFIX.length)
-        .replace(/\.json$/, "");
+      const token = object.key.slice(SHARES_PREFIX.length).replace(/\.json$/, "");
       const extractCode = typeof parsed.extractCode === "string" ? parsed.extractCode : "";
       shares.push({
+        ...(parsed.accent
+          ? {
+              brand: parsed.brand,
+              logo: parsed.logo,
+              accent: parsed.accent,
+              track: parsed.track,
+              limit: parsed.limit,
+              views: Number(parsed.views),
+              downloads: Number(parsed.downloads),
+            }
+          : {}),
         token,
         key: parsed.key,
         name: parsed.name || basename(String(parsed.key || "")),
@@ -67,12 +76,14 @@ async function readShares(
 export const onRequestGet: PagesFunction<SharesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  if (!(await isSessionOrKeyAuthorized(
+  if (
+    !(await isSessionOrKeyAuthorized(
       request,
       env.BUCKET,
       env.WEBDAV_USERNAME,
       env.WEBDAV_PASSWORD
-    ))) {
+    ))
+  ) {
     return textResponse("Unauthorized", 401);
   }
   return new Response(JSON.stringify(await readShares(env.BUCKET, request)), {
@@ -83,12 +94,14 @@ export const onRequestGet: PagesFunction<SharesEnv> = async (context) => {
 export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  if (!(await isSessionOrKeyAuthorized(
+  if (
+    !(await isSessionOrKeyAuthorized(
       request,
       env.BUCKET,
       env.WEBDAV_USERNAME,
       env.WEBDAV_PASSWORD
-    ))) {
+    ))
+  ) {
     return textResponse("Unauthorized", 401);
   }
 
@@ -101,7 +114,10 @@ export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
 
   // 与 /api/archive 一致接受目录的尾斜杠写法（"文件夹/"）：去掉首尾斜杠后按规范键存储，
   // 文件键不受影响；内部前缀校验放在归一化之后（"_$flaredrive$/" → "_$flaredrive$" 仍被拒）。
-  const key = String(body.key || "").trim().replace(/^\/+/, "").replace(/\/+$/, "");
+  const key = String(body.key || "")
+    .trim()
+    .replace(/^\/+/, "")
+    .replace(/\/+$/, "");
   if (!key) return new Response("Bad Request", { status: 400 });
   if (isInternalKey(key)) return new Response("Bad Request", { status: 400 });
 
@@ -127,7 +143,9 @@ export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
     : null;
   const createdAt = new Date().toISOString();
   const name = basename(key);
-  const extractCode = String(body.extractCode || "").trim().slice(0, 32);
+  const extractCode = String(body.extractCode || "")
+    .trim()
+    .slice(0, 32);
   // 提取码在 /share 端点无限流，过短的码可被秒级爆破，因此强制最短 4 位
   if (extractCode && extractCode.length < 4) {
     return new Response("提取码需为 4–32 位", { status: 400 });
@@ -165,12 +183,14 @@ export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
 export const onRequestDelete: PagesFunction<SharesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  if (!(await isSessionOrKeyAuthorized(
+  if (
+    !(await isSessionOrKeyAuthorized(
       request,
       env.BUCKET,
       env.WEBDAV_USERNAME,
       env.WEBDAV_PASSWORD
-    ))) {
+    ))
+  ) {
     return textResponse("Unauthorized", 401);
   }
 
@@ -178,4 +198,59 @@ export const onRequestDelete: PagesFunction<SharesEnv> = async (context) => {
   if (!token) return new Response("Bad Request", { status: 400 });
   await env.BUCKET.delete(`${SHARES_PREFIX}${token}.json`);
   return new Response(null, { status: 204 });
+};
+
+// Update one record at a time. An etag conflict must never resurrect a revoked
+// share or overwrite a download reservation.
+export const onRequestPatch: PagesFunction<SharesEnv> = async (context) => {
+  const { env, request } = storageContext(context);
+  if (
+    !(await isSessionOrKeyAuthorized(
+      request,
+      env.BUCKET,
+      env.WEBDAV_USERNAME,
+      env.WEBDAV_PASSWORD
+    ))
+  )
+    return textResponse("Unauthorized", 401);
+  const token = new URL(request.url).searchParams.get("token");
+  if (!token || !/^[a-zA-Z0-9_-]{1,128}$/.test(token))
+    return textResponse("Invalid token", 400);
+  const patch = await request.json<Record<string, unknown>>().catch(() => null);
+  if (!patch || typeof patch !== "object") return textResponse("Invalid settings", 400);
+  const key = SHARES_PREFIX + token + ".json";
+  const object = await env.BUCKET.get(key);
+  if (!object) return textResponse("Not found", 404);
+  const data = await object.json<Record<string, unknown>>();
+  if (patch.extendDays === 7) {
+    data.expiresAt = new Date(
+      Math.max(Date.now(), Date.parse(String(data.expiresAt)) || 0) + 7 * 86400000
+    ).toISOString();
+  } else {
+    const limit = Number(patch.limit);
+    if (
+      !Number.isSafeInteger(limit) ||
+      limit < 0 ||
+      limit > 1000000 ||
+      typeof patch.accent !== "string" ||
+      !/^#[a-f0-9]{6}$/i.test(patch.accent)
+    )
+      return textResponse("Invalid settings", 400);
+    data.brand = String(patch.brand || "")
+      .trim()
+      .slice(0, 80);
+    data.logo = String(patch.logo || "")
+      .trim()
+      .slice(0, 8);
+    data.accent = patch.accent;
+    data.limit = limit;
+    data.track = limit > 0 || patch.track === true;
+    data.downloads = String(data.downloads || 0).padStart(15, "0");
+    data.views = String(data.views || 0).padStart(15, "0");
+  }
+  const saved = await env.BUCKET.put(key, JSON.stringify(data), {
+    onlyIf: { etagMatches: object.etag },
+    httpMetadata: { contentType: "application/json" },
+  });
+  return saved ? new Response(null, { status: 204 }) : textResponse("Please retry", 409);
 };

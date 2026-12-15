@@ -30,6 +30,9 @@ export function useFolderListing(options: {
   const [searchHasMore, setSearchHasMore] = useState(false);
   const [searchCursor, setSearchCursor] = useState<string | undefined>();
   const [loadingMore, setLoadingMore] = useState(false);
+  const paging = useRef(false);
+  const [pageError, setPageError] = useState(false);
+  const active = useRef<AbortController>();
   const loadedListingKey = useRef<string | null>(null);
 
   const isGlobalSearch = Boolean(debouncedSearch) && searchScope === "global";
@@ -41,6 +44,14 @@ export function useFolderListing(options: {
       : route.kind;
 
   const loadListing = useCallback(async () => {
+    active.current?.abort();
+    const request = new AbortController();
+    active.current = request;
+    paging.current = false;
+    setPageError(false);
+    setSearchHasMore(false);
+    setSearchCursor(undefined);
+    setLoadingMore(false);
     if (route.kind !== "folder") {
       setFiles([]);
       setLoading(false);
@@ -57,12 +68,16 @@ export function useFolderListing(options: {
     if (!silent) setLoading(true);
     try {
       if (isGlobalSearch) {
-        const result = await searchFiles(debouncedSearch);
+        const result = await searchFiles(debouncedSearch, undefined, 100, undefined, {
+          signal: request.signal,
+        });
+        if (request.signal.aborted) return;
         setFiles(result.items);
         setSearchHasMore(result.hasMore);
         setSearchCursor(result.nextCursor);
       } else {
         const items = await fetchPath(cwd);
+        if (request.signal.aborted) return;
         setFiles(items);
         options.onListingLoaded(cwd.replace(/\/$/, ""), items.length);
         setSearchHasMore(false);
@@ -72,6 +87,7 @@ export function useFolderListing(options: {
       loadedListingKey.current = listingKey;
       if (listingChanged) options.onListingChanged();
     } catch (error) {
+      if (request.signal.aborted) return;
       const alreadyLoaded = loadedListingKey.current === listingKey;
       loadedListingKey.current = listingKey;
       if (!alreadyLoaded) setFiles([]);
@@ -80,43 +96,62 @@ export function useFolderListing(options: {
         action: { label: strings.retry, onClick: () => loadListing() },
       });
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    cwd,
-    debouncedSearch,
-    isGlobalSearch,
-    listingKey,
-    onNotify,
-    route.kind,
-    username,
-  ]);
+  }, [cwd, debouncedSearch, isGlobalSearch, listingKey, onNotify, route.kind, username]);
 
   useEffect(() => {
     loadListing();
+    return () => active.current?.abort();
   }, [loadListing]);
 
   const loadMore = useCallback(async () => {
-    if (!isGlobalSearch || !searchCursor || loadingMore) return;
+    const signal = active.current?.signal;
+    if (
+      paging.current ||
+      !signal ||
+      signal.aborted ||
+      loading ||
+      !isGlobalSearch ||
+      !searchCursor ||
+      loadingMore
+    )
+      return;
+    paging.current = true;
     setLoadingMore(true);
     try {
-      const result = await searchFiles(debouncedSearch, searchCursor);
+      const result = await searchFiles(debouncedSearch, searchCursor, 100, undefined, {
+        signal,
+      });
+      if (signal.aborted) return;
       setFiles((prev) => [...prev, ...result.items]);
       setSearchHasMore(result.hasMore);
       setSearchCursor(result.nextCursor);
     } catch (error) {
-      onNotify(errorMessage(error), "error");
+      if (signal.aborted) return;
+      setPageError(true);
+      onNotify(errorMessage(error), "error", {
+        action: {
+          label: strings.retry,
+          onClick: () => {
+            if (!signal.aborted) setPageError(false);
+          },
+        },
+      });
     } finally {
-      setLoadingMore(false);
+      if (!signal.aborted) {
+        paging.current = false;
+        setLoadingMore(false);
+      }
     }
-  }, [debouncedSearch, isGlobalSearch, loadingMore, onNotify, searchCursor]);
+  }, [loading, debouncedSearch, isGlobalSearch, loadingMore, onNotify, searchCursor]);
 
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
   // 全盘搜索触底自动加载：IO 为主，scroll 捕获阶段兜底（部分嵌入环境 IO 不发回调）
   useEffect(() => {
-    if (!searchHasMore) return;
+    if (!searchHasMore || pageError || loadingMore) return;
     const node = loadMoreSentinelRef.current;
     if (!node) return;
 
@@ -149,7 +184,7 @@ export function useFolderListing(options: {
       window.removeEventListener("scroll", onScroll, { capture: true });
       window.clearTimeout(initial);
     };
-  }, [loadMore, searchHasMore]);
+  }, [loadMore, searchHasMore, pageError, loadingMore]);
 
   const listingPending =
     loading || (route.kind === "folder" && loadedListingKey.current !== listingKey);
@@ -163,6 +198,8 @@ export function useFolderListing(options: {
     loadListing,
     loadMore,
     loadingMore,
+    pageError,
+    retryPage: () => setPageError(false),
     loadMoreSentinelRef,
     searchHasMore,
   };

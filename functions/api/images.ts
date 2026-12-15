@@ -43,6 +43,7 @@ function sanitizeName(name: string) {
 
 
 interface ImageRecord {
+  etag?: string;
   id: string;
   name: string;
   size: number;
@@ -74,6 +75,7 @@ function toRecord(
   return {
     id,
     name,
+    etag: object.etag,
     size: Number(object.size) || 0,
     uploaded,
     contentType,
@@ -173,7 +175,7 @@ export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
 
   const id = createImageId();
   const name = filename || `image-${id}`;
-  await env.BUCKET.put(imageObjectKey(id), bytes, {
+  const stored = await env.BUCKET.put(imageObjectKey(id), bytes, {
     httpMetadata: { contentType },
     customMetadata: { name, contentType },
   });
@@ -184,6 +186,7 @@ export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
     {
       id,
       name,
+      etag: stored.etag,
       size: bytes.byteLength,
       uploaded: new Date().toISOString(),
       contentType,

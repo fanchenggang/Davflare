@@ -20,6 +20,7 @@ import {
   Share as ShareIcon,
 } from "@mui/icons-material";
 
+import FileOrganization from "./FileOrganization";
 import AuthThumbnail, { LazyThumbnail } from "./AuthThumbnail";
 import MimeIcon from "./MimeIcon";
 import { NotifyFn } from "./app/notify";
@@ -47,6 +48,7 @@ interface FileInfoSidebarProps {
   onMove: (file: FileItem) => void;
   onDelete: (file: FileItem) => void;
   onNotify: NotifyFn;
+  onRestore?: () => void;
 }
 
 // preview.ts 的 kind → strings 键：侧栏用中文名展示类型
@@ -80,6 +82,7 @@ function FileInfoSidebar({
   onMove,
   onDelete,
   onNotify,
+  onRestore,
 }: FileInfoSidebarProps) {
   const theme = useTheme();
   const dark = theme.palette.mode === "dark";
@@ -97,22 +100,19 @@ function FileInfoSidebar({
     isDir: shown.isDir,
   });
   // 有预生成缩略图用它；没有时小图在浏览器里懒生成（#149），其余退回类型图标
-  const preview = shown.thumbnail && kind === "image" ? (
-    <AuthThumbnail
-      digest={shown.thumbnail}
-      name={shown.name}
-      contentType={shown.contentType}
-      size={160}
-    />
-  ) : kind === "image" && canLazyThumbnail(shown) ? (
-    <LazyThumbnail file={shown} size={160} />
-  ) : (
-    <MimeIcon
-      contentType={shown.contentType}
-      name={shown.name}
-      fontSize="large"
-    />
-  );
+  const preview =
+    shown.thumbnail && kind === "image" ? (
+      <AuthThumbnail
+        digest={shown.thumbnail}
+        name={shown.name}
+        contentType={shown.contentType}
+        size={160}
+      />
+    ) : kind === "image" && canLazyThumbnail(shown) ? (
+      <LazyThumbnail file={shown} size={160} />
+    ) : (
+      <MimeIcon contentType={shown.contentType} name={shown.name} fontSize="large" />
+    );
 
   const copyText = async (text: string, toast: string) => {
     try {
@@ -124,10 +124,9 @@ function FileInfoSidebar({
   };
 
   const handleDownload = () => {
-    (isDirectory(shown)
-      ? downloadFolderArchive(shown.key)
-      : downloadFile(shown.key)
-    ).catch((error) => onNotify(errorMessage(error), "error"));
+    (isDirectory(shown) ? downloadFolderArchive(shown.key) : downloadFile(shown.key)).catch(
+      (error) => onNotify(errorMessage(error), "error")
+    );
   };
 
   // 与 transfer.ts 的 `${WEBDAV_ENDPOINT}${encodeKey(key)}` 同一拼法；
@@ -234,7 +233,11 @@ function FileInfoSidebar({
     >
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h6">{strings.detailsTitle}</Typography>
-        <IconButton aria-label={strings.close} onClick={onClose} sx={{ width: 44, height: 44 }}>
+        <IconButton
+          aria-label={strings.close}
+          onClick={onClose}
+          sx={{ width: 44, height: 44 }}
+        >
           <CloseIcon />
         </IconButton>
       </Box>
@@ -263,7 +266,9 @@ function FileInfoSidebar({
               color={action.color}
               onClick={action.onClick}
               sx={{
-                width: 44, height: 44, bgcolor: "background.default",
+                width: 44,
+                height: 44,
+                bgcolor: "background.default",
                 transition: `background-color ${MOTION.fast}ms ease`,
               }}
             >
@@ -273,6 +278,7 @@ function FileInfoSidebar({
         ))}
       </Box>
 
+      <FileOrganization key={shown.key} file={shown} onRestore={onRestore} />
       <Divider />
 
       <Stack spacing={1.5} divider={<Divider flexItem />}>

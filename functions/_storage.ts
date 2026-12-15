@@ -1,3 +1,6 @@
+import { isCollectionObject } from "./api/_apikey";
+import { snapshot } from "./_history";
+
 export const STORAGE_KEY = "_$flaredrive$/storage.json";
 
 type Pending = { keys: string[]; bytes: number; startedAt: string; failed?: boolean };
@@ -21,7 +24,12 @@ export function storageBucket(bucket: R2Bucket): R2Bucket { return originals.get
 export function storageContext<Env extends { BUCKET: R2Bucket }, Params extends string, Data>(context: EventContext<Env, Params, Data>): EventContext<Env, Params, Data> {
   const shared = (context.data as { storageQuota?: { errors: StorageError[] } }).storageQuota;
   if (!shared) return context;
-  const storage = withStorageQuota(context.env.BUCKET, context.request, (error) => shared.errors.push(error));
+  const storage = withStorageQuota(
+    context.env.BUCKET,
+    context.request,
+    (error) => shared.errors.push(error),
+    (context.env as { HISTORY?: R2Bucket }).HISTORY
+  );
   return { ...context, env: { ...context.env, BUCKET: storage.bucket } };
 }
 
@@ -144,9 +152,16 @@ export async function recountStorage(input: R2Bucket, recover = false) {
   return storageStatus(bucket);
 }
 
-export function withStorageQuota(input: R2Bucket, request: Request, onError?: (error: StorageError) => void): { bucket: R2Bucket } {
+export function withStorageQuota(
+  input: R2Bucket,
+  request: Request,
+  onError?: (error: StorageError) => void,
+  archive?: R2Bucket,
+  source?: R2ObjectBody
+): { bucket: R2Bucket } {
   const bucket = storageBucket(input);
   const sizes = new WeakMap<ReadableStream, number>();
+  if (source) sizes.set(source.body, source.size);
   const contentLength = request.headers.get("Content-Length");
   if (request.body && contentLength !== null && /^\d+$/.test(contentLength)) sizes.set(request.body, Number(contentLength));
 
@@ -233,6 +248,7 @@ export function withStorageQuota(input: R2Bucket, request: Request, onError?: (e
           const entry = loaded.state.uploads[upload.uploadId];
           if (!entry || entry.key !== upload.key || parts.some((part) => entry.parts[String(part.partNumber)]?.etag !== part.etag)) throw new StorageError(409, "Upload parts are not accounted for; restart the upload");
           previous = await bucket.head(upload.key);
+          await snapshot(bucket, archive, previous);
         } catch (error) { await finish(id); throw error; }
         return write(id, async () => {
           const object = await upload.complete(parts);
@@ -262,7 +278,11 @@ export function withStorageQuota(input: R2Bucket, request: Request, onError?: (e
         let previous: R2Object | null;
         try {
           previous = await bucket.head(key);
+          if (source && isCollectionObject(previous)) {
+            throw new StorageError(409, "Cannot restore over a folder");
+          }
           await reserve(id, Math.max(0, size - (previous?.size || 0)));
+          await snapshot(bucket, archive, previous);
         } catch (error) { await finish(id); throw error; }
         return write(id, async () => {
           const object = await bucket.put(key, value, options);

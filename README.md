@@ -10,6 +10,8 @@ Cloudflare R2 file manager on **Cloudflare Pages** (API via Pages Functions) —
 
 > **Pages, not Workers.** This repo sets `pages_build_output_dir` in `wrangler.toml` and has no Worker `main`. Do **not** use the [Workers Deploy to Cloudflare](https://deploy.workers.cloudflare.com/) button or `wrangler deploy` — that looks for a Worker entry point and fails with «entry point not configured».
 
+[File library, browser sessions, share limits, image tools, versions and backups](docs/workspace.md)
+
 ## Screenshots
 
 Grid light:

@@ -83,7 +83,7 @@ export default function StorageSummary({
               variant="determinate"
               aria-label={strings.storageOccupied}
               value={Math.min(100, percent)}
-              color={percent >= 90 ? "error" : "primary"}
+              color={percent >= 90 ? "error" : percent >= 80 ? "warning" : "primary"}
               sx={{ my: 1, height: 6, borderRadius: 4 }}
             />
           )}
@@ -91,6 +91,21 @@ export default function StorageSummary({
             {strings.storageUsed} {size(status.usedBytes)}
             {status.limitBytes !== null && ` / ${size(status.limitBytes)}`}
           </Typography>
+          {percent !== null && (
+            <Typography
+              variant="caption"
+              color={
+                percent >= 90
+                  ? "error.main"
+                  : percent >= 80
+                    ? "warning.main"
+                    : "text.secondary"
+              }
+              display="block"
+            >
+              {strings.storageOccupied} {Math.floor(percent)}%
+            </Typography>
+          )}
           {status.reservedBytes > 0 && (
             <Typography variant="caption" display="block">
               {strings.storageReserved} {size(status.reservedBytes)}

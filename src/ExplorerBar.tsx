@@ -21,6 +21,7 @@ import {
 } from "@mui/material";
 import {
   MoreHoriz,
+  StarOutline,
   Tune,
   Close,
   ArrowDropDown as ArrowDropDownIcon,
@@ -67,6 +68,7 @@ const TYPE_FILTERS: Array<{ value: FileTypeFilter; labelKey: string }> = [
 ];
 
 function ExplorerBar({
+  onLibrary,
   showSections = true,
   onOpenShortcut,
   section,
@@ -95,6 +97,7 @@ function ExplorerBar({
   recents,
   onOpenRecent,
 }: {
+  onLibrary?: () => void;
   showSections?: boolean;
   onOpenShortcut?: (item: FolderShortcut) => void;
   section: ExplorerSection;
@@ -396,6 +399,13 @@ function ExplorerBar({
         >
           {strings.recent}
         </Button>
+        {inFolder && onLibrary && (
+          <Tooltip title={strings.library}>
+            <IconButton aria-label={strings.library} onClick={onLibrary}>
+              <StarOutline />
+            </IconButton>
+          </Tooltip>
+        )}
         {secondaryActions.length > 0 && (
           <Tooltip title={strings.more}>
             <IconButton
@@ -440,15 +450,26 @@ function ExplorerBar({
               aria-label={strings.fileFilters}
               aria-expanded={Boolean(filterAnchor)}
               variant={typeFilter !== "all" || showHidden ? "contained" : "text"}
-              sx={{ minHeight: { xs: 44, sm: 36 }, px: 1, minWidth: 0 }}
+              sx={{
+                minHeight: { xs: 44, sm: 36 },
+                px: 1,
+                minWidth: 0,
+                "@media (max-width: 374px)": {
+                  width: 44,
+                  "& .MuiButton-startIcon": { margin: 0 },
+                  "& .filter-name": { display: "none" },
+                },
+              }}
               onClick={(event) => setFilterAnchor(event.currentTarget)}
             >
-              {typeFilter === "all"
-                ? strings.fileFilters
-                : strings[
-                    TYPE_FILTERS.find((item) => item.value === typeFilter)?.labelKey ??
-                      "fileFilters"
-                  ]}
+              <span className="filter-name">
+                {typeFilter === "all"
+                  ? strings.fileFilters
+                  : strings[
+                      TYPE_FILTERS.find((item) => item.value === typeFilter)?.labelKey ??
+                        "fileFilters"
+                    ]}
+              </span>
             </Button>
             {phone ? (
               <Drawer

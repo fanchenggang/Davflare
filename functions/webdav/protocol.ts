@@ -1424,6 +1424,11 @@ function addCorsHeaders(response: Response, request: Request): Response {
 }
 
 export const onRequest: PagesFunction<WebDavEnv> = async function (context) {
+  // Only guard a literal fragment if the runtime preserved it. An encoded
+  // %23 is a valid part of a filename.
+  if (context.request.method === "DELETE" && context.request.url.includes("#")) {
+    return new Response("Invalid request target", { status: 400 });
+  }
   context = storageContext(context);
   const response = await handleRequest(context);
   return addCorsHeaders(response, context.request);

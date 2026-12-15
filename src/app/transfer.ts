@@ -147,13 +147,16 @@ export async function searchFiles(
   cursor?: string,
   limit = 100,
   prefix?: string,
-  options?: { exactName?: boolean }
+  options?: { exactName?: boolean; signal?: AbortSignal }
 ): Promise<SearchResponse> {
   const params: Record<string, string> = { q: query, limit: String(limit) };
   if (cursor) params.cursor = cursor;
   if (prefix) params.prefix = prefix;
   if (options?.exactName) params.match = "name";
-  const res = await authFetch(`/api/search?${new URLSearchParams(params)}`);
+  if (options?.signal) params.paged = "1";
+  const res = await authFetch(`/api/search?${new URLSearchParams(params)}`, {
+    signal: options?.signal,
+  });
   if (!res.ok) throw new Error("Search failed");
   const data = (await res.json()) as {
     items: Array<Record<string, any>>;

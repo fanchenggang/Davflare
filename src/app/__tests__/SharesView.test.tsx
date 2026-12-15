@@ -122,3 +122,27 @@ describe("SharesView", () => {
     expect(qrImage.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
   });
 });
+
+it("renews selected links and reloads their settings", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response());
+  try {
+    mockListShares.mockResolvedValue([
+      { ...share, expiresAt: "2026-01-01", track: true, limit: 10, downloads: 1, views: 2 },
+    ]);
+    render(<SharesView onNotify={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByText(strings.renewLinks + " (1)"));
+    await waitFor(() => expect(mockListShares).toHaveBeenCalledTimes(2));
+    expect(request).toHaveBeenCalledWith(
+      "/api/shares?token=tok1",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ extendDays: 7 }) })
+    );
+    fireEvent.click(await screen.findByText(strings.linkOptions));
+    fireEvent.click(screen.getByText(strings.save));
+    await waitFor(() => expect(mockListShares).toHaveBeenCalledTimes(3));
+  } finally {
+    request.mockRestore();
+    confirm.mockRestore();
+  }
+});

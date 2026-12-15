@@ -128,6 +128,7 @@ export const onRequestPost: PagesFunction<CollectsEnv> = async (context) => {
     version: 1,
     folder,
     note: sanitizeCollectNote(body.note),
+    ...(body.thanks ? { thanks: sanitizeCollectNote(body.thanks) } : {}),
     createdAt: new Date(now).toISOString(),
     expiresAt: new Date(now + hours * 60 * 60 * 1000).toISOString(),
     disabledAt: null,

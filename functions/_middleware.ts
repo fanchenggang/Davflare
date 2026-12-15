@@ -1,4 +1,5 @@
 import { gateDriveProductRoute, loadFeatureFlags } from "./_flags";
+import { sessionRequest } from "./_session";
 import { StorageError } from "./_storage";
 import {
   imageObjectKey,
@@ -31,6 +32,9 @@ import {
 } from "./siteManifest";
 
 interface MiddlewareEnv {
+  WEBDAV_USERNAME?: string;
+  WEBDAV_PASSWORD?: string;
+  AUDIT_LOG?: string;
   BUCKET: R2Bucket;
   SITES_HOST?: string;
 }
@@ -222,7 +226,31 @@ export const onRequest: PagesFunction<MiddlewareEnv> = async (context) => {
   const storage = { errors: [] as StorageError[] };
   context.data.storageQuota = storage;
   try {
-    const response = await context.next();
+    const forwarded =
+      url.pathname === "/api/session"
+        ? context.request
+        : await sessionRequest(context.request, context.env);
+    if (!forwarded) return new Response("Unauthorized", { status: 401 });
+    const response =
+      forwarded === context.request ? await context.next() : await context.next(forwarded);
+    if (
+      context.env.AUDIT_LOG === "1" &&
+      !["GET", "HEAD", "OPTIONS", "PROPFIND"].includes(method)
+    ) {
+      // No filenames, share tokens, credentials or query strings.
+      const route =
+        url.pathname.match(/^\/api\/[a-z]+$/)?.[0] ??
+        (url.pathname.startsWith("/webdav/") ? "webdav" : "other");
+      console.info(
+        JSON.stringify({
+          event: "davflare.write",
+          route,
+          method,
+          status: response.status,
+          at: new Date().toISOString(),
+        })
+      );
+    }
     const error = storage.errors[0];
     if (error && !response.ok) throw error;
     return response;

@@ -246,6 +246,7 @@ function xhrFetch(
       url instanceof Request ? url.url : url
     );
     const headers = new Headers(requestInit.headers);
+    headers.set("X-Davflare-UI", "1");
     const authorization = basicAuthHeader();
     if (authorization) headers.set("Authorization", authorization);
     headers.forEach((value, key) => xhr.setRequestHeader(key, value));

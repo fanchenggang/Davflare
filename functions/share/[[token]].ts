@@ -244,6 +244,7 @@ function previewElement(kind: "image" | "video" | "audio" | "embed", href: strin
 }
 
 type LandingPage = {
+  theme?: ShareMeta;
   lang: Lang;
   name: string;
   isDir: boolean;
@@ -262,6 +263,11 @@ type LandingPage = {
 function renderLandingPage(options: LandingPage) {
   const t = PAGE_TEXT[options.lang];
   const name = escapeHtml(options.name);
+  const brand = escapeHtml(options.theme?.brand || "Davflare");
+  const accent = options.theme?.accent;
+  const logo = options.theme?.logo
+    ? escapeHtml(options.theme.logo)
+    : '<img src="/favicon.png" alt="" width="20" height="20">';
   const badge = options.isDir ? t.folderBadge : typeLabel(options.contentType, options.lang);
   const created = options.createdAt ? formatUtcDate(options.createdAt) : "";
   const kind = options.isDir ? null : previewKind(options.contentType);
@@ -321,6 +327,7 @@ function renderLandingPage(options: LandingPage) {
   <title>${name} · ${t.title}</title>
   <link rel="icon" href="/favicon.png" />
   <style>${PAGE_CSS}
+  ${accent && /^#[0-9a-f]{6}$/i.test(accent) ? `body { background: linear-gradient(145deg,${accent}44,transparent); } .card { border-top: 5px solid ${accent}; }` : ""}
   .card.browser { width: min(1200px, 100%); max-width: 1200px; }
   .browser .preview iframe { height: 75vh; }
   .browser .preview img, .browser .preview video { max-height: 75vh; margin: auto; }
@@ -332,7 +339,7 @@ function renderLandingPage(options: LandingPage) {
 </head>
 <body>
   <main class="card${showPaste ? " paste" : ""}${options.navigation !== undefined || options.directory !== undefined ? " browser" : ""}">
-    <header class="bmark"><img src="/favicon.png" alt="" width="20" height="20">Davflare</header>
+    <header class="bmark">${logo} ${brand}</header>
     ${options.navigation || ""}
     <span class="badge">${escapeHtml(badge)}</span>
     <h1>${name}</h1>
@@ -378,6 +385,13 @@ function extractForm(error: string | undefined, action: string, lang: Lang) {
 }
 
 type ShareMeta = {
+  brand?: string;
+  logo?: string;
+  accent?: string;
+  limit?: number;
+  track?: boolean;
+  views?: string;
+  downloads?: string;
   key?: string;
   isDir?: boolean;
   expiresAt?: string | null;
@@ -547,16 +561,14 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
   }
   if (!metadata.key) return new Response("Not found", { status: 404 });
 
-  if (
-    metadata.expiresAt &&
-    new Date(metadata.expiresAt).getTime() <= Date.now()
-  ) {
+  if (metadata.expiresAt && new Date(metadata.expiresAt).getTime() <= Date.now()) {
     return new Response("分享链接已过期", { status: 410 });
   }
 
   const gated = await gateExtractCode(request, metadata, actionHref(request, token, {}));
   if (gated) return gated;
 
+  const originalKey = metadata.key;
   const folderShare = metadata.isDir;
   const invalidPath = await selectSharePath(env.BUCKET, request, metadata);
   if (invalidPath) return invalidPath;
@@ -564,12 +576,37 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
   const url = new URL(request.url);
   const wantsDownload = url.searchParams.get("download") === "1";
   const wantsRaw = url.searchParams.get("raw") === "1";
+  // Counters are fixed-width so these conditional writes never change the
+  // accounted byte length. Fail closed on conflicts for limited downloads.
+  if (metadata.track && (!wantsRaw || wantsDownload || metadata.limit)) {
+    const key = SHARES_PREFIX + token + ".json";
+    const latest = await env.BUCKET.get(key);
+    if (!latest) return new Response(null, { status: 404 });
+    const data = await latest.json<ShareMeta>();
+    if (
+      data.key !== originalKey ||
+      data.extractCode !== metadata.extractCode ||
+      data.limit !== metadata.limit ||
+      data.track !== metadata.track
+    )
+      return new Response(null, { status: 409 });
+    const field = wantsDownload || wantsRaw ? "downloads" : "views";
+    if (field === "downloads" && data.limit && Number(data.downloads) >= data.limit)
+      return new Response("Download limit reached", { status: 410 });
+    data[field] = String(Number(data[field]) + 1).padStart(15, "0");
+    const saved = await env.BUCKET.put(key, JSON.stringify(data), {
+      onlyIf: { etagMatches: latest.etag },
+      httpMetadata: { contentType: "application/json" },
+    });
+    if (!saved) return new Response("Retry later", { status: 409 });
+  }
   const name = metadata.key.split("/").pop() || "download";
   const downloadHref = actionHref(request, token, { download: "1" });
 
   if (metadata.isDir) {
     if (!wantsDownload && !wantsRaw) {
       return renderLandingPage({
+        theme: metadata,
         lang: acceptLanguage(request),
         name,
         isDir: true,
@@ -589,7 +626,10 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
     headers.set("Content-Type", "application/zip");
     headers.set("Cache-Control", "no-store");
     applyShareHardening(headers);
-    headers.set("Content-Disposition", contentDisposition(`${name}.zip`, "attachment", "download.zip"));
+    headers.set(
+      "Content-Disposition",
+      contentDisposition(`${name}.zip`, "attachment", "download.zip")
+    );
     return new Response(stream, { headers });
   }
 
@@ -599,7 +639,7 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
     const contentType = head.httpMetadata?.contentType || "application/octet-stream";
     let textBody: string | null = null;
     let textTruncated = false;
-    if (isPlainText(contentType)) {
+    if (!metadata.limit && isPlainText(contentType)) {
       if (head.size <= TEXT_PREVIEW_MAX_BYTES) {
         const full = await env.BUCKET.get(metadata.key);
         if (full === null) return new Response("File not found", { status: 404 });
@@ -616,6 +656,7 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
       }
     }
     return renderLandingPage({
+      theme: metadata,
       lang: acceptLanguage(request),
       name,
       isDir: false,
@@ -623,7 +664,7 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
       size: head.size,
       createdAt: metadata.createdAt ?? null,
       downloadHref,
-      previewHref: actionHref(request, token, { raw: "1" }),
+      previewHref: metadata.limit ? "" : actionHref(request, token, { raw: "1" }),
       textBody,
       textTruncated,
       navigation: folderShare ? shareNavigation(request, token) : undefined,
@@ -655,15 +696,11 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
 
   // Range 支持（视频拖动/断点续传）：R2 返回部分对象时给出 206 与正确的
   // Content-Range/Content-Length，覆盖 writeHttpMetadata 写入的全量 Content-Length。
-  const rangeRequested =
-    request.headers.has("Range") && object.range !== undefined;
+  const rangeRequested = request.headers.has("Range") && object.range !== undefined;
   let status = 200;
   if (rangeRequested) {
     const { rangeOffset, rangeEnd } = calcContentRange(object);
-    headers.set(
-      "Content-Range",
-      `bytes ${rangeOffset}-${rangeEnd}/${object.size}`
-    );
+    headers.set("Content-Range", `bytes ${rangeOffset}-${rangeEnd}/${object.size}`);
     headers.set("Content-Length", String(rangeEnd - rangeOffset + 1));
     status = 206;
   }

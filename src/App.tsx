@@ -10,6 +10,7 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LibraryProvider } from "./app/library";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import {
   FolderShortcutsProvider,
@@ -442,7 +443,9 @@ function App(props: AppProps) {
         <TransferQueueProvider>
           <ClipboardProvider>
             <FolderShortcutsProvider>
-              <ThemedApp {...props} />
+              <LibraryProvider>
+                <ThemedApp {...props} />
+              </LibraryProvider>
             </FolderShortcutsProvider>
           </ClipboardProvider>
         </TransferQueueProvider>

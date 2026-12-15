@@ -387,7 +387,7 @@ export function renderCollectPage(
       queued: t("collectPageQueued"),
       uploading: t("collectPageUploading"),
       done: t("collectPageDone"),
-      allDone: t("collectPageAllDone"),
+      allDone: record.thanks || t("collectPageAllDone"),
       someFailed: t("collectPageSomeFailed"),
       // files/bytes 留给上传脚本在用量变化后回填；maxFile 固定。
       limitsTpl: t("collectPageLimits", {
