@@ -33,13 +33,8 @@ import PublishDocsDialog, { DocsPublishSource } from "./PublishDocsDialog";
 import { isMarkdownName } from "./app/docsSite";
 import ShareDialog from "./ShareDialog";
 import CollectDialog from "./CollectDialog";
-import SharesView from "./SharesView";
-import SettingsView from "./SettingsView";
-import SetupView from "./SetupView";
-import McpPlaygroundView from "./McpPlaygroundView";
 import TextPadDrawer from "./TextPadDrawer";
 import PasteDialog from "./PasteDialog";
-import TrashView from "./TrashView";
 import WebDavPanel from "./WebDavPanel";
 import { useClipboard } from "./app/clipboard";
 import { NotifyFn } from "./app/notify";
@@ -80,6 +75,12 @@ import { useListingStats, useVisibleFiles } from "./app/useVisibleFiles";
 
 // 重组件按需加载：只有真正打开预览 / 进入对应 section 时才拉取对应 chunk
 const PreviewDialog = lazy(() => import("./PreviewDialog"));
+const LibraryDialog = lazy(() => import("./LibraryDialog"));
+const SharesView = lazy(() => import("./SharesView"));
+const SettingsView = lazy(() => import("./SettingsView"));
+const SetupView = lazy(() => import("./SetupView"));
+const McpPlaygroundView = lazy(() => import("./McpPlaygroundView"));
+const TrashView = lazy(() => import("./TrashView"));
 const SitesView = lazy(() => import("./SitesView"));
 const ImagesView = lazy(() => import("./ImagesView"));
 
@@ -171,6 +172,7 @@ function Main({
     images: FileItem[];
     ignored: number;
   } | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [detailsFile, setDetailsFile] = useState<FileItem | null>(null);
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
@@ -214,6 +216,8 @@ function Main({
     isGlobalSearch,
     loadListing,
     searchHasMore,
+    pageError,
+    retryPage,
     loadMoreSentinelRef,
   } = useFolderListing({
     route,
@@ -545,7 +549,16 @@ function Main({
 
   const emptyMessage = useMemo(
     () =>
-      debouncedSearch ? (
+      typeFilter !== "all" ? (
+        <EmptyState
+          variant="search"
+          icon={<SearchOffIcon />}
+          title={strings.noSearchResult}
+          actions={<Button variant="outlined" onClick={() => setTypeFilter("all")}>
+            {strings.resetFileFilter}
+          </Button>}
+        />
+      ) : debouncedSearch ? (
         <EmptyState
           variant="search"
           icon={<SearchOffIcon />}
@@ -564,18 +577,18 @@ function Main({
           title={strings.noFiles}
           description={strings.noFilesHint}
           actions={
-            <>
+            <Box sx={{ display: { xs: "none", sm: "flex" }, gap: 1 }}>
               <Button variant="contained" onClick={openFilePicker}>
                 {strings.upload}
               </Button>
               <Button variant="outlined" onClick={() => setShowCreateFolder(true)}>
                 {strings.createFolder}
               </Button>
-            </>
+            </Box>
           }
         />
       ),
-    [debouncedSearch, onSearchChange, openFilePicker]
+    [debouncedSearch, onSearchChange, openFilePicker, typeFilter]
   );
 
   const handleSectionChange = (next: ExplorerSection) => {
@@ -627,11 +640,33 @@ function Main({
           borderColor: "divider",
         }}
       >
+        {route.kind === "folder" && (
+          <PathBar
+            cwd={cwd}
+            onNavigate={navigateFolder}
+            stats={listingStats}
+            searchScope={searchScope}
+            onSearchScopeChange={setSearchScope}
+            searchQuery={debouncedSearch}
+            onNotify={onNotify}
+          />
+        )}
         <ExplorerBar
+          onLibrary={() => setLibraryOpen(true)}
           showSections={compactNavigation}
-          onOpenShortcut={async item => {
-            try { await fetchPath(item.path); onSearchChange(""); navigateFolder(item.path); }
-            catch { onNotify(strings.shortcutUnavailable, "error", { action: { label: strings.removeShortcut, onClick: () => shortcuts.remove(item.path) } }); }
+          onOpenShortcut={async (item) => {
+            try {
+              await fetchPath(item.path);
+              onSearchChange("");
+              navigateFolder(item.path);
+            } catch {
+              onNotify(strings.shortcutUnavailable, "error", {
+                action: {
+                  label: strings.removeShortcut,
+                  onClick: () => shortcuts.remove(item.path),
+                },
+              });
+            }
           }}
           section={section}
           onSectionChange={handleSectionChange}
@@ -659,88 +694,98 @@ function Main({
           recents={recents}
           onOpenRecent={openRecent}
         />
-        {route.kind === "folder" && (
-          <PathBar
-            cwd={cwd}
-            onNavigate={navigateFolder}
-            stats={listingStats}
-            searchScope={searchScope}
-            onSearchScopeChange={setSearchScope}
-            searchQuery={debouncedSearch}
-            onNotify={onNotify}
-          />
-        )}
       </Box>
 
       {route.kind === "trash" && (
-        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
-          <TrashView
-            onNotify={onNotify}
-            onGoFiles={() =>
-              navigate({ kind: "folder", path: lastFolderPath.current })
-            }
-          />
+        <Box
+          onScroll={handleContentScroll}
+          sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
+        >
+          <Suspense fallback={<SectionLoading />}>
+            <TrashView
+              onNotify={onNotify}
+              onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
+            />
+          </Suspense>
         </Box>
       )}
       {route.kind === "shares" && (
-        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
-          <SharesView
-            onNotify={onNotify}
-            onGoFiles={() =>
-              navigate({ kind: "folder", path: lastFolderPath.current })
-            }
-          />
+        <Box
+          onScroll={handleContentScroll}
+          sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
+        >
+          <Suspense fallback={<SectionLoading />}>
+            <SharesView
+              onNotify={onNotify}
+              onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
+            />
+          </Suspense>
         </Box>
       )}
       {route.kind === "sites" && flags.sites && (
-        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
+        <Box
+          onScroll={handleContentScroll}
+          sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
+        >
           <Suspense fallback={<SectionLoading />}>
             <SitesView
               onNotify={onNotify}
-              onGoFiles={() =>
-                navigate({ kind: "folder", path: lastFolderPath.current })
-              }
-              onManageFiles={(slug) =>
-                navigate({ kind: "folder", path: `sites/${slug}/` })
-              }
+              onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
+              onManageFiles={(slug) => navigate({ kind: "folder", path: `sites/${slug}/` })}
             />
           </Suspense>
         </Box>
       )}
       {route.kind === "images" && flags.imageHost && (
-        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
+        <Box
+          onScroll={handleContentScroll}
+          sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
+        >
           <Suspense fallback={<SectionLoading />}>
             <ImagesView
               onNotify={onNotify}
-              onGoFiles={() =>
-                navigate({ kind: "folder", path: lastFolderPath.current })
-              }
+              onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
             />
           </Suspense>
         </Box>
       )}
       {route.kind === "settings" && (
-        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
-          <SettingsView
-            themeMode={themeMode}
-            onThemeModeChange={onThemeModeChange}
-            onNotify={onNotify}
-            onOpenSetup={() => navigate({ kind: "setup" })}
-            onOpenMcp={() => navigate({ kind: "mcp" })}
-          />
+        <Box
+          onScroll={handleContentScroll}
+          sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
+        >
+          <Suspense fallback={<SectionLoading />}>
+            <SettingsView
+              themeMode={themeMode}
+              onThemeModeChange={onThemeModeChange}
+              onNotify={onNotify}
+              onOpenSetup={() => navigate({ kind: "setup" })}
+              onOpenMcp={() => navigate({ kind: "mcp" })}
+            />
+          </Suspense>
         </Box>
       )}
       {route.kind === "setup" && (
-        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
-          <SetupView onNotify={onNotify} />
+        <Box
+          onScroll={handleContentScroll}
+          sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
+        >
+          <Suspense fallback={<SectionLoading />}>
+            <SetupView onNotify={onNotify} />
+          </Suspense>
         </Box>
       )}
       {route.kind === "mcp" && (
-        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
-          <McpPlaygroundView
-            onNotify={onNotify}
-            onOpenSettings={() => navigate({ kind: "settings" })}
-          />
+        <Box
+          onScroll={handleContentScroll}
+          sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
+        >
+          <Suspense fallback={<SectionLoading />}>
+            <McpPlaygroundView
+              onNotify={onNotify}
+              onOpenSettings={() => navigate({ kind: "settings" })}
+            />
+          </Suspense>
         </Box>
       )}
 
@@ -761,32 +806,39 @@ function Main({
                 pb: { xs: 8, sm: 0 },
               }}
             >
-              <FileGrid
-                files={visibleFiles}
-                view={view}
-                density={density}
-                folderCounts={folderCounts}
-                selectedKeys={selectedKeys}
-                dimmedKeys={cutKeys}
-                focusedKey={focusedKey}
-                highlight={debouncedSearch}
-                onToggleSelect={toggleSelect}
-                onNavigate={rememberFolder}
-                onOpen={handleOpen}
-                onOpenMenu={handleOpenMenu}
-                onDropOnFolder={handleDropOnFolder}
-                onDownload={handleDownload}
-                onShareFile={(file) => setShareTarget(file)}
-                onDeleteFile={(file) => setConfirmDelete([file.key])}
-                emptyMessage={emptyMessage}
-              />
+              {(!searchHasMore || files.length > 0) && (
+                <FileGrid
+                  files={visibleFiles}
+                  view={view}
+                  density={density}
+                  folderCounts={folderCounts}
+                  selectedKeys={selectedKeys}
+                  dimmedKeys={cutKeys}
+                  focusedKey={focusedKey}
+                  highlight={debouncedSearch}
+                  onToggleSelect={toggleSelect}
+                  onNavigate={rememberFolder}
+                  onOpen={handleOpen}
+                  onOpenMenu={handleOpenMenu}
+                  onDropOnFolder={handleDropOnFolder}
+                  onDetails={setDetailsFile}
+                  onDownload={handleDownload}
+                  onShareFile={(file) => setShareTarget(file)}
+                  onDeleteFile={(file) => setConfirmDelete([file.key])}
+                  emptyMessage={emptyMessage}
+                />
+              )}
               {searchHasMore && (
                 <Stack
                   alignItems="center"
                   ref={loadMoreSentinelRef}
                   sx={{ padding: 2, marginBottom: "48px" }}
                 >
-                  <CircularProgress size={22} />
+                  {pageError ? (
+                    <Button onClick={retryPage}>{strings.retry}</Button>
+                  ) : (
+                    <CircularProgress size={22} />
+                  )}
                 </Stack>
               )}
               {isGlobalSearch && !searchHasMore && files.length > 0 && (
@@ -842,11 +894,14 @@ function Main({
       />
 
       <FileActionSheet
-        shortcutPinned={Boolean(contextMenu && shortcuts.items.some(item => item.path === normalizeFolderPath(contextMenu.file.key)))}
+        shortcutPinned={Boolean(
+          contextMenu &&
+            shortcuts.items.some(
+              (item) => item.path === normalizeFolderPath(contextMenu.file.key)
+            )
+        )}
         file={contextMenu?.file ?? null}
-        anchorPosition={
-          contextMenu ? { top: contextMenu.y, left: contextMenu.x } : null
-        }
+        anchorPosition={contextMenu ? { top: contextMenu.y, left: contextMenu.x } : null}
         onClose={() => setContextMenu(null)}
         onAction={handleContextAction}
         sitesEnabled={flags.sites}
@@ -859,7 +914,20 @@ function Main({
         onSubmit={handleRenameSubmit}
       />
 
+      {libraryOpen && (
+        <Suspense fallback={<SectionLoading />}>
+          <LibraryDialog
+            onClose={() => setLibraryOpen(false)}
+            onOpen={openRecent}
+            onTrash={setConfirmDelete}
+          />
+        </Suspense>
+      )}
       <FileInfoSidebar
+        onRestore={() => {
+          setDetailsFile(null);
+          void loadListing();
+        }}
         open={Boolean(detailsFile)}
         file={detailsFile}
         onClose={() => setDetailsFile(null)}
@@ -1023,9 +1091,7 @@ function Main({
       <MobileNav
         visible={selectedKeys.length === 0}
         filesActive={route.kind === "folder"}
-        onGoFiles={() =>
-          navigate({ kind: "folder", path: lastFolderPath.current })
-        }
+        onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
         onUploadFile={openFilePicker}
         onUploadFolder={openFolderPicker}
         onCreateFolder={() => setShowCreateFolder(true)}

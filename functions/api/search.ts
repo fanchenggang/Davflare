@@ -33,10 +33,9 @@ export const onRequestGet: PagesFunction<SearchEnv> = async (context) => {
     : 100;
 
   if (!query) {
-    return new Response(
-      JSON.stringify({ items: [], hasMore: false, nextCursor: undefined }),
-      { headers: { "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ items: [], hasMore: false, nextCursor: undefined }), {
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   const lower = query.toLowerCase();
@@ -44,10 +43,9 @@ export const onRequestGet: PagesFunction<SearchEnv> = async (context) => {
   const prefixRaw = (url.searchParams.get("prefix") || "").replace(/^\/+/, "");
   // 内部目录不可搜：以前是退回全盘扫描，现在直接返回空（#158）
   if (prefixRaw.startsWith("_$flaredrive$")) {
-    return new Response(
-      JSON.stringify({ items: [], hasMore: false, nextCursor: undefined }),
-      { headers: { "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ items: [], hasMore: false, nextCursor: undefined }), {
+      headers: { "Content-Type": "application/json" },
+    });
   }
   const prefix = prefixRaw || undefined;
   // match=name：只要文件名（不含目录）与 q 完全相同（不区分大小写）的结果。
@@ -63,6 +61,8 @@ export const onRequestGet: PagesFunction<SearchEnv> = async (context) => {
   // 只有 R2 页还有后续（truncated）时才给 cursor 翻页。最后一页可能返回略多于 limit 条。
   const SCAN_PAGE = 100;
 
+  // Opt-in scan budget keeps existing exact-name and API clients compatible.
+  let pages = url.searchParams.get("paged") === "1" ? 5 : Infinity;
   while (!done) {
     const listing = await env.BUCKET.list({
       cursor,
@@ -87,7 +87,7 @@ export const onRequestGet: PagesFunction<SearchEnv> = async (context) => {
       });
     }
 
-    if (items.length >= limit) {
+    if (--pages === 0 || items.length >= limit) {
       if (listing.truncated) {
         hasMore = true;
         nextCursor = listing.cursor;

@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 // pages_build_output_dir），因此构建 outDir 保持为 "build"。
 export default defineConfig({
   plugins: [react()],
+  worker: { format: "es" },
   build: {
     outDir: "build",
   },

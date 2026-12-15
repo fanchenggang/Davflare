@@ -39,6 +39,7 @@ function CollectDialog({
   onNotify: NotifyFn;
 }) {
   const [hours, setHours] = useState(168);
+  const [thanks, setThanks] = useState("");
   const [note, setNote] = useState("");
   const [items, setItems] = useState<CollectInfo[]>([]);
   const [loading, setLoading] = useState(false);
@@ -56,6 +57,7 @@ function CollectDialog({
   useEffect(() => {
     if (open && folder) {
       setNote("");
+      setThanks("");
       setHours(168);
       refresh();
     }
@@ -65,7 +67,8 @@ function CollectDialog({
     if (!folder) return;
     setLoading(true);
     try {
-      const created = await createCollect(folder.key.replace(/\/+$/, ""), hours, note);
+      const created = await createCollect(folder.key.replace(/\/+$/, ""), hours, note, thanks);
+      setThanks("");
       setItems((prev) => [created, ...prev.filter((item) => item.token !== created.token)]);
       setNote("");
       try {
@@ -84,12 +87,18 @@ function CollectDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{translate("collectDialogTitle", { name: folder?.name ?? "" })}</DialogTitle>
+      <DialogTitle>
+        {translate("collectDialogTitle", { name: folder?.name ?? "" })}
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 0.5 }}>
           <Alert severity="info" variant="outlined">
             {strings.collectDialogHint}{" "}
-            {translate("collectLimitsHint", { maxFile: "100 MB", maxFiles: 200, maxTotal: "2 GB" })}
+            {translate("collectLimitsHint", {
+              maxFile: "100 MB",
+              maxFiles: 200,
+              maxTotal: "2 GB",
+            })}
           </Alert>
           <FormControl fullWidth>
             <InputLabel id="collect-expiry-label">{strings.expiry}</InputLabel>
@@ -115,6 +124,11 @@ function CollectDialog({
             value={note}
             onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX))}
             inputProps={{ maxLength: NOTE_MAX }}
+          />
+          <TextField
+            label={strings.collectThanks}
+            value={thanks}
+            onChange={(e) => setThanks(e.target.value.slice(0, NOTE_MAX))}
           />
           <Button variant="contained" disabled={!folder || loading} onClick={handleCreate}>
             {strings.createCollectLink}

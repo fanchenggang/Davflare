@@ -10,6 +10,8 @@
 
 > **这是 Pages，不是 Workers。** 本仓库在 `wrangler.toml` 里配置了 `pages_build_output_dir`，没有 Worker `main`。请**不要**用 [Workers 一键部署按钮](https://deploy.workers.cloudflare.com/) 或 `wrangler deploy`——那会去找 Worker 入口，并报 «entry point not configured / entry point 没有配置」。
 
+[文件管理中心、短期登录、分享限额、图片处理、版本历史与定时备份](docs/workspace.zh-CN.md)
+
 ## 截图
 
 网格浅色：

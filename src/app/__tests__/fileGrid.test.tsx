@@ -165,3 +165,30 @@ describe("FileGrid thumbnails (#149)", () => {
     expect(screen.getAllByTestId("mime-icon").length).toBeGreaterThanOrEqual(3);
   });
 });
+
+test.each(["list", "grid"] as const)("%s keeps long extensions visible and opens details without preview", view => {
+  const item = { ...file, name: "工作报告2026年最终修订版.txt" };
+  const onDetails = vi.fn();
+  const { props } = renderList({ files: [item], view, onDetails });
+  expect(screen.getByText(".txt")).toBeInTheDocument();
+  expect(screen.getByTitle(item.name)).toHaveTextContent(item.name);
+  fireEvent.click(screen.getByLabelText(`${item.name} ${translate("detailsOpen")}`));
+  expect(onDetails).toHaveBeenCalledWith(item);
+  expect(props.onOpen).not.toHaveBeenCalled();
+});
+
+it("只挂载可见行，键盘聚焦末尾时滚动到对应窗口", () => {
+  const files = Array.from({ length: 1000 }, (_, index) => ({
+    ...file,
+    key: String(index),
+    name: String(index),
+  }));
+  const { container, rerender, props } = renderList({ files });
+  expect(container.querySelectorAll("[data-file-key]").length).toBeLessThan(50);
+  rerender(
+    <ThemeProvider theme={createTheme()}>
+      <FileGrid {...props} focusedKey="999" />
+    </ThemeProvider>
+  );
+  expect(container.querySelector('[data-file-key="999"]')).toBeInTheDocument();
+});

@@ -44,11 +44,13 @@ export async function listCollects(): Promise<CollectInfo[]> {
 export async function createCollect(
   folder: string,
   expiresInHours: number,
-  note?: string
+  note?: string,
+  thanks?: string
 ): Promise<CollectInfo> {
   const body: Record<string, unknown> = { folder, expiresInHours };
   const trimmed = note?.trim();
   if (trimmed) body.note = trimmed;
+  if (thanks?.trim()) body.thanks = thanks.trim();
   const response = await authFetch("/api/collects", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -8,6 +8,8 @@ import react from "@vitejs/plugin-react";
 // scripts/package-extension.sh 统一构建。
 export default defineConfig({
   plugins: [react()],
+  worker: { format: "es" },
+  define: { "import.meta.env.VITE_EXTENSION_BUILD": "true" },
   // 不拷贝 public/:里面的 _headers/manifest.json 是 Web 端资产,不能混进扩展包
   publicDir: false,
   build: {

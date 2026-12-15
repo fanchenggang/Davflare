@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { strings, translate } from "./app/strings";
 import {
   Alert,
+  Checkbox,
+  FormControlLabel,
   Box,
   Button,
   CircularProgress,
@@ -19,6 +21,10 @@ function LoginDialog() {
   const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const supportsSession =
+    window.location.protocol === "https:" ||
+    ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const [temporary, setTemporary] = useState(supportsSession);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,13 +35,18 @@ function LoginDialog() {
     setError(null);
 
     try {
-      const response = await authFetch("/api/config", {
+      const response = await authFetch(temporary ? "/api/session" : "/api/config", {
+        method: temporary ? "POST" : "GET",
         headers: {
           Authorization: `Basic ${utf8ToBase64(`${username}:${password}`)}`,
         },
       });
       if (!response.ok) {
         setError(translate("wrongCredentials"));
+      } else if (temporary) {
+        const { nonce } = (await response.json()) as { nonce: string };
+        if (!nonce) throw new Error();
+        login({ username, password: "", session: nonce });
       } else {
         login({ username, password });
       }
@@ -72,9 +83,7 @@ function LoginDialog() {
             >
               Davflare
             </Typography>
-            <DialogContentText sx={{ maxWidth: 300 }}>
-              {strings.loginHint}
-            </DialogContentText>
+            <DialogContentText sx={{ maxWidth: 300 }}>{strings.loginHint}</DialogContentText>
           </Box>
           <TextField
             autoFocus
@@ -92,6 +101,18 @@ function LoginDialog() {
             onChange={(e) => setPassword(e.target.value)}
             margin="dense"
           />
+          {supportsSession && (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={temporary}
+                  onChange={(e) => setTemporary(e.target.checked)}
+                />
+              }
+              label={strings.sessionOnly}
+            />
+          )}
+          {!temporary && <Alert severity="warning">{strings.rememberWarning}</Alert>}
           {error && (
             <Alert severity="error" variant="outlined" sx={{ marginTop: 2 }}>
               {error}

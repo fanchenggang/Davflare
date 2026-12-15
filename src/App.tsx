@@ -10,6 +10,7 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LibraryProvider } from "./app/library";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import {
   FolderShortcutsProvider,
@@ -117,9 +118,10 @@ function AppContent({
   const [snackOpen, setSnackOpen] = useState(false);
   const snackKeyRef = useRef(0);
   const currentSnack = snackQueue[0] ?? null;
+  const phone = useMediaQuery("(max-width:599.95px)");
   const [view, setView] = usePersistedState<ViewMode>(
     "flaredrive.view",
-    "grid",
+    phone ? "list" : "grid",
   );
   const [sort, setSort] = usePersistedState<SortPref>("flaredrive.sort", {
     field: "name",
@@ -208,6 +210,9 @@ function AppContent({
       route={route}
       navigate={goTo}
       onOpenShortcut={openShortcut}
+      storageUser={desktopNavigation || navOpen ? username : null}
+      uploads={transferQueue.filter(task => task.type === "upload" &&
+        ["completed", "failed", "canceled"].includes(task.status)).length}
     />
   );
 
@@ -438,7 +443,9 @@ function App(props: AppProps) {
         <TransferQueueProvider>
           <ClipboardProvider>
             <FolderShortcutsProvider>
-              <ThemedApp {...props} />
+              <LibraryProvider>
+                <ThemedApp {...props} />
+              </LibraryProvider>
             </FolderShortcutsProvider>
           </ClipboardProvider>
         </TransferQueueProvider>

@@ -12,6 +12,9 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useFileWindow } from "./app/useFileWindow";
+import { useLibrary } from "./app/library";
+import InfoOutlined from "@mui/icons-material/InfoOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import DownloadIcon from "@mui/icons-material/Download";
 import ShareIcon from "@mui/icons-material/Share";
@@ -27,7 +30,7 @@ import { FileItem } from "./app/types";
 import {
   formatDateTime,
   formatRelativeDateTime,
-  humanReadableSize,
+  formatListingSize,
   isDirectory,
 } from "./app/utils";
 
@@ -92,6 +95,23 @@ function highlightName(name: string, query?: string): React.ReactNode {
   return nodes;
 }
 
+// Reserve the extension when the basename overflows. Keep one continuous
+// highlight for searches that cross the last dot.
+function displayName(file: FileItem, query?: string) {
+  const { name } = file;
+  const dot = name.lastIndexOf(".");
+  if (file.isDir || name.length <= 10 || dot < 1 || name.length - dot > 10 ||
+      dot === name.length - 1 || query?.includes(".")) return highlightName(name, query);
+  return (
+    <Box component="span" sx={{ display: "flex", justifyContent: "inherit", minWidth: 0 }}>
+      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+        {highlightName(name.slice(0, dot), query)}
+      </Box>
+      <Box component="span" sx={{ flexShrink: 0 }}>{highlightName(name.slice(dot), query)}</Box>
+    </Box>
+  );
+}
+
 interface FileGridProps {
   files: FileItem[];
   view: ViewMode;
@@ -109,6 +129,7 @@ interface FileGridProps {
     file: FileItem
   ) => void;
   onDropOnFolder?: (folder: FileItem, dataTransfer: DataTransfer) => void;
+  onDetails?: (file: FileItem) => void;
   onDownload?: (file: FileItem) => void;
   onShareFile?: (file: FileItem) => void;
   onDeleteFile?: (file: FileItem) => void;
@@ -190,17 +211,59 @@ function FileGrid({
   onOpen,
   onOpenMenu,
   onDropOnFolder,
+  onDetails,
   onDownload,
   onShareFile,
   onDeleteFile,
   emptyMessage,
 }: FileGridProps) {
+  const { root, range, enabled } = useFileWindow(files, view, density, focusedKey);
+  const windowFiles = files.slice(range.start, range.end);
+  const visibleFocus = focusedKey && windowFiles.some((item) => item.key === focusedKey);
+  const marks = useLibrary()?.marks;
+  const labels = React.useMemo(() => new Map(marks?.map((m) => [m.key, m])), [marks]);
+  const icon = (f: FileItem, size: number) => {
+    const m = labels.get(f.key);
+    return (
+      <Box
+        sx={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          "& svg": { color: m?.color },
+        }}
+        title={m?.tags}
+      >
+        {m?.cover ? (
+          <span style={{ fontSize: Math.min(32, size) }}>{m.cover}</span>
+        ) : (
+          thumbnail(f, size)
+        )}
+        {m?.star && (
+          <Box
+            component="span"
+            sx={{
+              position: "absolute",
+              bottom: -4,
+              right: -4,
+              color: "primary.main",
+              bgcolor: "background.paper",
+              borderRadius: "50%",
+              fontSize: 13,
+            }}
+          >
+            ★
+          </Box>
+        )}
+      </Box>
+    );
+  };
   const theme = useTheme();
   const isSelected = (file: FileItem) => selectedKeys.includes(file.key);
   // roving tabindex：活动项（焦点项；无焦点时首项）可 Tab 到达，其余 -1
   const rovingTabIndex = (file: FileItem, index: number) => {
-    if (focusedKey) return focusedKey === file.key ? 0 : -1;
-    return index === 0 ? 0 : -1;
+    if (visibleFocus) return focusedKey === file.key ? 0 : -1;
+    return index === range.start ? 0 : -1;
   };
   const folderMeta = (file: FileItem) => {
     const count = folderCounts?.[file.key];
@@ -329,7 +392,7 @@ function FileGrid({
           height: 44,
           boxSizing: "border-box",
           pointerEvents: "auto",
-          backgroundColor: alpha(theme.palette.background.paper, 0.92),
+          backgroundColor: "transparent",
           borderRadius: 1,
         }}
         onPointerDown={(event) => event.stopPropagation()}
@@ -358,7 +421,7 @@ function FileGrid({
 
   // 网格卡片 hover/focus 浮现的快捷操作（触屏设备隐藏，走 ⋯ 菜单）
   const quickActions = (file: FileItem) => {
-    if (!onDownload && !onShareFile && !onDeleteFile) return null;
+    if (!onDetails && !onDownload && !onShareFile && !onDeleteFile) return null;
     const stop = (event: React.SyntheticEvent) => event.stopPropagation();
     const actionButton = (
       label: string,
@@ -390,7 +453,9 @@ function FileGrid({
         className="quick-actions-bar"
         sx={{
           position: "absolute",
-          bottom: 8,
+          bottom: 5,
+          "@media (max-width: 599px)": { display: "none" },
+          "@container (max-width: 119px)": { display: "none" },
           left: "50%",
           transform: "translateX(-50%)",
           display: "flex",
@@ -412,6 +477,7 @@ function FileGrid({
         onPointerDown={stop}
         onClick={stop}
       >
+        {actionButton(strings.detailsOpen, <InfoOutlined />, onDetails)}
         {actionButton(strings.download, <DownloadIcon />, onDownload)}
         {actionButton(strings.share, <ShareIcon />, onShareFile)}
         {actionButton(strings.delete, <DeleteIcon />, onDeleteFile, "error")}
@@ -440,14 +506,15 @@ function FileGrid({
       onDragStart={(event) => beginDrag(event, file)}
       {...folderDrop(file)}
       sx={{
-        ...itemEnterSx(index),
+        ...(enabled ? {} : itemEnterSx(index)),
         userSelect: "none",
         py: density === "compact" ? 0.15 : 0.5,
         px: 1,
         mx: 0.75,
+        height: enabled ? range.pitch : undefined,
         minHeight: density === "compact" ? 36 : 44,
         borderRadius: 1.5,
-        gap: 0.5,
+        gap: 0.75,
         opacity: dimmedKeys?.has(file.key) ? 0.5 : 1,
         ...(isSelected(file) ? selectionGlowSx : {}),
         "&.Mui-selected": {
@@ -476,22 +543,34 @@ function FileGrid({
           flexShrink: 0,
         }}
       >
-        {thumbnail(file, density === "compact" ? 22 : 28)}
+        {icon(file, density === "compact" ? 22 : 28)}
       </Box>
-      <Typography
-        noWrap
-        title={file.name}
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          fontWeight: 600,
-          fontSize: "0.875rem",
-          userSelect: "none",
-          pointerEvents: "auto",
-        }}
-      >
-        {highlightName(file.name, highlight)}
-      </Typography>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          noWrap
+          title={file.name}
+          sx={{
+            fontWeight: 600,
+            fontSize: "0.875rem",
+            userSelect: "none",
+            pointerEvents: "auto",
+          }}
+        >
+          {displayName(file, highlight)}
+        </Typography>
+        {density !== "compact" && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            noWrap
+            sx={{ display: { xs: "block", sm: "none" }, lineHeight: 1.5 }}
+          >
+            {isDirectory(file) ? folderMeta(file) : formatListingSize(file.size)}
+            {" · "}
+            {formatRelativeDateTime(file.uploaded)}
+          </Typography>
+        )}
+      </Box>
       <Typography
         variant="caption"
         color="text.secondary"
@@ -503,7 +582,7 @@ function FileGrid({
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        {isDirectory(file) ? folderMeta(file) : humanReadableSize(file.size)}
+        {isDirectory(file) ? folderMeta(file) : formatListingSize(file.size)}
       </Typography>
       <Typography
         variant="caption"
@@ -519,6 +598,21 @@ function FileGrid({
       >
         {formatRelativeDateTime(file.uploaded)}
       </Typography>
+      {onDetails && (
+        <Tooltip title={strings.detailsOpen}>
+          <IconButton
+            aria-label={`${file.name} ${strings.detailsOpen}`}
+            sx={{ width: 44, height: 44 }}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              onDetails(file);
+            }}
+          >
+            <InfoOutlined fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
       {moreButton(file)}
     </ListItemButton>
   );
@@ -541,26 +635,25 @@ function FileGrid({
       onDragStart={(event) => beginDrag(event, file)}
       {...folderDrop(file)}
       sx={{
-        ...itemEnterSx(index),
+        ...(enabled ? {} : itemEnterSx(index)),
         position: "relative",
         isolation: "isolate",
+        containerType: "inline-size",
         overflow: "visible",
         width: "100%",
-        height: "100%",
-        minHeight: density === "compact" ? 128 : 168,
+        height: enabled ? range.pitch - (density === "compact" ? 8 : 16) : "100%",
+        minHeight: density === "compact" ? 128 : 164,
         boxSizing: "border-box",
         padding: density === "compact" ? 1 : 1.5,
-        paddingTop: "44px",
-        paddingBottom: density === "compact" ? 5 : 6,
+        paddingTop: density === "compact" ? 2 : 3,
+        paddingBottom: 1.5,
         cursor: "pointer",
         border: (theme) =>
           isSelected(file)
             ? `2px solid ${theme.palette.primary.main}`
             : `1px solid ${theme.palette.divider}`,
-        borderRadius: 1.5,
-        backgroundColor: isSelected(file)
-          ? "action.selected"
-          : "background.paper",
+        borderRadius: "14px",
+        backgroundColor: isSelected(file) ? "action.selected" : "background.paper",
         opacity: dimmedKeys?.has(file.key) ? 0.5 : 1,
         ...(isSelected(file) ? selectionGlowSx : {}),
         display: "flex",
@@ -569,13 +662,11 @@ function FileGrid({
         justifyContent: "center",
         gap: 0.75,
         userSelect: "none",
-        boxShadow: (theme) =>
-          warmShadow(theme.palette.mode === "dark", "0 1px 2px", 0.04),
+        boxShadow: (theme) => warmShadow(theme.palette.mode === "dark", "0 1px 2px", 0.04),
         transition: `background-color ${MOTION.fast}ms ease, box-shadow ${MOTION.fast}ms ease, border-color ${MOTION.fast}ms ease, transform ${MOTION.fast}ms ease`,
         "&:hover": {
           backgroundColor: "action.selected",
-          boxShadow: (theme) =>
-            warmShadow(theme.palette.mode === "dark", "0 6px 16px", 0.08),
+          boxShadow: (theme) => warmShadow(theme.palette.mode === "dark", "0 6px 16px", 0.08),
           borderColor: (theme) => `${theme.palette.primary.main}59`,
           "& .quick-actions-bar": {
             opacity: 1,
@@ -620,6 +711,7 @@ function FileGrid({
         className="tile-thumb"
         sx={{
           width: density === "compact" ? 48 : 64,
+          pointerEvents: "none",
           height: density === "compact" ? 48 : 64,
           display: "flex",
           alignItems: "center",
@@ -627,7 +719,7 @@ function FileGrid({
           transition: `transform ${MOTION.base}ms ease`,
         }}
       >
-        {thumbnail(file, density === "compact" ? 48 : 64)}
+        {icon(file, density === "compact" ? 48 : 64)}
       </Box>
       <Typography
         variant="body2"
@@ -635,40 +727,36 @@ function FileGrid({
           fontWeight: 600,
           width: "100%",
           textAlign: "center",
-          display: "-webkit-box",
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: "vertical",
+          justifyContent: "center",
+          whiteSpace: "nowrap",
+          textOverflow: "ellipsis",
           overflow: "hidden",
-          lineHeight: 1.35,
-          height: "2.7em",
-          minHeight: "2.7em",
-          wordBreak: "break-word",
+          lineHeight: 1.6,
         }}
         title={file.name}
       >
-        {highlightName(file.name, highlight)}
+        {displayName(file, highlight)}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
-        {isDirectory(file) ? folderMeta(file) : humanReadableSize(file.size)}
-      </Typography>
-      {density !== "compact" && (
       <Tooltip title={formatDateTime(file.uploaded)} enterDelay={400}>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{
-          fontSize: 11,
-          width: "100%",
-          textAlign: "center",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-        }}
-      >
-        {formatRelativeDateTime(file.uploaded)}
-      </Typography>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          noWrap
+          sx={{
+            maxWidth: "100%",
+            fontVariantNumeric: "tabular-nums",
+            "@media (hover: hover) and (min-width: 600px)": {
+              ".file-card:hover &, .file-card:focus-within &": {
+                opacity: onDetails || onDownload || onShareFile || onDeleteFile ? 0 : 1,
+                "@container (max-width: 119px)": { opacity: 1 },
+              },
+            },
+          }}
+        >
+          {isDirectory(file) ? folderMeta(file) : formatListingSize(file.size)}
+          {density !== "compact" && <span> · {formatRelativeDateTime(file.uploaded)}</span>}
+        </Typography>
       </Tooltip>
-      )}
       {moreButton(file, "tile")}
       {quickActions(file)}
     </Box>
@@ -678,7 +766,7 @@ function FileGrid({
 
   if (view === "list") {
     return (
-      <Box sx={{ pb: { xs: "136px", sm: "72px" } }}>
+      <Box ref={root} sx={{ pb: { xs: "136px", sm: "72px" } }}>
         <Box
           sx={{
             display: { xs: "none", sm: "flex" },
@@ -722,41 +810,51 @@ function FileGrid({
           >
             {strings.colDate}
           </Typography>
-          <Box sx={{ width: 44 }} />
+          <Box sx={{ width: onDetails ? 92 : 44 }} />
         </Box>
         <List disablePadding role="listbox" aria-label={strings.files} sx={{ pt: 0.5 }}>
-          {files.map((file, index) => (
-            <React.Fragment key={file.key}>{itemList(file, index)}</React.Fragment>
+          <Box aria-hidden style={{ height: range.before }} />
+          {windowFiles.map((file, index) => (
+            <React.Fragment key={file.key}>
+              {itemList(file, index + range.start)}
+            </React.Fragment>
           ))}
+          <Box aria-hidden style={{ height: range.after }} />
         </List>
       </Box>
     );
   }
 
   return (
-    <Grid
-      container
-      role="grid"
-      aria-label={strings.files}
-      spacing={density === "compact" ? 1 : 2}
-      sx={{ padding: density === "compact" ? 1 : 2, paddingBottom: { xs: "136px", sm: "72px" }, overflow: "visible" }}
-    >
-      {files.map((file, index) => (
-        <Grid
-          key={file.key}
-          role="row"
-          size={{
-            xs: density === "compact" ? 4 : 6,
-            sm: density === "compact" ? 3 : 4,
-            md: density === "compact" ? 2 : 3,
-            lg: 2,
-          }}
-          sx={{ display: "flex", overflow: "visible" }}
-        >
-          {itemTile(file, index)}
-        </Grid>
-      ))}
-    </Grid>
+    <Box ref={root} style={{ paddingTop: range.before, paddingBottom: range.after }}>
+      <Grid
+        container
+        role="grid"
+        aria-label={strings.files}
+        spacing={density === "compact" ? 1 : 2}
+        sx={{
+          padding: density === "compact" ? 1 : 2,
+          paddingBottom: { xs: "136px", sm: "72px" },
+          overflow: "visible",
+        }}
+      >
+        {windowFiles.map((file, index) => (
+          <Grid
+            key={file.key}
+            role="row"
+            size={{
+              xs: density === "compact" ? 4 : 6,
+              sm: density === "compact" ? 3 : 4,
+              md: density === "compact" ? 2 : 3,
+              lg: 2,
+            }}
+            sx={{ display: "flex", overflow: "visible" }}
+          >
+            {itemTile(file, index + range.start)}
+          </Grid>
+        ))}
+      </Grid>
+    </Box>
   );
 }
 

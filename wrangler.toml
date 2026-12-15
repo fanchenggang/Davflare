@@ -11,3 +11,9 @@ WEBDAV_PUBLIC_READ = "0"
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "webdav"
+
+# Optional overwrite history. Create a separate private bucket with lifecycle
+# rules first. Never point this binding at the main BUCKET.
+# [[r2_buckets]]
+# binding = "HISTORY"
+# bucket_name = "davflare-private-history"

@@ -3,7 +3,7 @@ import { Alert, Box, Button, LinearProgress, Stack, TextField, Typography } from
 import { authFetch } from "./app/auth";
 import { strings } from "./app/strings";
 
-type StorageStatus = { usedBytes: number; reservedBytes: number; limitBytes: number | null; pendingOperations: number; failedOperations: number; incompleteUploads: number };
+export type StorageStatus = { usedBytes: number; reservedBytes: number; limitBytes: number | null; pendingOperations: number; failedOperations: number; incompleteUploads: number };
 const GB = 1_000_000_000;
 
 export default function StorageCard() {

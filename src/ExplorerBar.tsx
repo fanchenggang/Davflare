@@ -5,6 +5,10 @@ import {
   Button,
   ButtonGroup,
   Chip,
+  Drawer,
+  Popover,
+  ListItemIcon,
+  useMediaQuery,
   FormControlLabel,
   IconButton,
   Menu,
@@ -17,6 +21,9 @@ import {
 } from "@mui/material";
 import {
   MoreHoriz,
+  StarOutline,
+  Tune,
+  Close,
   ArrowDropDown as ArrowDropDownIcon,
   CloudUpload as CloudUploadIcon,
   ContentPaste as PasteIcon,
@@ -41,7 +48,15 @@ import { RecentEntry } from "./app/recent";
 import { strings, translate } from "./app/strings";
 import { warmShadow } from "./app/theme";
 
-export type ExplorerSection = "folder" | "shares" | "trash" | "sites" | "images" | "settings" | "setup" | "mcp";
+export type ExplorerSection =
+  | "folder"
+  | "shares"
+  | "trash"
+  | "sites"
+  | "images"
+  | "settings"
+  | "setup"
+  | "mcp";
 
 // labelKey 延迟到渲染时取 strings，避免模块级快照导致语言切换后标签不变。
 const TYPE_FILTERS: Array<{ value: FileTypeFilter; labelKey: string }> = [
@@ -53,6 +68,7 @@ const TYPE_FILTERS: Array<{ value: FileTypeFilter; labelKey: string }> = [
 ];
 
 function ExplorerBar({
+  onLibrary,
   showSections = true,
   onOpenShortcut,
   section,
@@ -81,6 +97,7 @@ function ExplorerBar({
   recents,
   onOpenRecent,
 }: {
+  onLibrary?: () => void;
   showSections?: boolean;
   onOpenShortcut?: (item: FolderShortcut) => void;
   section: ExplorerSection;
@@ -125,6 +142,85 @@ function ExplorerBar({
 
   const inFolder = section === "folder";
 
+  const phone = useMediaQuery("(max-width:599.95px)");
+  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const closeFilters = () => setFilterAnchor(null);
+  const filters = (
+    <Box
+      sx={{ p: 2, maxWidth: 400, mx: "auto", pb: "max(20px, env(safe-area-inset-bottom))" }}
+    >
+      <Box
+        sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}
+      >
+        <Typography variant="subtitle1">{strings.fileFilters}</Typography>
+        <IconButton aria-label={strings.close} onClick={closeFilters}>
+          <Close />
+        </IconButton>
+      </Box>
+      <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+        {TYPE_FILTERS.map((item) => {
+          const active = typeFilter === item.value;
+          const filtering = typeFilter !== "all";
+          return (
+            <Chip
+              key={item.value}
+              size="small"
+              label={strings[item.labelKey]}
+              clickable
+              aria-pressed={active}
+              color={active ? "primary" : "default"}
+              variant={active ? "filled" : "outlined"}
+              onClick={() => onTypeFilterChange(item.value)}
+              sx={{
+                borderRadius: "999px",
+                height: { xs: 44, sm: 34 },
+                fontWeight: 700,
+                boxShadow: (t) =>
+                  active && filtering
+                    ? `0 0 0 2px ${alpha(t.palette.primary.main, 0.45)}`
+                    : "none",
+                "& .MuiChip-label": { px: 1.25 },
+              }}
+            />
+          );
+        })}
+        <FormControlLabel
+          sx={{ marginLeft: 0.5, marginRight: 0, whiteSpace: "nowrap" }}
+          control={
+            <Switch
+              size="small"
+              checked={showHidden}
+              onChange={(event) => onShowHiddenChange(event.target.checked)}
+              slotProps={{ input: { "aria-label": strings.showHidden } }}
+            />
+          }
+          label={<Typography variant="caption">{strings.showHidden}</Typography>}
+        />
+      </Box>
+    </Box>
+  );
+  const secondaryActions = [
+    ...(phone
+      ? [
+          {
+            label: strings.recent,
+            icon: <HistoryIcon />,
+            run: () => setRecentAnchor(secondaryAnchor),
+          },
+        ]
+      : []),
+    ...(inFolder
+      ? [
+          { label: strings.openTextPad, icon: <NoteAddIcon />, run: onOpenTextPad },
+          { label: strings.pasteShareTitle, icon: <PasteShareIcon />, run: onOpenPasteShare },
+        ]
+      : []),
+    ...(flags.webdav
+      ? [{ label: strings.webdav, icon: <WebDavIcon />, run: onOpenWebDav }]
+      : []),
+    ...(flags.apiKey ? [{ label: strings.api, icon: <ApiIcon />, run: onOpenApi }] : []),
+  ];
+
   return (
     <Box
       sx={{
@@ -132,7 +228,7 @@ function ExplorerBar({
         flexDirection: "column",
         gap: 1,
         px: 1.5,
-        py: 1,
+        py: { xs: 0, sm: 1 },
       }}
     >
       <Box
@@ -140,65 +236,59 @@ function ExplorerBar({
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
-          gap: 1,
+          gap: { xs: 0, sm: 1 },
+          "& .MuiIconButton-root": { width: { xs: 44, sm: 36 }, height: { xs: 44, sm: 36 } },
         }}
       >
-        {showSections && <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={section}
-          onChange={(_, value: ExplorerSection | null) => {
-            if (value) onSectionChange(value);
-          }}
-          aria-label={strings.pageSwitch}
-          sx={{
-            maxWidth: "100%",
-            overflowX: "auto",
-            flexShrink: 1,
-            backgroundColor: "background.default",
-            "& .MuiToggleButton-root": {
-              border: "none",
-              px: 1.5,
-              "&.Mui-selected": {
-                backgroundColor: "background.paper",
-                color: "primary.main",
-                boxShadow: (theme) =>
-                  warmShadow(theme.palette.mode === "dark", "0 1px 2px", 0.08),
+        {showSections && (
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            value={section}
+            onChange={(_, value: ExplorerSection | null) => {
+              if (value) onSectionChange(value);
+            }}
+            aria-label={strings.pageSwitch}
+            sx={{
+              maxWidth: "100%",
+              overflowX: "auto",
+              flexShrink: 1,
+              backgroundColor: "background.default",
+              "& .MuiToggleButton-root": {
+                border: "none",
+                px: 1.5,
+                "&.Mui-selected": {
+                  backgroundColor: "background.paper",
+                  color: "primary.main",
+                  boxShadow: (theme) =>
+                    warmShadow(theme.palette.mode === "dark", "0 1px 2px", 0.08),
+                },
               },
-            },
-          }}
-        >
-          <ToggleButton value="folder" aria-label={strings.files}>
-            {strings.files}
-          </ToggleButton>
-          <ToggleButton value="shares" aria-label={strings.shares}>
-            {strings.shares}
-          </ToggleButton>
-          {flags.sites && (
-            <ToggleButton value="sites" aria-label={strings.sitesSection}>
-              {strings.sitesSection}
+            }}
+          >
+            <ToggleButton value="folder" aria-label={strings.files}>
+              {strings.files}
             </ToggleButton>
-          )}
-          {flags.imageHost && (
-            <ToggleButton value="images" aria-label={strings.imagesSection}>
-              {strings.imagesSection}
+            <ToggleButton value="shares" aria-label={strings.shares}>
+              {strings.shares}
             </ToggleButton>
-          )}
-          <ToggleButton value="trash" aria-label={strings.trash}>
-            {strings.trash}
-          </ToggleButton>
-        </ToggleButtonGroup>}
+            {flags.sites && (
+              <ToggleButton value="sites" aria-label={strings.sitesSection}>
+                {strings.sitesSection}
+              </ToggleButton>
+            )}
+            {flags.imageHost && (
+              <ToggleButton value="images" aria-label={strings.imagesSection}>
+                {strings.imagesSection}
+              </ToggleButton>
+            )}
+            <ToggleButton value="trash" aria-label={strings.trash}>
+              {strings.trash}
+            </ToggleButton>
+          </ToggleButtonGroup>
+        )}
 
         {showSections && onOpenShortcut && <QuickAccessMenu onOpen={onOpenShortcut} />}
-        <Button
-          size="small"
-          variant="text"
-          startIcon={<HistoryIcon />}
-          onClick={(event) => setRecentAnchor(event.currentTarget)}
-          sx={{ color: "text.secondary", display: { xs: "none", sm: "inline-flex" } }}
-        >
-          {strings.recent}
-        </Button>
         <Menu
           anchorEl={recentAnchor}
           open={Boolean(recentAnchor)}
@@ -224,44 +314,14 @@ function ExplorerBar({
             ))
           )}
         </Menu>
-        {flags.webdav && (
-          <Button
-            size="small"
-            variant="text"
-            startIcon={<WebDavIcon />}
-            onClick={onOpenWebDav}
-            sx={{ color: "text.secondary", display: { xs: "none", sm: "inline-flex" } }}
-          >
-            {strings.webdav}
-          </Button>
-        )}
-        {flags.apiKey && (
-          <Button
-            size="small"
-            variant="text"
-            startIcon={<ApiIcon />}
-            onClick={onOpenApi}
-            sx={{ color: "text.secondary", display: { xs: "none", sm: "inline-flex" } }}
-          >
-            {strings.api}
-          </Button>
-        )}
-
-        <IconButton aria-label={strings.more} onClick={event => setSecondaryAnchor(event.currentTarget)} sx={{ display: { sm: "none" } }}><MoreHoriz /></IconButton>
-        <Menu open={Boolean(secondaryAnchor)} anchorEl={secondaryAnchor} onClose={() => setSecondaryAnchor(null)}>
-          <MenuItem onClick={() => { setRecentAnchor(secondaryAnchor); setSecondaryAnchor(null); }}>{strings.recent}</MenuItem>
-          {flags.webdav && <MenuItem onClick={() => { setSecondaryAnchor(null); onOpenWebDav(); }}>{strings.webdav}</MenuItem>}
-          {flags.apiKey && <MenuItem onClick={() => { setSecondaryAnchor(null); onOpenApi(); }}>{strings.api}</MenuItem>}
-        </Menu>
         {inFolder && (
           <Box
             sx={{
               display: { xs: "none", sm: "flex" },
               alignItems: "center",
               gap: 0.75,
-              flexGrow: 1,
               minWidth: 0,
-              overflowX: "auto",
+              flexWrap: "wrap",
             }}
           >
             <ButtonGroup variant="contained" size="small">
@@ -304,27 +364,8 @@ function ExplorerBar({
               </MenuItem>
             </Menu>
 
-            <Button
-              size="small"
-              startIcon={<CreateNewFolderIcon />}
-              onClick={onCreateFolder}
-            >
+            <Button size="small" startIcon={<CreateNewFolderIcon />} onClick={onCreateFolder}>
               {strings.createFolder}
-            </Button>
-            <Button
-              size="small"
-              startIcon={<NoteAddIcon />}
-              onClick={onOpenTextPad}
-            >
-              {strings.openTextPad}
-            </Button>
-            <Button
-              size="small"
-              startIcon={<PasteShareIcon />}
-              onClick={onOpenPasteShare}
-              data-testid="paste-share-open"
-            >
-              {strings.pasteShareTitle}
             </Button>
             {canPaste && (
               <Button
@@ -334,15 +375,14 @@ function ExplorerBar({
                 onClick={onPaste}
               >
                 {strings.paste}
-                {clipboardCount > 0
-                  ? translate("itemsSuffix", { count: clipboardCount })
-                  : ""}
+                {clipboardCount > 0 ? translate("itemsSuffix", { count: clipboardCount }) : ""}
               </Button>
             )}
             {clipboardMode && clipboardCount > 0 && !canPaste && (
               <Typography variant="caption" color="text.secondary">
                 {translate("pastedItems", {
-                  mode: clipboardMode === "cut" ? translate("pastedCut") : translate("pastedCopy"),
+                  mode:
+                    clipboardMode === "cut" ? translate("pastedCut") : translate("pastedCopy"),
                   count: clipboardCount,
                 })}
               </Typography>
@@ -350,6 +390,51 @@ function ExplorerBar({
           </Box>
         )}
 
+        <Button
+          size="small"
+          variant="text"
+          startIcon={<HistoryIcon />}
+          onClick={(event) => setRecentAnchor(event.currentTarget)}
+          sx={{ color: "text.secondary", display: { xs: "none", sm: "inline-flex" } }}
+        >
+          {strings.recent}
+        </Button>
+        {inFolder && onLibrary && (
+          <Tooltip title={strings.library}>
+            <IconButton aria-label={strings.library} onClick={onLibrary}>
+              <StarOutline />
+            </IconButton>
+          </Tooltip>
+        )}
+        {secondaryActions.length > 0 && (
+          <Tooltip title={strings.more}>
+            <IconButton
+              aria-label={strings.more}
+              aria-haspopup="menu"
+              onClick={(event) => setSecondaryAnchor(event.currentTarget)}
+            >
+              <MoreHoriz />
+            </IconButton>
+          </Tooltip>
+        )}
+        <Menu
+          open={Boolean(secondaryAnchor)}
+          anchorEl={secondaryAnchor}
+          onClose={() => setSecondaryAnchor(null)}
+        >
+          {secondaryActions.map(({ label, icon, run }) => (
+            <MenuItem
+              key={label}
+              onClick={() => {
+                setSecondaryAnchor(null);
+                run();
+              }}
+            >
+              <ListItemIcon>{icon}</ListItemIcon>
+              {label}
+            </MenuItem>
+          ))}
+        </Menu>
         {inFolder && (
           <Box
             sx={{
@@ -359,6 +444,53 @@ function ExplorerBar({
               gap: 0.5,
             }}
           >
+            <Button
+              startIcon={<Tune />}
+              size="small"
+              aria-label={strings.fileFilters}
+              aria-expanded={Boolean(filterAnchor)}
+              variant={typeFilter !== "all" || showHidden ? "contained" : "text"}
+              sx={{
+                minHeight: { xs: 44, sm: 36 },
+                px: 1,
+                minWidth: 0,
+                "@media (max-width: 374px)": {
+                  width: 44,
+                  "& .MuiButton-startIcon": { margin: 0 },
+                  "& .filter-name": { display: "none" },
+                },
+              }}
+              onClick={(event) => setFilterAnchor(event.currentTarget)}
+            >
+              <span className="filter-name">
+                {typeFilter === "all"
+                  ? strings.fileFilters
+                  : strings[
+                      TYPE_FILTERS.find((item) => item.value === typeFilter)?.labelKey ??
+                        "fileFilters"
+                    ]}
+              </span>
+            </Button>
+            {phone ? (
+              <Drawer
+                anchor="bottom"
+                open={Boolean(filterAnchor)}
+                onClose={closeFilters}
+                PaperProps={{ sx: { borderRadius: "18px 18px 0 0" } }}
+              >
+                {filters}
+              </Drawer>
+            ) : (
+              <Popover
+                open={Boolean(filterAnchor)}
+                anchorEl={filterAnchor}
+                onClose={closeFilters}
+                anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+                transformOrigin={{ horizontal: "right", vertical: "top" }}
+              >
+                {filters}
+              </Popover>
+            )}
             <Tooltip title={view === "grid" ? strings.switchToList : strings.switchToGrid}>
               <IconButton
                 size="small"
@@ -369,24 +501,14 @@ function ExplorerBar({
               </IconButton>
             </Tooltip>
             <Tooltip
-              title={
-                density === "compact"
-                  ? strings.densityStandard
-                  : strings.densityCompact
-              }
+              title={density === "compact" ? strings.densityStandard : strings.densityCompact}
             >
               <IconButton
                 size="small"
                 aria-label={strings.density}
-                onClick={() =>
-                  onDensityChange(density === "compact" ? "standard" : "compact")
-                }
+                onClick={() => onDensityChange(density === "compact" ? "standard" : "compact")}
               >
-                {density === "compact" ? (
-                  <DensityMediumIcon />
-                ) : (
-                  <DensitySmallIcon />
-                )}
+                {density === "compact" ? <DensityMediumIcon /> : <DensitySmallIcon />}
               </IconButton>
             </Tooltip>
             <Tooltip title={strings.sort}>
@@ -405,16 +527,16 @@ function ExplorerBar({
               onClose={() => setSortAnchor(null)}
             >
               <MenuItem onClick={() => changeSort("name")}>
-                {translate("sortByName")}
-                （{sort.field === "name" ? (sort.order === "asc" ? "↑" : "↓") : ""}）
+                {translate("sortByName")}（
+                {sort.field === "name" ? (sort.order === "asc" ? "↑" : "↓") : ""}）
               </MenuItem>
               <MenuItem onClick={() => changeSort("size")}>
-                {translate("sortBySize")}
-                （{sort.field === "size" ? (sort.order === "asc" ? "↑" : "↓") : ""}）
+                {translate("sortBySize")}（
+                {sort.field === "size" ? (sort.order === "asc" ? "↑" : "↓") : ""}）
               </MenuItem>
               <MenuItem onClick={() => changeSort("date")}>
-                {translate("sortByDate")}
-                （{sort.field === "date" ? (sort.order === "asc" ? "↑" : "↓") : ""}）
+                {translate("sortByDate")}（
+                {sort.field === "date" ? (sort.order === "asc" ? "↑" : "↓") : ""}）
               </MenuItem>
               <MenuItem
                 onClick={() => {
@@ -431,57 +553,6 @@ function ExplorerBar({
           </Box>
         )}
       </Box>
-
-      {inFolder && (
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 0.75,
-            flexWrap: "wrap",
-          }}
-        >
-          {TYPE_FILTERS.map((item) => {
-            const active = typeFilter === item.value;
-            const filtering = typeFilter !== "all";
-            return (
-            <Chip
-              key={item.value}
-              size="small"
-              label={strings[item.labelKey]}
-              clickable
-              color={active ? "primary" : "default"}
-              variant={active ? "filled" : "outlined"}
-              onClick={() => onTypeFilterChange(item.value)}
-              sx={{
-                borderRadius: "999px",
-                height: 28,
-                fontWeight: 700,
-                boxShadow: (t) =>
-                  active && filtering
-                    ? `0 0 0 2px ${alpha(t.palette.primary.main, 0.45)}`
-                    : "none",
-                "& .MuiChip-label": { px: 1.25 },
-              }}
-            />
-            );
-          })}
-          <FormControlLabel
-            sx={{ marginLeft: 0.5, marginRight: 0, whiteSpace: "nowrap" }}
-            control={
-              <Switch
-                size="small"
-                checked={showHidden}
-                onChange={(event) => onShowHiddenChange(event.target.checked)}
-                slotProps={{ input: { "aria-label": strings.showHidden } }}
-              />
-            }
-            label={
-              <Typography variant="caption">{strings.showHidden}</Typography>
-            }
-          />
-        </Box>
-      )}
     </Box>
   );
 }

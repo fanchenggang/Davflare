@@ -10,6 +10,7 @@ import React, {
 export interface Credentials {
   username: string;
   password: string;
+  session?: string;
 }
 
 const STORAGE_KEY = "flaredrive.auth";
@@ -29,7 +30,7 @@ const listeners = new Set<() => void>();
 
 function load(): Credentials | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Credentials) : null;
   } catch {
     return null;
@@ -38,7 +39,11 @@ function load(): Credentials | null {
 
 function persist(credentials: Credentials | null) {
   try {
-    if (credentials) {
+    sessionStorage.removeItem(STORAGE_KEY);
+    if (credentials?.session) {
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(credentials));
+    } else if (credentials) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(credentials));
     } else {
       localStorage.removeItem(STORAGE_KEY);
@@ -79,6 +84,7 @@ export function utf8ToBase64(value: string): string {  const bytes = new TextEnc
 
 export function basicAuthHeader() {
   if (!current) return undefined;
+  if (current.session) return "Session " + current.session;
   return `Basic ${utf8ToBase64(`${current.username}:${current.password}`)}`;
 }
 
@@ -97,7 +103,7 @@ export async function authFetch(
   headers.set("X-Davflare-UI", "1");
 
   const response = await fetch(resolved, { ...init, headers });
-  if (response.status === 401) clearCredentials();
+  if (response.status === 401 && authorization === basicAuthHeader()) clearCredentials();
   return response;
 }
 
@@ -142,6 +148,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    if (current?.session)
+      void fetch("/api/session", {
+        method: "DELETE",
+        headers: { "X-Davflare-UI": "1" },
+      }).catch(() => {});
     clearCredentials();
   }, []);
 

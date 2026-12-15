@@ -19,6 +19,9 @@ import {
   Refresh as RefreshIcon,
 } from "@mui/icons-material";
 
+import ImageReview from "./ImageReview";
+import ImageTools from "./ImageTools";
+import { processPhoto, original } from "./app/imageTools";
 import ConfirmDialog from "./ConfirmDialog";
 import EmptyState from "./EmptyState";
 import { useFeatures } from "./app/features";
@@ -42,6 +45,7 @@ function ImagesView({
   onGoFiles?: () => void;
 }) {
   const { sitesHost, flags } = useFeatures();
+  const [options, setOptions] = useState(original);
   const [images, setImages] = useState<HostedImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [dropActive, setDropActive] = useState(false);
@@ -76,6 +80,10 @@ function ImagesView({
         onNotify(strings.notAnImage, "error");
         return;
       }
+      if (options.format !== "original") {
+        void uploadFiles(images);
+        return;
+      }
       void uploadPastedImagesToHost({
         files: images,
         onNotify,
@@ -86,7 +94,7 @@ function ImagesView({
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [onNotify]);
+  }, [onNotify, options]);
 
   const uploadFiles = async (files: File[]) => {
     const imagesOnly = files.filter(isPasteImageFile);
@@ -99,7 +107,7 @@ function ImagesView({
     }
     for (const file of imagesOnly) {
       try {
-        const created = await uploadImage(file);
+        const created = await uploadImage(await processPhoto(file, options));
         setImages((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
         onNotify(translate("uploadedToast", { name: created.name }), "success");
       } catch (error) {
@@ -130,6 +138,17 @@ function ImagesView({
     }
   };
 
+  const duplicateIds = new Set<string>();
+  const seen = new Map<string, string>();
+  for (const image of images) {
+    if (!image.etag) continue;
+    const previous = seen.get(image.etag);
+    if (previous) {
+      duplicateIds.add(previous);
+      duplicateIds.add(image.id);
+    }
+    seen.set(image.etag, image.id);
+  }
   if (!flags.imageHost) return null;
 
   if (loading) {
@@ -148,13 +167,19 @@ function ImagesView({
   return (
     <Box
       onDragEnter={(event) => {
-        if (event.dataTransfer?.types && Array.from(event.dataTransfer.types).includes("Files")) {
+        if (
+          event.dataTransfer?.types &&
+          Array.from(event.dataTransfer.types).includes("Files")
+        ) {
           event.preventDefault();
           setDropActive(true);
         }
       }}
       onDragOver={(event) => {
-        if (event.dataTransfer?.types && Array.from(event.dataTransfer.types).includes("Files")) {
+        if (
+          event.dataTransfer?.types &&
+          Array.from(event.dataTransfer.types).includes("Files")
+        ) {
           event.preventDefault();
           setDropActive(true);
         }
@@ -197,6 +222,8 @@ function ImagesView({
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           {strings.imagesHint}
         </Typography>
+        <ImageTools images={images} options={options} change={setOptions} notify={onNotify} />
+        <ImageReview images={images} reload={load} />
       </Box>
       {!sitesHost && (
         <Alert severity="warning" sx={{ mx: 2, mb: 1 }}>
@@ -279,9 +306,13 @@ function ImagesView({
                 primary={image.name}
                 secondary={[
                   image.url || strings.imagesHostMissing,
+                  image.contentType,
+                  image.etag && duplicateIds.has(image.id) ? strings.similarFiles : "",
                   humanReadableSize(image.size),
                   new Date(image.uploaded).toLocaleString(),
-                ].join(" · ")}
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 primaryTypographyProps={{ noWrap: true, title: image.name }}
                 secondaryTypographyProps={{ sx: { wordBreak: "break-all" } }}
               />

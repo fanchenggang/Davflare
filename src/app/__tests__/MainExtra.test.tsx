@@ -279,7 +279,13 @@ describe("Main 全盘搜索加载更多", () => {
         vi.runOnlyPendingTimers();
       });
       await waitFor(() =>
-        expect(onNotify).toHaveBeenCalledWith("page-2-fail", "error")
+        expect(onNotify).toHaveBeenCalledWith(
+          "page-2-fail",
+          "error",
+          expect.objectContaining({
+            action: expect.objectContaining({ onClick: expect.any(Function) }),
+          })
+        )
       );
     } finally {
       vi.useRealTimers();

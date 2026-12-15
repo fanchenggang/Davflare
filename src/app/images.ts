@@ -2,6 +2,7 @@ import { authFetch } from "./auth";
 import { translate } from "./strings";
 
 export interface HostedImage {
+  etag?: string;
   id: string;
   name: string;
   size: number;

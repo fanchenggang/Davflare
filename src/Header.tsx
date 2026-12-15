@@ -3,6 +3,7 @@ import { alpha } from "@mui/material/styles";
 import { translate } from "./app/strings";
 import {
   Badge,
+  Avatar,
   IconButton,
   InputAdornment,
   InputBase,
@@ -13,6 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import {
+  Cloud as CloudIcon,
   Menu as MenuIcon,
   AccountCircle as AccountCircleIcon,
   Close as CloseIcon,
@@ -112,7 +114,10 @@ function Header({
       <Typography
         variant="h6"
         sx={{
-          display: { xs: "none", sm: "block" },
+          display: { xs: "none", sm: "flex" },
+          alignItems: "center",
+          gap: 1,
+          ml: 1,
           fontWeight: 800,
           whiteSpace: "nowrap",
           color: "primary.main",
@@ -120,6 +125,7 @@ function Header({
           mr: 0.5,
         }}
       >
+        <CloudIcon sx={{ color: "#f38020", fontSize: 32 }} />
         {APP_NAME}
       </Typography>
 
@@ -164,7 +170,7 @@ function Header({
           borderColor: "divider",
           borderRadius: "10px",
           padding: "4px 12px",
-          marginLeft: 0.5,
+          mx: { xs: 0, sm: "auto" },
           maxWidth: 640,
           flex: 1,
           minWidth: 0,
@@ -268,7 +274,10 @@ function Header({
           aria-label={strings.account}
           onClick={(event) => setAccountAnchor(event.currentTarget)}
         >
-          <AccountCircleIcon />
+          {username ? <Avatar aria-hidden sx={{ width: 30, height: 30, bgcolor: "primary.main",
+            color: "primary.contrastText", fontWeight: 700, fontSize: 15 }}>
+            {Array.from(username)[0].toUpperCase()}
+          </Avatar> : <AccountCircleIcon />}
         </IconButton>
       </Tooltip>
       <Menu

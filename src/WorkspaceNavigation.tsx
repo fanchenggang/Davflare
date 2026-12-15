@@ -19,6 +19,7 @@ import {
   PushPinOutlined,
   AutoAwesomeOutlined,
 } from "@mui/icons-material";
+import StorageSummary from "./StorageSummary";
 import { useFeatures } from "./app/features";
 import { Route } from "./app/route";
 import { FolderShortcut, useFolderShortcuts } from "./app/shortcuts";
@@ -28,40 +29,32 @@ export default function WorkspaceNavigation({
   route,
   navigate,
   onOpenShortcut,
+  storageUser,
+  uploads = 0,
 }: {
+  storageUser?: string | null;
+  uploads?: number;
   route: Route;
   navigate: (route: Route) => void;
   onOpenShortcut: (item: FolderShortcut) => void;
 }) {
   const { flags } = useFeatures();
   const { items, remove } = useFolderShortcuts();
-  const links: Array<{
-    kind: "folder" | "shares" | "sites" | "images" | "trash";
+  type Link = {
+    kind: "folder" | "shares" | "trash" | "sites" | "images";
     label: string;
     icon: JSX.Element;
-  }> = [
+  };
+  const workspace: Link[] = [
     { kind: "folder", label: strings.files, icon: <FolderOutlined /> },
     { kind: "shares", label: strings.shares, icon: <ShareOutlined /> },
-    ...(flags.sites
-      ? [
-          {
-            kind: "sites" as const,
-            label: strings.sitesSection,
-            icon: <Language />,
-          },
-        ]
-      : []),
-    ...(flags.imageHost
-      ? [
-          {
-            kind: "images" as const,
-            label: strings.imagesSection,
-            icon: <ImageOutlined />,
-          },
-        ]
-      : []),
     { kind: "trash", label: strings.trash, icon: <DeleteOutline /> },
   ];
+  const apps: Link[] = [];
+  if (flags.sites)
+    apps.push({ kind: "sites", label: strings.sitesSection, icon: <Language /> });
+  if (flags.imageHost)
+    apps.push({ kind: "images", label: strings.imagesSection, icon: <ImageOutlined /> });
   return (
     <Box
       component="nav"
@@ -72,7 +65,7 @@ export default function WorkspaceNavigation({
         display: "flex",
         flexDirection: "column",
         px: 1.5,
-        py: 2.5,
+        py: 1.5,
         gap: 1,
         bgcolor: "background.paper",
         borderRight: "1px solid",
@@ -80,46 +73,56 @@ export default function WorkspaceNavigation({
         overflowY: "auto",
       }}
     >
-      <Typography
-        variant="overline"
-        color="text.secondary"
-        sx={{ px: 1.5, letterSpacing: 1.5 }}
-      >
-        {strings.workspace}
-      </Typography>
-      <List disablePadding>
-        {links.map((link) => (
-          <ListItemButton
-            key={link.kind}
-            selected={route.kind === link.kind}
-            onClick={() =>
-              navigate(
-                link.kind === "folder"
-                  ? { kind: "folder", path: "" }
-                  : { kind: link.kind },
-              )
-            }
-            sx={{
-              borderRadius: 2,
-              mb: 0.5,
-              minHeight: 44,
-              "&.Mui-selected": {
-                color: "primary.main",
-                "& .MuiListItemIcon-root": { color: "primary.main" },
-              },
-            }}
-          >
-            <ListItemIcon sx={{ minWidth: 36 }}>{link.icon}</ListItemIcon>
-            <ListItemText
-              primary={link.label}
-              primaryTypographyProps={{
-                fontSize: 14,
-                fontWeight: route.kind === link.kind ? 700 : 500,
-              }}
-            />
-          </ListItemButton>
-        ))}
-      </List>
+      {[
+        { title: strings.workspace, links: workspace },
+        { title: strings.workspaceApps, links: apps },
+      ].map(
+        ({ title, links }) =>
+          links.length > 0 && (
+            <Box key={title}>
+              <Typography
+                variant="overline"
+                color="text.secondary"
+                sx={{ px: 1.5, letterSpacing: 1.5 }}
+              >
+                {title}
+              </Typography>
+              <List disablePadding>
+                {links.map((link) => (
+                  <ListItemButton
+                    key={link.kind}
+                    selected={route.kind === link.kind}
+                    onClick={() =>
+                      navigate(
+                        link.kind === "folder"
+                          ? { kind: "folder", path: "" }
+                          : { kind: link.kind }
+                      )
+                    }
+                    sx={{
+                      borderRadius: "10px",
+                      mb: 0.5,
+                      minHeight: 44,
+                      "&.Mui-selected": {
+                        color: "primary.main",
+                        "& .MuiListItemIcon-root": { color: "primary.main" },
+                      },
+                    }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 36 }}>{link.icon}</ListItemIcon>
+                    <ListItemText
+                      primary={link.label}
+                      primaryTypographyProps={{
+                        fontSize: 14,
+                        fontWeight: route.kind === link.kind ? 700 : 500,
+                      }}
+                    />
+                  </ListItemButton>
+                ))}
+              </List>
+            </Box>
+          )
+      )}
       <Divider sx={{ my: 1 }} />
       <Typography
         variant="overline"
@@ -135,10 +138,7 @@ export default function WorkspaceNavigation({
       )}
       <List disablePadding sx={{ flexGrow: 1 }}>
         {items.map((item) => (
-          <Box
-            key={item.path}
-            sx={{ display: "flex", alignItems: "center", minWidth: 0 }}
-          >
+          <Box key={item.path} sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
             <ListItemButton
               onClick={() => onOpenShortcut(item)}
               title={item.path || "/"}
@@ -186,11 +186,15 @@ export default function WorkspaceNavigation({
         <ListItemIcon sx={{ minWidth: 36 }}>
           <SettingsOutlined />
         </ListItemIcon>
-        <ListItemText
-          primary={strings.settings}
-          primaryTypographyProps={{ fontSize: 14 }}
-        />
+        <ListItemText primary={strings.settings} primaryTypographyProps={{ fontSize: 14 }} />
       </ListItemButton>
+      {storageUser && route.kind !== "settings" && (
+        <StorageSummary
+          key={storageUser}
+          uploads={uploads}
+          onSettings={() => navigate({ kind: "settings" })}
+        />
+      )}
     </Box>
   );
 }

@@ -47,12 +47,11 @@ function PathBar({
   onNotify: NotifyFn;
 }) {
   const shortcuts = useFolderShortcuts();
-  const pinned = shortcuts.items.some(item => item.path === normalizeFolderPath(cwd));
+  const pinned = shortcuts.items.some((item) => item.path === normalizeFolderPath(cwd));
   const parts = cwd.replace(/\/$/, "").split("/").filter(Boolean);
   const atRoot = parts.length === 0;
   const pathText = atRoot ? "/" : `/${parts.join("/")}/`;
-  const parentPath =
-    atRoot || parts.length === 1 ? "" : `${parts.slice(0, -1).join("/")}/`;
+  const parentPath = atRoot || parts.length === 1 ? "" : `${parts.slice(0, -1).join("/")}/`;
   const [siblingsAnchor, setSiblingsAnchor] = useState<null | HTMLElement>(null);
   const [siblings, setSiblings] = useState<FileItem[] | null>(null);
   const openSiblings = async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -75,8 +74,26 @@ function PathBar({
   };
 
   return (
-    <Box sx={{ px: 1.5, pb: 1.25, pt: 0.25 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        flexWrap: "wrap",
+        columnGap: 1,
+        px: 1.5,
+        pt: { xs: 0, sm: 1 },
+      }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          flex: "1 1 340px",
+          minWidth: 0,
+          alignItems: "center",
+          gap: 0.5,
+          "& .MuiIconButton-root": { width: { xs: 44, sm: 32 }, height: { xs: 44, sm: 32 } },
+        }}
+      >
         <IconButton
           size="small"
           aria-label={strings.goUp}
@@ -85,18 +102,31 @@ function PathBar({
             onNavigate(parts.slice(0, -1).join("/") + (parts.length > 1 ? "/" : ""))
           }
           sx={{
-            visibility: atRoot ? "hidden" : "visible",
-            opacity: atRoot ? 0 : 1,
-            pointerEvents: atRoot ? "none" : "auto",
+            display: atRoot ? "none" : "inline-flex",
           }}
         >
           <ArrowBackIcon fontSize="small" />
         </IconButton>
         <Breadcrumbs
           separator="›"
+          maxItems={4}
           sx={{
-            flexGrow: 1,
-            "& .MuiTypography-root": { fontWeight: 600, fontSize: "0.9rem" },
+            minWidth: 0,
+            "& .MuiBreadcrumbs-ol": { flexWrap: { xs: "nowrap", sm: "wrap" } },
+            "& .MuiBreadcrumbs-li:last-child": { minWidth: 0, flexShrink: 1 },
+            "& .MuiBreadcrumbs-li:not(:last-child)": {
+              flexShrink: { xs: 2, sm: 1 },
+              minWidth: 0,
+            },
+            "& .MuiBreadcrumbs-li > *": {
+              display: "block",
+              maxWidth: "100%",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            },
+            "& .MuiBreadcrumbs-li": { maxWidth: "100%" },
+            "& .MuiTypography-root": { fontWeight: 700, fontSize: "1rem" },
             "& .MuiLink-root": { fontWeight: 500, fontSize: "0.9rem" },
           }}
         >
@@ -109,24 +139,46 @@ function PathBar({
           )}
           {parts.map((part, index) =>
             index === parts.length - 1 ? (
-              <Typography key={index} color="text.primary">
+              <Typography key={index} title={part} color="text.primary">
                 {part}
               </Typography>
             ) : (
               <Link
                 key={index}
                 component="button"
-                onClick={() =>
-                  onNavigate(parts.slice(0, index + 1).join("/") + "/")
-                }
+                onClick={() => onNavigate(parts.slice(0, index + 1).join("/") + "/")}
               >
                 {part}
               </Link>
             )
           )}
         </Breadcrumbs>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{
+            display: { xs: atRoot ? "block" : "none", md: "block" },
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            px: 1,
+            py: 0.25,
+            borderRadius: "999px",
+            backgroundColor: "background.default",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {stats}
+        </Typography>
         <Tooltip title={pinned ? strings.removeShortcut : strings.addShortcut}>
-          <IconButton size="small" aria-label={pinned ? strings.removeShortcut : strings.addShortcut} onClick={() => shortcuts.toggle(cwd, cwd.split("/").filter(Boolean).pop() || strings.allFiles)} color={pinned ? "primary" : "default"}>
+          <IconButton
+            size="small"
+            aria-label={pinned ? strings.removeShortcut : strings.addShortcut}
+            onClick={() =>
+              shortcuts.toggle(cwd, cwd.split("/").filter(Boolean).pop() || strings.allFiles)
+            }
+            color={pinned ? "primary" : "default"}
+          >
             {pinned ? <PushPin fontSize="small" /> : <PushPinOutlined fontSize="small" />}
           </IconButton>
         </Tooltip>
@@ -155,9 +207,7 @@ function PathBar({
           open={Boolean(siblingsAnchor)}
           onClose={() => setSiblingsAnchor(null)}
         >
-          {siblings === null && (
-            <MenuItem disabled>{strings.loading}</MenuItem>
-          )}
+          {siblings === null && <MenuItem disabled>{strings.loading}</MenuItem>}
           {siblings !== null && siblings.length === 0 && (
             <MenuItem disabled>{strings.noSiblingFolder}</MenuItem>
           )}
@@ -176,67 +226,43 @@ function PathBar({
               </MenuItem>
             ))}
         </Menu>
+        <Box sx={{ flexGrow: 1 }} />
       </Box>
-      <Box
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={searchScope}
+        onChange={(_, value: SearchScope | null) => {
+          if (value) onSearchScopeChange(value);
+        }}
+        aria-label={strings.searchScope}
         sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: 1,
-          flexWrap: "wrap",
-          paddingLeft: "40px",
-          minHeight: 32,
+          display: searchQuery ? "inline-flex" : { xs: "none", md: "inline-flex" },
+          backgroundColor: "background.default",
+          "& .MuiToggleButton-root": {
+            border: "none",
+            px: 1.25,
+            py: 0.25,
+            fontSize: "0.75rem",
+            "&.Mui-selected": {
+              backgroundColor: "background.paper",
+              color: "primary.main",
+              boxShadow: (theme) =>
+                warmShadow(theme.palette.mode === "dark", "0 1px 2px", 0.08),
+            },
+          },
         }}
       >
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{
-            px: 1,
-            py: 0.25,
-            borderRadius: "999px",
-            backgroundColor: "background.default",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {stats}
-        </Typography>
-        <Box sx={{ flexGrow: 1 }} />
-        <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={searchScope}
-          onChange={(_, value: SearchScope | null) => {
-            if (value) onSearchScopeChange(value);
-          }}
-          aria-label={strings.searchScope}
-          sx={{
-            backgroundColor: "background.default",
-            "& .MuiToggleButton-root": {
-              border: "none",
-              px: 1.25,
-              py: 0.25,
-              fontSize: "0.75rem",
-              "&.Mui-selected": {
-                backgroundColor: "background.paper",
-                color: "primary.main",
-                boxShadow: (theme) =>
-                  warmShadow(theme.palette.mode === "dark", "0 1px 2px", 0.08),
-              },
-            },
-          }}
-        >
-          <ToggleButton value="folder">{strings.searchHere}</ToggleButton>
-          <ToggleButton value="global">{strings.searchAll}</ToggleButton>
-        </ToggleButtonGroup>
-      </Box>
+        <ToggleButton value="folder">{strings.searchHere}</ToggleButton>
+        <ToggleButton value="global">{strings.searchAll}</ToggleButton>
+      </ToggleButtonGroup>
       {searchQuery ? (
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ paddingLeft: "40px", paddingTop: 0.5 }}
+          sx={{ width: "100%", overflowWrap: "anywhere", paddingTop: 0.5 }}
         >
-          {searchScope === "global" ? strings.searchAll : strings.searchHere}：
-          {searchQuery}
+          {searchScope === "global" ? strings.searchAll : strings.searchHere}：{searchQuery}
         </Typography>
       ) : null}
     </Box>

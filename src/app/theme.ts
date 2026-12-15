@@ -84,10 +84,10 @@ const palettes: Record<
   }
 > = {
   light: {
-    backgroundDefault: "#f5f6f8",
+    backgroundDefault: "#f8fafc",
     backgroundPaper: "#ffffff",
     divider: "rgba(32, 36, 44, 0.08)",
-    textPrimary: "#20242c",
+    textPrimary: "#0f172a",
     textSecondary: "rgba(32, 36, 44, 0.64)",
     textCaption: "rgba(32, 36, 44, 0.62)",
     hover: "rgba(243, 128, 32, 0.06)",
@@ -101,9 +101,9 @@ const palettes: Record<
     overlay: "rgba(245, 246, 248, 0.88)",
   },
   dark: {
-    backgroundDefault: "#13161b",
-    backgroundPaper: "#1c2027",
-    divider: "rgba(255, 255, 255, 0.09)",
+    backgroundDefault: "#10151e",
+    backgroundPaper: "#1b2330",
+    divider: "rgba(255, 255, 255, 0.13)",
     textPrimary: "#edf0f5",
     textSecondary: "rgba(237, 240, 245, 0.66)",
     textCaption: "rgba(237, 240, 245, 0.6)",

@@ -32,14 +32,20 @@ describe("LoginDialog", () => {
   });
 
   test("登录成功写入凭据", async () => {
-    mockAuthFetch.mockResolvedValue({ ok: true, status: 200 } as unknown as Response);
+    mockAuthFetch.mockResolvedValue(Response.json({ nonce: "handle" }));
     render(<LoginDialog />);
 
     fireEvent.change(screen.getByLabelText(strings.username), { target: { value: "user" } });
     fireEvent.change(screen.getByLabelText(strings.password), { target: { value: "pass" } });
     fireEvent.click(screen.getByText(strings.login));
 
-    await waitFor(() => expect(mockLogin).toHaveBeenCalledWith({ username: "user", password: "pass" }));
+    await waitFor(() =>
+      expect(mockLogin).toHaveBeenCalledWith({
+        username: "user",
+        password: "",
+        session: "handle",
+      })
+    );
     expect(mockAuthFetch).toHaveBeenCalled();
   });
 

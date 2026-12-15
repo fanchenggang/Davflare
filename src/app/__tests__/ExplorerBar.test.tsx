@@ -46,6 +46,8 @@ function renderBar(overrides: Partial<React.ComponentProps<typeof ExplorerBar>> 
   return { ...result, props };
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
 beforeEach(() => {
   setLang("zh");
   mockUseFeatures.mockReset();
@@ -78,6 +80,7 @@ describe("ExplorerBar", () => {
 
   test("type filter chip", () => {
     const { props } = renderBar();
+    fireEvent.click(screen.getByLabelText(strings.fileFilters));
     fireEvent.click(screen.getByText(strings.typeImage));
     expect(props.onTypeFilterChange).toHaveBeenCalledWith("image");
   });
@@ -91,12 +94,16 @@ describe("ExplorerBar", () => {
 
   test("open notepad and webdav/api/recent actions", () => {
     const { props } = renderBar();
+    fireEvent.click(screen.getByLabelText(strings.more));
     fireEvent.click(screen.getByText(strings.openTextPad));
     expect(props.onOpenTextPad).toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(strings.more));
     fireEvent.click(screen.getByText(strings.pasteShareTitle));
     expect(props.onOpenPasteShare).toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(strings.more));
     fireEvent.click(screen.getByText(strings.webdav));
     expect(props.onOpenWebDav).toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(strings.more));
     fireEvent.click(screen.getByText(strings.api));
     expect(props.onOpenApi).toHaveBeenCalled();
     fireEvent.click(screen.getByText(strings.recent));
@@ -154,6 +161,7 @@ describe("ExplorerBar", () => {
 
   test("hidden files switch", () => {
     const { props } = renderBar();
+    fireEvent.click(screen.getByLabelText(strings.fileFilters));
     fireEvent.click(screen.getByLabelText(strings.showHidden));
     expect(props.onShowHiddenChange).toHaveBeenCalledWith(true);
   });
@@ -191,6 +199,10 @@ describe("ExplorerBar", () => {
 
 
 test("mobile more menu opens WebDAV, API and recent entries", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    addListener: vi.fn(), removeListener: vi.fn(),
+  }));
   const { props } = renderBar();
   fireEvent.click(screen.getByLabelText(strings.more));
   fireEvent.click(within(screen.getByRole("menu")).getByText(strings.webdav));
