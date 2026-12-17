@@ -81,11 +81,16 @@ describe("MoveDialog", () => {
 
   test("点击移动调用 onMove 当前目录", async () => {
     mockFetchPath.mockResolvedValue([folderItem("docs", "docs")]);
-    const onMove = vi.fn();
+    const onMove = vi.fn().mockResolvedValue(undefined);
     render(
       <MoveDialog open sourceKeys={["docs/a.txt"]} onClose={vi.fn()} onMove={onMove} onError={vi.fn()} />
     );
-    fireEvent.click(screen.getByRole("button", { name: strings.moveHere }));
+    const move = screen.getByRole("button", { name: strings.moveHere });
+    fireEvent.click(move);
+    expect(move).toBeDisabled();
+    fireEvent.click(move);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(move).toBeEnabled());
     expect(onMove).toHaveBeenCalledWith("");
   });
 });

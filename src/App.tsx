@@ -357,6 +357,7 @@ function AppContent({
           action={
             currentSnack?.action ? (
               <Button
+                disabled={!snackOpen}
                 color="inherit"
                 size="small"
                 onClick={() => {

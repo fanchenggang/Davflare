@@ -1,6 +1,6 @@
 import { vi, type Mock } from "vitest";
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import ExplorerBar from "../../ExplorerBar";
 import { DEFAULT_FEATURE_FLAGS, useFeatures } from "../features";
@@ -125,10 +125,15 @@ describe("ExplorerBar", () => {
     );
   });
 
-  test("paste button and clipboard caption", () => {
-    const { props } = renderBar({ canPaste: true, clipboardCount: 2 });
-    fireEvent.click(screen.getByText(/^粘贴/));
-    expect(props.onPaste).toHaveBeenCalled();
+  test("paste button ignores repeated clicks until the operation finishes", async () => {
+    const onPaste = vi.fn().mockResolvedValue(undefined);
+    renderBar({ canPaste: true, clipboardCount: 2, onPaste });
+    const paste = screen.getByRole("button", { name: /^粘贴/ });
+    fireEvent.click(paste);
+    expect(paste).toBeDisabled();
+    fireEvent.click(paste);
+    expect(onPaste).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(paste).toBeEnabled());
   });
 
   test("clipboard caption shown when clipboard is active but paste disabled", () => {

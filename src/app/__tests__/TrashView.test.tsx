@@ -47,7 +47,12 @@ describe("TrashView", () => {
     const onNotify = vi.fn();
     render(<TrashView onNotify={onNotify} />);
     fireEvent.click(await screen.findByText("a.txt"));
-    fireEvent.click(screen.getByText(strings.restoreBtn));
+    const restore = screen.getByRole("button", { name: strings.restoreBtn });
+    fireEvent.click(restore);
+    expect(restore).toBeDisabled();
+    expect(screen.getByText(strings.clearTrash)).toBeDisabled();
+    fireEvent.click(restore);
+    expect(mockRestore).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(onNotify).toHaveBeenCalledWith(translate("restoreDone"), "success")
     );

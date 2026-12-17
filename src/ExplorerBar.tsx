@@ -1,3 +1,4 @@
+import { usePendingAction } from "./app/usePendingAction";
 import { alpha } from "@mui/material/styles";
 import { useState } from "react";
 import {
@@ -107,7 +108,7 @@ function ExplorerBar({
   onCreateFolder: () => void;
   onOpenTextPad: () => void;
   onOpenPasteShare: () => void;
-  onPaste: () => void;
+  onPaste: () => void | Promise<void>;
   canPaste: boolean;
   clipboardCount: number;
   clipboardMode: "copy" | "cut" | null;
@@ -126,6 +127,7 @@ function ExplorerBar({
   recents: RecentEntry[];
   onOpenRecent: (entry: RecentEntry) => void;
 }) {
+  const { pending, run } = usePendingAction();
   const [secondaryAnchor, setSecondaryAnchor] = useState<HTMLElement | null>(null);
   const [uploadAnchor, setUploadAnchor] = useState<null | HTMLElement>(null);
   const [sortAnchor, setSortAnchor] = useState<null | HTMLElement>(null);
@@ -372,7 +374,8 @@ function ExplorerBar({
                 size="small"
                 variant="outlined"
                 startIcon={<PasteIcon />}
-                onClick={onPaste}
+                loading={pending}
+                onClick={() => run(onPaste)}
               >
                 {strings.paste}
                 {clipboardCount > 0 ? translate("itemsSuffix", { count: clipboardCount }) : ""}

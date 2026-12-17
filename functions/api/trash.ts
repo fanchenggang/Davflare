@@ -1,8 +1,9 @@
-import { storageContext } from "../_storage";
+import { storageBucket, storageContext } from "../_storage";
 import {
   ensureFolderMarkers,
   isInternalKey,
   isSessionOrKeyAuthorized,
+  sha256Hex,
   textResponse,
 } from "./_apikey";
 
@@ -16,6 +17,7 @@ interface TrashEnv {
 
 const TRASH_PREFIX = "_$flaredrive$/trash/";
 const PURGE_BATCH_MAX = 200;
+const DELETE_LOCK_TTL_MS = 60 * 60 * 1000;
 
 // 惰性过期清理：打开回收站时顺手删除超龄条目（Pages Functions 无定时触发器）。
 // 每次最多清 PURGE_BATCH_MAX 条，避免长耗时；剩余的下一次打开继续。
@@ -193,88 +195,111 @@ export const onRequestDelete: PagesFunction<TrashEnv> = async (context) => {
 // 软删除核心：复制到回收站前缀再删原对象。供网页回收站与开放接口 /api/delete?soft=1 共用。
 // 支持两类目录：带 0 字节 marker 的真实目录，以及只有前缀的虚拟目录（head 为空但后代存在）。
 export async function softDeleteKeys(bucket: R2Bucket, keys: string[]) {
+  const locks = storageBucket(bucket);
   const results: Array<{ key: string; id: string }> = [];
   for (const rawKey of keys) {
     const key = String(rawKey).replace(/\/$/, "");
-    if (!key) continue;
+    if (!key || isInternalKey(key)) continue;
 
-    const head = await bucket.head(key);
-    // 内部元数据（apikeys/trash/shares 等）不允许软删除，无论是否存在 marker。
-    if (isInternalKey(key)) continue;
-
-    const descendants = (await listObjects(bucket, `${key}/`)).filter(
-      (object) => !object.key.startsWith("_$flaredrive$/")
-    );
-    // 虚拟目录：对象本体不存在，但有后代内容；两者皆无才是真不存在
-    const virtualDir = head === null && descendants.length > 0;
-    if (head === null && !virtualDir) continue;
-
-    const id = createTrashId();
-    const root = `${TRASH_PREFIX}${id}`;
-    const items: Array<{
-      source: string;
-      target: string;
-      httpMetadata?: R2Object["httpMetadata"];
-      customMetadata?: R2Object["customMetadata"];
-      size: number;
-    }> = [];
-
-    if (head !== null) {
-      items.push({
-        source: key,
-        target: `${root}/${basename(key)}`,
-        httpMetadata: head.httpMetadata,
-        customMetadata: head.customMetadata,
-        size: head.size,
-      });
+    // 同一路径的读取、复制和删除只能由一个 Worker 执行。零字节锁独立于回收站，
+    // 避免清空回收站时被删除，也无需占用配额或生成历史版本。
+    const lockKey = `_$flaredrive$/trash-locks/${await sha256Hex(key)}`;
+    const owner = createTrashId();
+    const options = { customMetadata: { owner } };
+    const claim = await locks.put(lockKey, null, {
+      ...options,
+      onlyIf: { etagDoesNotMatch: "*" },
+    }) ?? await locks.put(lockKey, null, {
+      ...options,
+      // Worker 异常终止后允许接管过期锁。
+      onlyIf: { uploadedBefore: new Date(Date.now() - DELETE_LOCK_TTL_MS) },
+    });
+    if (!claim) continue;
+    try {
+      const id = await softDeleteKey(bucket, key);
+      if (id) results.push({ key, id });
+    } finally {
+      if ((await locks.head(lockKey))?.customMetadata?.owner === owner) {
+        await locks.delete(lockKey);
+      }
     }
-
-    for (const object of descendants) {
-      const relative = object.key.slice(`${key}/`.length);
-      items.push({
-        source: object.key,
-        target: `${root}/${relative}`,
-        httpMetadata: object.httpMetadata,
-        customMetadata: object.customMetadata,
-        size: object.size,
-      });
-    }
-
-    let totalSize = 0;
-    for (const item of items) {
-      const source = await bucket.get(item.source);
-      if (source === null) continue;
-      await bucket.put(item.target, source.body, {
-        httpMetadata: source.httpMetadata,
-        customMetadata: source.customMetadata,
-      });
-      totalSize += source.size;
-    }
-
-    for (const item of items) {
-      await bucket.delete(item.source);
-    }
-
-    await bucket.put(
-      `${TRASH_PREFIX}${id}.json`,
-      JSON.stringify({
-        originalKey: key,
-        name: basename(key),
-        deletedAt: new Date().toISOString(),
-        size: totalSize,
-        // 虚拟目录没有可搬运的 marker，还原时需要补建
-        virtualDir,
-        items: items.map(({ source, target }) => ({
-          source,
-          target,
-        })),
-      }),
-      { httpMetadata: { contentType: "application/json" } }
-    );
-
-    results.push({ key, id });
   }
   return results;
+}
+
+async function softDeleteKey(bucket: R2Bucket, key: string) {
+  const head = await bucket.head(key);
+  const descendants = (await listObjects(bucket, `${key}/`)).filter(
+    (object) => !object.key.startsWith("_$flaredrive$/")
+  );
+  // 虚拟目录：对象本体不存在，但有后代内容；两者皆无才是真不存在
+  const virtualDir = head === null && descendants.length > 0;
+  if (head === null && !virtualDir) return null;
+
+  const id = createTrashId();
+  const root = `${TRASH_PREFIX}${id}`;
+  const items: Array<{
+    source: string;
+    target: string;
+    httpMetadata?: R2Object["httpMetadata"];
+    customMetadata?: R2Object["customMetadata"];
+    size: number;
+  }> = [];
+
+  if (head !== null) {
+    items.push({
+      source: key,
+      target: `${root}/${basename(key)}`,
+      httpMetadata: head.httpMetadata,
+      customMetadata: head.customMetadata,
+      size: head.size,
+    });
+  }
+
+  for (const object of descendants) {
+    const relative = object.key.slice(`${key}/`.length);
+    items.push({
+      source: object.key,
+      target: `${root}/${relative}`,
+      httpMetadata: object.httpMetadata,
+      customMetadata: object.customMetadata,
+      size: object.size,
+    });
+  }
+
+  let totalSize = 0;
+  for (const item of items) {
+    const source = await bucket.get(item.source);
+    if (source === null) continue;
+    await bucket.put(item.target, source.body, {
+      httpMetadata: source.httpMetadata,
+      customMetadata: source.customMetadata,
+    });
+    totalSize += source.size;
+  }
+
+  for (const item of items) {
+    await bucket.delete(item.source);
+  }
+
+  await bucket.put(
+    `${TRASH_PREFIX}${id}.json`,
+    JSON.stringify({
+      originalKey: key,
+      name: basename(key),
+      deletedAt: new Date().toISOString(),
+      size: totalSize,
+      // 虚拟目录没有可搬运的 marker，还原时需要补建
+      virtualDir,
+      items: items.map(({ source, target }) => ({
+        source,
+        target,
+      })),
+    }),
+    { httpMetadata: { contentType: "application/json" } }
+  );
+
+  return id;
 }
 
 async function handleSoftDelete(request: Request, env: TrashEnv) {
