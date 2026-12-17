@@ -494,13 +494,14 @@ function SitesView({
   const handleDelete = async () => {
     if (!pendingDelete) return;
     const site = pendingDelete;
-    setPendingDelete(null);
     try {
       const deleted = await deleteSite(site.slug, { purge: true });
       onNotify(translate("siteDeleted", { name: site.slug, count: deleted }), "success");
       await load(false);
     } catch (error) {
       onNotify(errorMessage(error), "error");
+    } finally {
+      setPendingDelete(null);
     }
   };
 

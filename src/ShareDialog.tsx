@@ -49,6 +49,7 @@ function ShareDialog({
   const [expiry, setExpiry] = useState<string>("never");
   const [extractCode, setExtractCode] = useState("");
   const [shares, setShares] = useState<ShareInfo[]>([]);
+  const [revoking, setRevoking] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const refresh = async () => {
@@ -131,7 +132,8 @@ function ShareDialog({
           />
           <Button
             variant="contained"
-            disabled={!file || loading}
+            loading={loading}
+            disabled={!file || revoking !== null}
             onClick={handleCreate}
           >
             {strings.createShareLink}
@@ -208,9 +210,12 @@ function ShareDialog({
                         type="button"
                         size="small"
                         color="error"
+                        loading={revoking === share.token}
+                        disabled={loading || revoking !== null}
                         onClick={async (event) => {
                           event.stopPropagation();
                           event.preventDefault();
+                          setRevoking(share.token);
                           try {
                             await revokeShare(share.token);
                             setShares((prev) =>
@@ -220,6 +225,8 @@ function ShareDialog({
                           } catch (error) {
                             onNotify(errorMessage(error), "error");
                             await refresh();
+                          } finally {
+                            setRevoking(null);
                           }
                         }}
                       >

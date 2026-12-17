@@ -2,6 +2,7 @@
  * functions/api/trash.ts 分支级直测：软删 marker 生成、列表、还原（含父目录
  * marker 重建 / 虚拟目录补 marker）、清空、过期惰性清理、鉴权、内部前缀保护。
  */
+import { sha256Hex } from "../../../functions/api/_apikey";
 import {
   onRequestDelete,
   onRequestGet,
@@ -100,6 +101,52 @@ describe("trash auth", () => {
 });
 
 describe("trash soft delete", () => {
+  test("overlapping deletes copy a directory once and release the claim", async () => {
+    const bucket = new InMemoryBucket();
+    bucket.seed([{ key: "docs/report.txt", body: "REPORT" }]);
+    let resume!: () => void;
+    const paused = new Promise<void>((resolve) => { resume = resolve; });
+    let started!: () => void;
+    const copying = new Promise<void>((resolve) => { started = resolve; });
+    const readObject = bucket.get.bind(bucket);
+    vi.spyOn(bucket, "get").mockImplementationOnce(async (key) => {
+      started();
+      await paused;
+      return readObject(key);
+    });
+    const first = softDeleteViaApi(bucket, ["docs/"]);
+    await copying;
+    const second = await softDeleteViaApi(bucket, ["docs"]);
+    resume();
+    const results = await first;
+    expect(second).toEqual([]);
+    expect(results).toHaveLength(1);
+    expect(bucket.rawText(`${TRASH_PREFIX}${results[0].id}/report.txt`)).toBe("REPORT");
+    const list = await onRequestGet(makeContext(get(), makeEnv(bucket)));
+    expect(await list.json()).toHaveLength(1);
+    bucket.seed([{ key: "docs/new.txt", body: "NEW" }]);
+    expect(await softDeleteViaApi(bucket, ["docs"])).toHaveLength(1);
+  });
+
+  test("an abandoned claim expires and does not block future deletion", async () => {
+    const bucket = new InMemoryBucket();
+    const lockKey = `_$flaredrive$/trash-locks/${await sha256Hex("a.txt")}`;
+    bucket.seed([
+      { key: "a.txt", body: "A" },
+      { key: lockKey, customMetadata: { owner: "old" }, uploaded: new Date(0) },
+    ]);
+    expect(await softDeleteViaApi(bucket, ["a.txt"])).toHaveLength(1);
+    expect(bucket.has(lockKey)).toBe(false);
+  });
+
+  test("a failed read releases the claim for retry", async () => {
+    const bucket = new InMemoryBucket();
+    bucket.seed([{ key: "a.txt", body: "A" }]);
+    vi.spyOn(bucket, "get").mockRejectedValueOnce(new Error("read failed"));
+    await expect(softDeleteViaApi(bucket, ["a.txt"])).rejects.toThrow("read failed");
+    expect(await softDeleteViaApi(bucket, ["a.txt"])).toHaveLength(1);
+  });
+
   test("file: creates trash metadata + moves content, original removed", async () => {
     const bucket = new InMemoryBucket();
     bucket.seed([{ key: "report.txt", body: "REPORT", contentType: "text/plain" }]);

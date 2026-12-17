@@ -130,7 +130,7 @@ function CollectDialog({
             value={thanks}
             onChange={(e) => setThanks(e.target.value.slice(0, NOTE_MAX))}
           />
-          <Button variant="contained" disabled={!folder || loading} onClick={handleCreate}>
+          <Button variant="contained" loading={loading} disabled={!folder} onClick={handleCreate}>
             {strings.createCollectLink}
           </Button>
           {items.length > 0 && (

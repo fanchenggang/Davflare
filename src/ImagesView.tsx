@@ -128,13 +128,14 @@ function ImagesView({
   const handleDelete = async () => {
     if (!pendingDelete) return;
     const target = pendingDelete;
-    setPendingDelete(null);
     try {
       await deleteImage(target.id);
       setImages((prev) => prev.filter((item) => item.id !== target.id));
       onNotify(strings.imageDeleted, "success");
     } catch (error) {
       onNotify(errorMessage(error), "error");
+    } finally {
+      setPendingDelete(null);
     }
   };
 
@@ -346,7 +347,7 @@ function ImagesView({
         message={strings.deleteImageConfirm}
         confirmText={strings.deleteImage}
         onClose={() => setPendingDelete(null)}
-        onConfirm={() => void handleDelete()}
+        onConfirm={handleDelete}
       />
     </Box>
   );

@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+import { usePendingAction } from "./app/usePendingAction";
 import { useEffect, useState } from "react";
 import {
   Box,
@@ -37,6 +38,7 @@ function TrashView({
   onNotify: NotifyFn;
   onGoFiles?: () => void;
 }) {
+  const { pending, run } = usePendingAction();
   const [items, setItems] = useState<TrashItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
@@ -144,7 +146,7 @@ function TrashView({
         <Typography variant="h6">{strings.trash}</Typography>
         <Button
           color="error"
-          disabled={items.length === 0}
+          disabled={pending || items.length === 0}
           onClick={() => setConfirm({ kind: "empty" })}
         >
           {strings.clearTrash}
@@ -170,6 +172,7 @@ function TrashView({
             {items.map((item) => (
               <ListItemButton
                 key={item.trashKey}
+                disabled={pending}
                 onClick={() => toggle(item.trashKey)}
                 sx={{
                   mx: 1,
@@ -187,6 +190,7 @@ function TrashView({
                 <ListItemIcon>
                   <Checkbox
                     size="small"
+                    disabled={pending}
                     checked={selected.includes(item.trashKey)}
                     onClick={(e) => e.stopPropagation()}
                     onChange={() => toggle(item.trashKey)}
@@ -218,8 +222,9 @@ function TrashView({
           >
             <Button
               startIcon={<RestoreIcon />}
-              disabled={selected.length === 0}
-              onClick={handleRestore}
+              disabled={pending || selected.length === 0}
+              loading={pending}
+              onClick={() => run(handleRestore)}
               sx={{ "&.Mui-disabled": { pointerEvents: "auto" } }}
             >
               {strings.restoreBtn}
@@ -227,7 +232,7 @@ function TrashView({
             <Button
               color="error"
               startIcon={<DeleteForeverIcon />}
-              disabled={selected.length === 0}
+              disabled={pending || selected.length === 0}
               onClick={() => setConfirm({ kind: "delete" })}
               sx={{ "&.Mui-disabled": { pointerEvents: "auto" } }}
             >

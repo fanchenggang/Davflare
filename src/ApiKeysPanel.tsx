@@ -230,7 +230,7 @@ function ApiKeysPanel({
                 />
                 <Button
                   variant="contained"
-                  disabled={creating}
+                  loading={creating}
                   onClick={handleCreate}
                   startIcon={<VpnKeyIcon />}
                 >

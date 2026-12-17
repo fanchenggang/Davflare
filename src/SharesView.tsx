@@ -78,7 +78,7 @@ function SharesView({ onNotify, onGoFiles }: { onNotify: NotifyFn; onGoFiles?: (
         <Typography variant="h6">{strings.shares}</Typography>
         {selected.length > 0 && (
           <Button
-            disabled={renewing}
+            loading={renewing}
             onClick={async () => {
               if (!window.confirm(strings.renewHint)) return;
               setRenewing(true);

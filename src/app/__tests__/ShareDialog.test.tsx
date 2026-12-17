@@ -85,7 +85,11 @@ describe("ShareDialog", () => {
     const onClose = vi.fn();
     const onNotify = vi.fn();
     render(<ShareDialog open file={file} onClose={onClose} onNotify={onNotify} />);
-    fireEvent.click(await screen.findByText(strings.revoke));
+    const revoke = await screen.findByRole("button", { name: strings.revoke });
+    fireEvent.click(revoke);
+    expect(revoke).toBeDisabled();
+    fireEvent.click(revoke);
+    expect(mockRevokeShare).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mockRevokeShare).toHaveBeenCalledWith("tok1"));
     await waitFor(() =>
       expect(onNotify).toHaveBeenCalledWith(translate("shareLinkRevoked"), "success")
