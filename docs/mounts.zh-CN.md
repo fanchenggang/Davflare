@@ -1,6 +1,6 @@
 # 外部存储只读挂载
 
-[English](mounts.md) · [部署](deploy.zh-CN.md)
+[English](mounts.md) · [挂载与分享使用指南](mounts-guide.zh-CN.md) · [部署](deploy.zh-CN.md)
 
 **仅使用 R2 时无需改配置或迁移数据。** 保持 `MOUNTS_KEY` 未设置，网页就不会显示外部存储入口，也不会请求挂载配置或目录。原有 R2 分享和 ZIP 下载继续使用原来流程。
 

@@ -1,6 +1,6 @@
 # Read-only external storage
 
-[中文](mounts.zh-CN.md) · [Deploy](deploy.md)
+[中文](mounts.zh-CN.md) · [User guide](mounts-guide.md) · [Deploy](deploy.md)
 
 **R2-only installations need no changes.** Leave `MOUNTS_KEY` unset. The app hides external storage, skips its settings and listings and continues using the existing R2 routes. Existing shares and ZIP downloads keep working.
 
