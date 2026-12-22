@@ -16,6 +16,8 @@ Set the Pages variable `AUDIT_LOG=1` and redeploy to log write events. Search Cl
 
 ## Shares, collections and images
 
+For files on another drive, see the [external storage user guide](mounts-guide.md). The share styling, renewal and download limits below apply to R2 shares only.
+
 Customize share titles, logos and colors. Select expiring links to add seven days. Expired links restart from the current time. Counters are off by default. Enabling them adds R2 writes. A zero download limit allows unlimited requests. A positive limit disables preview and enables tracking. Download, raw and range requests each use a slot before streaming, including interrupted transfers. Retry after a 409 conflict. Collection links support a custom success message.
 
 Image hosting defaults to original files. The web app can convert to WebP or AVIF and the extension supports WebP. Adjust longest edge, quality and watermark. Conversion keeps only the first frame and removes EXIF. Local inspection does not upload the file. Select gallery items to copy URLs, Markdown or HTML.

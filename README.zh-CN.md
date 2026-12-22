@@ -34,6 +34,7 @@
 
 - 网页端分片上传、文件夹、搜索、拖放，以及图片 / 视频 / PDF 缩略图
 - 分享链接（限时或永久）、提取码；文件夹支持逐级浏览、单文件大屏预览和整包 ZIP 下载，图片/音视频/PDF 预览及 `text/plain` 等宽预览 + 一键复制
+- [外部存储使用指南](docs/mounts-guide.zh-CN.md)介绍如何只读挂载网盘、分享文件或文件夹、预览和下载。另见 [WebDAV 与 Worker 插件配置](docs/mounts.zh-CN.md)。仅使用 R2 时无需改动。
 - 设置页可配置存储容量上限，显示已用与上传预留容量；后端统一限制 WebDAV、API、MCP、图床、收集上传和站点写入。[计量范围、部署与恢复说明](docs/storage-limits.md)。容量限制不等于账单费用上限。
 - **文本快传 Paste**：顶栏一键粘贴文本 → `.txt` + 现有分享（过期/提取码），可当自建 Pastebin
 - **粘贴截图上图床**：文件管理器 / 图床页 / 设置页 Ctrl/Cmd+V → 走现有 `POST /api/images`，toast 一键复制 `https://<SITES_HOST>/i/{id}`

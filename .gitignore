@@ -24,6 +24,7 @@ yarn-error.log*
 
 /.vscode
 /.wrangler
+/examples/mount-worker/.wrangler/
 .dev.vars
 /.zcode
 /.wrangler-local

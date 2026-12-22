@@ -51,6 +51,7 @@ import { warmShadow } from "./app/theme";
 
 export type ExplorerSection =
   | "folder"
+  | "mounts"
   | "shares"
   | "trash"
   | "sites"
@@ -132,7 +133,7 @@ function ExplorerBar({
   const [uploadAnchor, setUploadAnchor] = useState<null | HTMLElement>(null);
   const [sortAnchor, setSortAnchor] = useState<null | HTMLElement>(null);
   const [recentAnchor, setRecentAnchor] = useState<null | HTMLElement>(null);
-  const { flags } = useFeatures();
+  const { flags, config } = useFeatures();
 
   const changeSort = (field: SortField) => {
     onSortChange({
@@ -274,6 +275,11 @@ function ExplorerBar({
             <ToggleButton value="shares" aria-label={strings.shares}>
               {strings.shares}
             </ToggleButton>
+            {config?.mountsEnabled && (
+              <ToggleButton value="mounts" aria-label={strings.externalStorage}>
+                {strings.externalStorage}
+              </ToggleButton>
+            )}
             {flags.sites && (
               <ToggleButton value="sites" aria-label={strings.sitesSection}>
                 {strings.sitesSection}

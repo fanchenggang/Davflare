@@ -4,6 +4,8 @@
 
 ← [README](../README.zh-CN.md)
 
+如需只读挂载网盘，请参阅[外部存储与 MOUNTS_KEY 配置](mounts.zh-CN.md)。仅使用 R2 时跳过该步骤。
+
 ## 本项目是 Cloudflare Pages
 
 Davflare 以 **Cloudflare Pages** 方式部署（静态 UI 在 `build/`，后端在 `functions/`，即 Pages Functions）。
