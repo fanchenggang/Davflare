@@ -34,6 +34,7 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
 };
 
 export interface AppConfig {
+  mountsEnabled?: boolean;
   username: string;
   publicRead: boolean;
   sitesHost: string | null;
@@ -60,6 +61,7 @@ export function parseAppConfig(data: unknown): AppConfig {
     publicRead: src.publicRead === true,
     sitesHost: typeof src.sitesHost === "string" && src.sitesHost ? src.sitesHost : null,
     flags: flagsFromPayload(src),
+    ...(src.mountsEnabled === true && /^https?:$/.test(window.location.protocol) ? { mountsEnabled: true } : {}),
   };
 }
 

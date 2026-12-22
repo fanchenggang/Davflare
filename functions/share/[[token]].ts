@@ -1,6 +1,7 @@
-interface ShareEnv {
-  BUCKET: R2Bucket;
-}
+import { isInlineSafeMedia } from "../_contentType";
+import { externalToken, getGrant } from "../_mounts/links";
+import { provider, boundedText, content } from "../_mounts/provider";
+import { cleanPath, MountEnv as ShareEnv, MountError, readStore, resolveMount } from "../_mounts/store";
 
 import { buildZipStream } from "../api/_zip";
 import { contentDisposition } from "../api/_disposition";
@@ -282,7 +283,7 @@ function renderLandingPage(options: LandingPage) {
       ? `<h2 class="ptitle">${t.preview}</h2>
   <div class="preview">${previewElement(kind, options.previewHref, options.name, t.preview)}</div>`
       : "";
-  const actions = showPaste
+  const actions = !options.downloadHref && options.isDir ? "" : showPaste
     ? `<div class="btn-row">
     <button type="button" class="copy" id="paste-copy" data-copied="${escapeHtml(t.copied)}">${t.copy}</button>
     <a class="btn" href="${escapeHtml(options.downloadHref)}" download>${t.download}</a>
@@ -509,9 +510,84 @@ async function loadFormCode(request: Request): Promise<string> {
   }
 }
 
+
+async function externalShare(request: Request, env: ShareEnv, token: string): Promise<Response> {
+  const head = request.method === "HEAD";
+  const empty = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+  if (!env.MOUNTS_KEY) return empty(404);
+  try {
+    const grant = await getGrant(env.BUCKET, token);
+    const url = new URL(request.url);
+    const relative = cleanPath(url.searchParams.get("path") || "");
+    if (relative && !grant.isDir) return empty(404);
+    if (request.method === "POST" || (grant.hasExtractCode &&
+        !timingSafeEqual(getCookieValue(request.headers.get("Cookie"), SHARE_COOKIE), grant.cookie!))) {
+      if (head) return empty(403);
+      const code = request.method === "POST" ? await loadFormCode(request) : url.searchParams.get("code");
+      const lang = acceptLanguage(request);
+      const clean = sharePath(token) + (relative ? "?" + new URLSearchParams({ path: relative }) : "");
+      if (grant.hasExtractCode && (!code || !timingSafeEqual(await sha256Hex(token + ":" + code), grant.codeHash!)))
+        return extractForm(code ? PAGE_TEXT[lang].incorrectCode : undefined, clean, lang);
+      const headers = new Headers({ Location: clean, "Cache-Control": "no-store" });
+      if (grant.cookie) headers.set("Set-Cookie", SHARE_COOKIE + "=" + grant.cookie +
+        "; Path=" + sharePath(token) + "; HttpOnly; SameSite=Lax" + (url.protocol === "https:" ? "; Secure" : ""));
+      return new Response(null, { status: 303, headers });
+    }
+
+    const mount = resolveMount((await readStore(env)).mounts, grant.mountId, grant.targetRevision);
+    const source = await provider(env, mount, url.origin);
+    const root = await source.stat(cleanPath(grant.path, false));
+    if (root.isDir !== grant.isDir) return empty(404);
+    const path = relative ? grant.path + "/" + relative : grant.path;
+    const file = relative ? await source.stat(path) : root;
+    const download = url.searchParams.get("download") === "1";
+    if (download || url.searchParams.get("raw") === "1") {
+      if (file.isDir) return empty(400);
+      return await content(source, path, file, request, download);
+    }
+    if (head) return new Response(null, { headers: {
+      "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+    } });
+    const lang = acceptLanguage(request);
+    let directory: string | undefined;
+    let textBody: string | undefined;
+    if (file.isDir) {
+      const page = await source.list(path, url.searchParams.get("cursor") || "");
+      const rows = page.items.map(item => {
+        const child = relative ? relative + "/" + item.name : item.name;
+        const href = actionHref(request, token, { path: child });
+        const size = item.isDir || item.size === null ? "" : formatSize(item.size);
+        return '<li><a href="' + escapeHtml(href) + '">' + escapeHtml(item.name) +
+          (item.isDir ? "/" : "") + '</a><small>' + escapeHtml(size) + '</small></li>';
+      });
+      directory = '<ul class="entries">' + (rows.join("") || (lang === "zh" ? "空文件夹" : "Empty folder")) + '</ul>';
+      if (page.nextCursor) directory += '<a href="' + escapeHtml(actionHref(request, token,
+        { cursor: page.nextCursor })) + '">' + (lang === "zh" ? "下一页" : "Next page") + '</a>';
+    } else if (isPlainText(file.contentType) && file.size !== null && file.size <= TEXT_PREVIEW_MAX_BYTES) {
+      textBody = await boundedText(await content(source, path, file, request, false), TEXT_PREVIEW_MAX_BYTES);
+    }
+    return renderLandingPage({
+      lang, name: path.split("/").pop()!, isDir: file.isDir,
+      contentType: file.contentType, size: file.isDir ? null : file.size,
+      createdAt: grant.createdAt, textBody, directory,
+      downloadHref: file.isDir ? "" : actionHref(request, token, { download: "1" }),
+      previewHref: !file.isDir && isInlineSafeMedia(file.contentType) ? actionHref(request, token, { raw: "1" }) : "",
+      navigation: shareNavigation(request, token),
+    });
+  } catch (error) {
+    const status = error instanceof MountError && [400, 404, 410, 416].includes(error.status) ? error.status : 503;
+    if (head) return empty(status);
+    const zh = acceptLanguage(request) === "zh";
+    return new Response(status === 503 ? (zh ? "网盘暂不可用" : "Storage temporarily unavailable")
+      : (zh ? "分享内容不可用或已过期" : "Share unavailable or expired"),
+      { status, headers: { "Cache-Control": "no-store" } });
+  }
+}
+
 export const onRequestPost: PagesFunction<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
+  if (token && externalToken.test(token)) return externalShare(request, env, token);
   if (!token) return new Response("Not found", { status: 404 });
   const relative = new URL(request.url).searchParams.get("path");
   const target = relative ? `${sharePath(token)}?${new URLSearchParams({ path: relative })}` : sharePath(token);
@@ -553,6 +629,7 @@ export const onRequestPost: PagesFunction<ShareEnv> = async (context) => {
 export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
+  if (token && externalToken.test(token)) return externalShare(request, env, token);
   if (!token) return new Response("Not found", { status: 404 });
 
   const metadata = await loadMeta(env.BUCKET, token);
@@ -711,6 +788,7 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
 export const onRequestHead: PagesFunction<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
+  if (token && externalToken.test(token)) return externalShare(request, env, token);
   if (!token) return new Response(null, { status: 404 });
   const target = sharePath(token);
 

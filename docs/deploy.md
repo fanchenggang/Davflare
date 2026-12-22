@@ -4,6 +4,8 @@
 
 ← [README](../README.md)
 
+For optional read-only mounts, see [external storage and the MOUNTS_KEY secret](mounts.md). Skip this for R2 alone.
+
 ## This project is Cloudflare Pages
 
 Davflare deploys as a **Cloudflare Pages** app (static UI in `build/` + backend in `functions/` as Pages Functions).

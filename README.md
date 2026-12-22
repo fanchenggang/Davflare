@@ -34,6 +34,7 @@ Share (expiry + extract code):
 
 - Chunked web uploads, folders, search, drag-and-drop, image/video/PDF thumbnails
 - Share links with expiry or forever and extract codes; browse nested folders, preview individual files in a wide view, or download a folder ZIP; media/PDF previews and monospace preview + copy for `text/plain`
+- [Optional read-only external storage](docs/mounts.md) with WebDAV or Service Binding adapters, file and folder sharing, and individual downloads. R2-only deployments need no changes.
 - Configurable storage capacity in Settings, with stored/reserved usage and server-side limits across WebDAV, API, MCP, images, collections and site publishing. [Accounting, deployment and recovery](docs/storage-limits.md). Capacity limits are not billing caps.
 - **Quick paste**: toolbar paste → `.txt` + existing shares (expiry / extract code) — a self-hosted Pastebin
 - **Paste screenshot → CDN**: Ctrl/Cmd+V in the file manager, Image host page, or Settings — uploads via `POST /api/images`, toast copies `https://<SITES_HOST>/i/{id}`

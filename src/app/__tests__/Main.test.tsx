@@ -57,6 +57,9 @@ vi.mock("../trash", () => ({
   restoreTrash: vi.fn(),
 }));
 
+vi.mock("../../MountPanel", () => ({
+  default: ({ mode }: { mode: string }) => <div>mount-panel-{mode}</div>,
+}));
 vi.mock("../../PreviewDialog", () => ({ __esModule: true, default: () => null }));
 vi.mock("../../ShareDialog", () => ({ __esModule: true, default: () => null }));
 vi.mock("../../SitesView", () => ({ __esModule: true, default: () => <div>sites-stub</div> }));
@@ -188,6 +191,36 @@ describe("Main", () => {
     renderMain();
     await waitFor(() => expect(screen.getByText("a.txt")).toBeInTheDocument());
     expect(mockFetchPath).toHaveBeenCalledWith("");
+  });
+
+  test("R2-only navigation and settings omit external storage", async () => {
+    const view = renderMain({ kind: "settings" }, { compactNavigation: true });
+    await screen.findByText("settings-stub");
+    expect(screen.queryByText(strings.externalStorage)).toBeNull();
+    expect(screen.queryByText("mount-panel-settings")).toBeNull();
+    view.unmount();
+    renderMain({ kind: "shares" });
+    await screen.findByText("shares-stub");
+    expect(screen.queryByText("mount-panel-links")).toBeNull();
+  });
+
+  test("external browsing hides R2 upload actions and does not load an R2 directory", async () => {
+    const features = mockUseFeatures();
+    mockUseFeatures.mockReturnValue({
+      ...features,
+      config: { ...features.config, mountsEnabled: true },
+    });
+    const view = renderMain({ kind: "mounts" }, { compactNavigation: true });
+    await screen.findByText("mount-panel-browse");
+    expect(screen.getByText(strings.externalStorage)).toBeInTheDocument();
+    expect(screen.queryByLabelText(strings.moreUploadWays)).toBeNull();
+    expect(mockFetchPath).not.toHaveBeenCalled();
+    view.unmount();
+    const settings = renderMain({ kind: "settings" });
+    await screen.findByText("mount-panel-settings");
+    settings.unmount();
+    renderMain({ kind: "shares" });
+    await screen.findByText("mount-panel-links");
   });
 
   test("listing error notifies", async () => {

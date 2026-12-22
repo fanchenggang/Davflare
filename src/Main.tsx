@@ -76,6 +76,7 @@ import { useListingStats, useVisibleFiles } from "./app/useVisibleFiles";
 // 重组件按需加载：只有真正打开预览 / 进入对应 section 时才拉取对应 chunk
 const PreviewDialog = lazy(() => import("./PreviewDialog"));
 const LibraryDialog = lazy(() => import("./LibraryDialog"));
+const MountPanel = lazy(() => import("./MountPanel"));
 const SharesView = lazy(() => import("./SharesView"));
 const SettingsView = lazy(() => import("./SettingsView"));
 const SetupView = lazy(() => import("./SetupView"));
@@ -136,7 +137,7 @@ function Main({
   } = useClipboard();
   const recents = useRecent();
   const shortcuts = useFolderShortcuts();
-  const { flags } = useFeatures();
+  const { flags, config } = useFeatures();
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [searchScope, setSearchScope] = useState<SearchScope>("folder");
@@ -200,6 +201,7 @@ function Main({
 
   const cwd = route.kind === "folder" ? route.path : lastFolderPath.current;
   const section: ExplorerSection =
+    route.kind === "mounts" ||
     route.kind === "shares" ||
     route.kind === "trash" ||
     route.kind === "sites" ||
@@ -696,6 +698,15 @@ function Main({
         />
       </Box>
 
+      {route.kind === "mounts" && (
+        <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto" }}>
+          {config?.mountsEnabled ? (
+            <Suspense fallback={<SectionLoading />}>
+              <MountPanel mode="browse" route={route} navigate={navigate} />
+            </Suspense>
+          ) : <Box sx={{ p: 3 }}><a href="#/">{strings.files}</a></Box>}
+        </Box>
+      )}
       {route.kind === "trash" && (
         <Box
           onScroll={handleContentScroll}
@@ -715,6 +726,7 @@ function Main({
           sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
         >
           <Suspense fallback={<SectionLoading />}>
+            {config?.mountsEnabled && <MountPanel mode="links" navigate={navigate} />}
             <SharesView
               onNotify={onNotify}
               onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
@@ -755,6 +767,7 @@ function Main({
           sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}
         >
           <Suspense fallback={<SectionLoading />}>
+            {config?.mountsEnabled && <MountPanel mode="settings" navigate={navigate} />}
             <SettingsView
               themeMode={themeMode}
               onThemeModeChange={onThemeModeChange}

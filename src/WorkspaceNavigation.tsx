@@ -38,10 +38,10 @@ export default function WorkspaceNavigation({
   navigate: (route: Route) => void;
   onOpenShortcut: (item: FolderShortcut) => void;
 }) {
-  const { flags } = useFeatures();
+  const { flags, config } = useFeatures();
   const { items, remove } = useFolderShortcuts();
   type Link = {
-    kind: "folder" | "shares" | "trash" | "sites" | "images";
+    kind: "folder" | "shares" | "trash" | "sites" | "images" | "mounts";
     label: string;
     icon: JSX.Element;
   };
@@ -50,6 +50,7 @@ export default function WorkspaceNavigation({
     { kind: "shares", label: strings.shares, icon: <ShareOutlined /> },
     { kind: "trash", label: strings.trash, icon: <DeleteOutline /> },
   ];
+  if (config?.mountsEnabled) workspace.push({ kind: "mounts", label: strings.externalStorage, icon: <Language /> });
   const apps: Link[] = [];
   if (flags.sites)
     apps.push({ kind: "sites", label: strings.sitesSection, icon: <Language /> });

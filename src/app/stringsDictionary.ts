@@ -254,6 +254,7 @@ const entries: Record<string, DictionaryEntry> = {
   },
   flagSaved: { zh: "已保存", en: "Saved" },
   flagSaveFailed: { zh: "保存失败", en: "Failed to save" },
+  externalStorage: { zh: "外部存储", en: "External storage" },
   loadConfigFailed: { zh: "读取配置失败", en: "Failed to load config" },
   saveConfigFailed: { zh: "保存配置失败", en: "Failed to save config" },
   imagesSection: { zh: "图床", en: "Images" },

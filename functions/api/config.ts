@@ -19,6 +19,7 @@ interface ConfigEnv {
   WEBDAV_PASSWORD: string;
   WEBDAV_PUBLIC_READ?: string;
   SITES_HOST?: string;
+  MOUNTS_KEY?: string;
 }
 
 export type ConfigWriteAuth = "ok" | "unauthorized" | "api-key-forbidden";
@@ -43,6 +44,7 @@ function configBody(
     publicRead: env.WEBDAV_PUBLIC_READ === "1",
     sitesHost: normalizeSitesHost(env.SITES_HOST) || null,
     ...flags,
+    ...(env.MOUNTS_KEY ? { mountsEnabled: true } : {}),
   };
 }
 

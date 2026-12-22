@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type Route =
   | { kind: "folder"; path: string }
+  | { kind: "mounts"; id?: string; path?: string }
   | { kind: "trash" }
   | { kind: "shares" }
   | { kind: "sites" }
@@ -14,6 +15,8 @@ function encodeRoute(route: Route): string {
   switch (route.kind) {
     case "folder":
       return `#/${route.path.split("/").map(encodeURIComponent).join("/")}`;
+    case "mounts":
+      return "#mount:" + [route.id || "", ...(route.path || "").split("/")].map(encodeURIComponent).join("/");
     case "trash":
       return "#/trash";
     case "shares":
@@ -32,6 +35,12 @@ function encodeRoute(route: Route): string {
 }
 
 function decodeRoute(hash: string): Route {
+  if (hash.startsWith("#mount:")) {
+    try {
+      const [id, ...parts] = hash.slice(7).split("/").map(decodeURIComponent);
+      return { kind: "mounts", id, path: parts.join("/") };
+    } catch { return { kind: "mounts" }; }
+  }
   const raw = hash.replace(/^#\/?/, "");
   if (raw === "trash") return { kind: "trash" };
   if (raw === "shares") return { kind: "shares" };
