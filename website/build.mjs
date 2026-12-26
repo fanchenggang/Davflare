@@ -165,7 +165,7 @@ npm run deploy -- --dry-run</code></pre></div>
   <a hreflang="${t("zh-CN", "en")}" href="${base}${zh ? "" : "zh/"}${suffix}">${t("中文", "EN")}</a>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>
   ${slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
-  <footer><span>Davflare · MIT</span><a href="https://sponsor.davflare.com/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${doc("guides")}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
+  <footer><span>Davflare · MIT</span><a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${doc("guides")}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
   </body></html>`;
   mkdirSync(dest + prefix, { recursive: true });
   writeFileSync(dest + prefix + "index.html", html);
