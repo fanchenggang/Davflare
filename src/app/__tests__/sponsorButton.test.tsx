@@ -1,0 +1,56 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { vi } from "vitest";
+import SponsorButton from "../../SponsorButton";
+import { clearCredentials, setApiBase, setCredentials } from "../auth";
+import { setLang } from "../strings";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  clearCredentials();
+  setApiBase("");
+  localStorage.clear();
+});
+
+test("web owner shares a badge, confirms removal and clears the dialog on logout", async () => {
+  setLang("zh");
+  setCredentials({ username: "owner", password: "", session: "tab-session" });
+  let active = false;
+  const request = vi.fn(async (_url: string, init: RequestInit) => {
+    if (init.method === "PUT") {
+      if (init.body === JSON.stringify({ sponsorKey: "bad" }))
+        return new Response(null, { status: 400 });
+      active = true;
+    }
+    if (init.method === "DELETE") active = false;
+    return Response.json({ active });
+  });
+  vi.stubGlobal("fetch", request);
+  render(<SponsorButton />);
+  fireEvent.click(screen.getByRole("button", { name: /赞助作者/ }));
+  const input = await screen.findByLabelText("Sponsor Key");
+  await waitFor(() => expect(input).toBeEnabled());
+  fireEvent.change(input, { target: { value: "bad" } });
+  fireEvent.click(screen.getByText("激活网盘徽章"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("密钥无效");
+  fireEvent.change(input, { target: { value: "sample" } });
+  fireEvent.click(screen.getByText("激活网盘徽章"));
+  await screen.findByText(/感谢赞助/);
+  expect(request).toHaveBeenCalledWith(
+    window.location.origin + "/api/sponsor",
+    expect.objectContaining({
+      method: "PUT",
+      headers: expect.objectContaining({ Authorization: "Session tab-session" }),
+    }),
+  );
+  expect(screen.queryByLabelText("Sponsor Key")).toBeNull();
+  vi.stubGlobal("confirm", () => false);
+  fireEvent.click(screen.getByText("移除网盘徽章"));
+  expect(active).toBe(true);
+  vi.stubGlobal("confirm", () => true);
+  fireEvent.click(screen.getByText("移除网盘徽章"));
+  await screen.findByLabelText("Sponsor Key");
+  expect(active).toBe(false);
+  await act(async () => clearCredentials());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});

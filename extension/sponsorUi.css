@@ -63,6 +63,9 @@ dialog.sponsor-dialog [hidden] {
 .sponsor-dialog strong {
   font-size: 18px;
 }
+.sponsor-dialog .sp-scope {
+  overflow-wrap: anywhere;
+}
 .sponsor-dialog p {
   color: var(--muted);
   margin: 0;
