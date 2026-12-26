@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   isSessionOrKeyAuthorized,
@@ -10,7 +11,7 @@ interface SearchEnv {
   WEBDAV_PASSWORD: string;
 }
 
-export const onRequestGet: PagesFunction<SearchEnv> = async (context) => {
+export const onRequestGet: Handler<SearchEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
 

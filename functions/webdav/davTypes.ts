@@ -1,3 +1,4 @@
+import type { RequestContext } from "../../worker/http";
 // WebDAV 共享类型（无运行时代码）：协议环境、DAV 属性、锁、死属性与 PROPFIND 请求。
 export interface WebDavEnv {
   WEBDAV_USERNAME: string;
@@ -7,7 +8,7 @@ export interface WebDavEnv {
   [binding: string]: any;
 }
 
-type PagesContext = EventContext<WebDavEnv, string, any>;
+type DavContext = RequestContext<WebDavEnv>;
 
 type DavProperties = {
   creationdate: string | undefined;
@@ -61,7 +62,7 @@ type DavObject = {
 };
 
 export type {
-  PagesContext,
+  DavContext,
   DavProperties,
   LockDetails,
   DeadProperty,

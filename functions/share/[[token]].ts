@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { isInlineSafeMedia } from "../_contentType";
 import { externalToken, getGrant } from "../_mounts/links";
 import { provider, boundedText, content } from "../_mounts/provider";
@@ -584,7 +585,7 @@ async function externalShare(request: Request, env: ShareEnv, token: string): Pr
   }
 }
 
-export const onRequestPost: PagesFunction<ShareEnv> = async (context) => {
+export const onRequestPost: Handler<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
   if (token && externalToken.test(token)) return externalShare(request, env, token);
@@ -626,7 +627,7 @@ export const onRequestPost: PagesFunction<ShareEnv> = async (context) => {
   return new Response(null, { status: 303, headers });
 };
 
-export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
+export const onRequestGet: Handler<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
   if (token && externalToken.test(token)) return externalShare(request, env, token);
@@ -785,7 +786,7 @@ export const onRequestGet: PagesFunction<ShareEnv> = async (context) => {
   return new Response(object.body, { status, headers });
 };
 
-export const onRequestHead: PagesFunction<ShareEnv> = async (context) => {
+export const onRequestHead: Handler<ShareEnv> = async (context) => {
   const { request, env, params } = context;
   const token = tokenFromParams(params);
   if (token && externalToken.test(token)) return externalShare(request, env, token);

@@ -5,19 +5,19 @@ ego-browser skill > /dev/null
 # Always generate disposable browser credentials, even in a shell with deployment variables.
 unset WEBDAV_USER WEBDAV_PASS
 PORT="${PORT:-$(node -e "const s=require('node:net').createServer().listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")}"
-source "$(dirname "$0")/test-pages.sh"
+source "$(dirname "$0")/test-runtime.sh"
 npm run build --prefix cli
 bash scripts/package-bookmark-newtab.sh "$testdir"
-unzip -q "$testdir/davflare-bookmark-newtab.zip" -d "$testdir/build/qa"
-cp scripts/ego-chrome-fixture.js "$testdir/build/qa/fixture.js"
-node - "$testdir/build/qa" <<'JS'
+unzip -q "$testdir/davflare-bookmark-newtab.zip" -d "$appdir/build/qa"
+cp scripts/ego-chrome-fixture.js "$appdir/build/qa/fixture.js"
+node - "$appdir/build/qa" <<'JS'
 const fs = require('node:fs');
 for (const file of ['bookmarks.html','popup.html','start.html']) {
   const f = process.argv[2] + "/" + file;
   if (fs.existsSync(f)) fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('<head>', '<head><script src="fixture.js"></script>'));
 }
 JS
-start_pages
+start_app
 echo "Ego Lite QA" > "$testdir/qa.txt"
 # ego-browser does not inherit shell variables or the current working directory.
 node - "$testdir" <<'JS' > "$testdir/inputs.js"

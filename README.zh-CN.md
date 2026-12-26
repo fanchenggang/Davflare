@@ -2,7 +2,9 @@
 
 [English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [使用教程](docs/guides.zh-CN.md) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest)
 
-Davflare 是一款基于 **Cloudflare Pages 和 R2 的自托管网盘**。在浏览器里管理文件、分享文件夹，通过 WebDAV 同步多台设备。还可以用书签库收藏网页，或让 AI 助手帮你整理资料。
+Davflare 是一款基于 **Cloudflare Workers 和 R2 的自托管网盘**。在浏览器里管理文件、分享文件夹，通过 WebDAV 同步多台设备。还可以用书签库收藏网页，或让 AI 助手帮你整理资料。
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ![Davflare 网盘的文件夹、文件预览缩略图和全盘搜索](docs/screenshots/drive-home.png)
 
@@ -64,11 +66,11 @@ Davflare 是一款基于 **Cloudflare Pages 和 R2 的自托管网盘**。在浏
 
 ## 快速部署
 
-1. 在 [Cloudflare 控制台](https://dash.cloudflare.com/?to=/:account/workers-and-pages/create) 选择 **Pages → Connect to Git**，连接此仓库或你的 Fork。
-2. 框架预设选 **None**，构建命令填 `npm run build`，输出目录填 `build`。
-3. 将 R2 存储桶绑定为 `BUCKET`，设置 `WEBDAV_USERNAME` 和 `WEBDAV_PASSWORD`，重新部署。使用网页书签库和插件时保持 WebDAV 开启。
+1. 开通 Cloudflare R2，点击上方 **Deploy to Cloudflare**，授权连接 GitHub。
+2. 确认私有 R2 桶绑定为 `BUCKET`，填写管理员账号 `WEBDAV_USERNAME` 和独立强密码 `WEBDAV_PASSWORD`。
+3. 部署后登录 `https://<你的域名>/#/setup` 检查配置。使用网页书签库和插件时保持 WebDAV 开启。
 
-使用命令行部署时，在构建完成后运行 `npx wrangler pages deploy build`。[完整部署指南](docs/deploy.zh-CN.md) · [存储容量限制](docs/storage-limits.md)
+默认通过 Workers 部署。已有 Pages 实例可继续使用 Pages，或保留原 R2 桶迁移。[命令行部署、Pages 兼容与迁移](docs/deploy.zh-CN.md) · [存储容量限制](docs/storage-limits.md)
 
 ## CLI 与 API
 

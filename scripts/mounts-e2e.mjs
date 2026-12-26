@@ -1,9 +1,9 @@
-// Run against a disposable local Pages instance bound to examples/mount-worker.
+// Run against a disposable local drive instance bound to examples/mount-worker.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 const base = new URL(process.env.BASE || "http://127.0.0.1:8876");
-assert.equal(base.hostname, "127.0.0.1", "Use an isolated local Pages instance");
+assert.equal(base.hostname, "127.0.0.1", "Use an isolated local drive instance");
 const user = process.env.WEBDAV_USER || "admin";
 assert(process.env.WEBDAV_PASS, "Set WEBDAV_PASS to the local password");
 const headers = {

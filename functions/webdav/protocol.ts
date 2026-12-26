@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { transferBatch } from "./transferBatch";
 import { storageContext } from "../_storage";
 // WebDAV 方法实现与请求分发；工具层在 davUtil/davXml/davLock，类型在 davTypes。
@@ -67,7 +68,7 @@ import type {
   DavObject,
   DeadProperty,
   LockDetails,
-  PagesContext,
+  DavContext,
   PropfindRequest,
   WebDavEnv,
 } from "./davTypes";
@@ -1335,7 +1336,7 @@ async function dispatchHandler(
   }
 }
 
-async function handleRequest(context: PagesContext): Promise<Response> {
+async function handleRequest(context: DavContext): Promise<Response> {
   const request = context.request;
   const [bucket, path] = parseBucketPath(context);
   if (!bucket) {
@@ -1421,7 +1422,7 @@ function addCorsHeaders(response: Response, request: Request): Response {
   return response;
 }
 
-export const onRequest: PagesFunction<WebDavEnv> = async function (context) {
+export const onRequest: Handler<WebDavEnv> = async function (context) {
   // Only guard a literal fragment if the runtime preserved it. An encoded
   // %23 is a valid part of a filename.
   if (context.request.method === "DELETE" && context.request.url.includes("#")) {

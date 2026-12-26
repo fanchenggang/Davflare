@@ -1,3 +1,4 @@
+import type { RequestContext } from "../worker/http";
 import { isCollectionObject } from "./api/_apikey";
 import { snapshot } from "./_history";
 
@@ -21,7 +22,7 @@ export class StorageError extends Error {
 const originals = new WeakMap<R2Bucket, R2Bucket>();
 export function storageBucket(bucket: R2Bucket): R2Bucket { return originals.get(bucket) || bucket; }
 
-export function storageContext<Env extends { BUCKET: R2Bucket }, Params extends string, Data>(context: EventContext<Env, Params, Data>): EventContext<Env, Params, Data> {
+export function storageContext<Env extends { BUCKET: R2Bucket }>(context: RequestContext<Env>): RequestContext<Env> {
   const shared = (context.data as { storageQuota?: { errors: StorageError[] } }).storageQuota;
   if (!shared) return context;
   const storage = withStorageQuota(

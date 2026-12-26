@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 /**
  * 文件收集链接匿名路由（无需登录，令牌即凭据）：
@@ -36,7 +37,7 @@ const ACTIONS: Record<string, string> = {
   abort: "POST",
 };
 
-export const onRequest: PagesFunction<CollectEnv> = async (context) => {
+export const onRequest: Handler<CollectEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const method = request.method.toUpperCase();

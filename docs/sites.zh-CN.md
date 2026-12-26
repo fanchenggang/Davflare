@@ -4,13 +4,13 @@
 
 ## 开启
 
-1. 给同一个 Cloudflare Pages 项目绑自定义域：`sites.<你的域>`。
-2. 在 Cloudflare 控制台给 Pages 项目添加环境变量 `SITES_HOST=sites.<你的域>`（Production 和/或 Preview；只要主机名，不要 `https://`）。**不要**写死在 `wrangler.toml` 的 `[vars]` 里。
+1. 在网盘所在的 Worker 或 Pages 项目添加独立自定义域名 `sites.<你的域>`。
+2. 在对应环境设置变量 `SITES_HOST=sites.<你的域>`，只填主机名。预览和生产请使用不同域名。
 3. 重新部署。`SITES_HOST` 为空则功能关闭。
 
 > `SITES_HOST` 必须是**打开网盘之外**的主机名。若设成网盘自己的域名，站点内容会遮蔽该域名的全部 GET/HEAD，网盘直接不可用。
 
-网盘域名（`*.pages.dev` 或应用域）不变。站点域上不开放 `/api`、`/mcp`、`/webdav`。
+网盘域名（`*.workers.dev`、`*.pages.dev` 或应用域）不变。站点域上不开放 `/api`、`/mcp`、`/webdav`。
 
 此域名上先匹配 `/i/{id}`（图床），再走 slug 静态站。图床与站点功能开关互相独立：站点关、图床开时 `/i/{id}` 仍可用；图床关时即使站点开，`/i/*` 也是 404。图片对象存在 `_$flaredrive$/img/{id}`，不在 `sites/` 下。
 
@@ -23,7 +23,7 @@ sites/blog/index.html
 sites/blog/style.css
 ```
 
-然后打开 `https://sites.<你的域>/blog/`（或 `/blog/style.css`）。没有文件就是 404。目录 URL 找 `index.html`。不为每个站再建一个 Pages 项目；从 CI 发布请用下方 [GitHub Action](#github-actiondeploy-to-davflare-site)。
+然后打开 `https://sites.<你的域>/blog/`（或 `/blog/style.css`）。没有文件就是 404。目录 URL 找 `index.html`。每个站无需单独部署；从 CI 发布请用下方 [GitHub Action](#github-actiondeploy-to-davflare-site)。
 
 ## GitHub Action（Deploy to Davflare Site）
 
@@ -90,8 +90,8 @@ jobs:
 可选：给某个 slug 绑定主机名（如 `blog.example.com`），站点在**域名根路径**提供（`https://blog.example.com/`），而不是 `https://sites.<域>/blog/`。
 
 1. 在「站点」界面（`#/sites`）打开该站的 DNS/自定义域名控件并填写主机名（或 `POST /api/sites`：`{"slug":"blog","hostname":"blog.example.com"}`；`hostname: null` 清除）。
-2. DNS：为该主机名添加 **CNAME**，指向本 Pages 项目主机名（如 `flaredrive-xxx.pages.dev` 或 Cloudflare 给出的目标）。
-3. Cloudflare 控制台 → Pages → 你的项目 → **Custom domains** → 添加**同一**主机名，让 TLS 落在本 Worker/Pages 部署上。
+2. **Workers** 在该 Worker 的 **Settings → Domains & Routes** 中添加相同的 Custom Domain，Cloudflare 会配置 DNS 和证书。
+3. **Pages** 在原项目的 **Custom domains** 中添加相同的主机名，并按控制台提示配置 DNS。
 4. 等域名变为 Active 后打开 `https://blog.example.com/`（根路径）。原有的 `SITES_HOST` 路径访问方式仍然可用。
 
 规则：
@@ -109,7 +109,7 @@ jobs:
 - **保护范围**：只保护站点根目录的 `sites/{slug}/index.html`。子目录里的文件、其他被清理的文件仍直接删除（逐个进回收站会超出免费套餐的单次请求预算，也会把回收站塞满）。用普通文件夹发布时，源文件夹里的同名文件（包括 `index.html`）照常直接覆盖站点里的文件。
 - **升级前的旧首页**：升级前生成、还没有标记的首页，Davflare 认不出是自己生成的，第一次重新发布时会按「不是生成的」进一次回收站。之后写的首页都带标记，不会再进。这一条无害，不需要的话直接在回收站里删掉。
 - **还原冲突**：如果站点根目录现在还有生成的首页，从回收站还原 `index.html` 会提示「目标位置已存在：sites/{slug}/index.html」，不会覆盖。先用一个不含 `index.html` 的文件夹做一次普通发布（会清掉生成的首页），或者在网盘里删掉 `sites/{slug}/index.html`，再还原。
-- **保留期**：回收站条目默认保留 **30 天**，由 `TRASH_RETENTION_DAYS` 控制，设为 `-1` 则不自动清理。过期条目在打开回收站时清理（Pages Functions 没有定时任务）。
+- **保留期**：回收站条目默认保留 **30 天**，由 `TRASH_RETENTION_DAYS` 控制，设为 `-1` 则不自动清理。过期条目在打开回收站时清理。
 - **删除站点不经过回收站**：在站点列表里删除站点（包括连配置一起彻底删除）会直接删掉 `sites/{slug}/` 下的全部对象，不会进回收站。
 
 ## 缓存

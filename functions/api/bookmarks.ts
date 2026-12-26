@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { BookmarkError, codec, operate } from "../_bookmarks";
 import { reconcileFailedPut, storageContext, StorageError } from "../_storage";
 import { assertLockPermission, getPreservedCustomMetadata } from "../webdav/davLock";
@@ -78,7 +79,7 @@ function readLibrary(html: string, jsonText: string, etag: string) {
   return model;
 }
 
-export const onRequestPost: PagesFunction<{ BUCKET: R2Bucket }> = async (context) => {
+export const onRequestPost: Handler<{ BUCKET: R2Bucket }> = async (context) => {
   const { request, env } = storageContext(context);
   const bucket = env.BUCKET;
   const auth = await authorizeApiKey(request, bucket);

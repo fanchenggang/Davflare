@@ -26,6 +26,13 @@
   "scripts": {
     "start": "vite",
     "build": "npm run typecheck && vite build",
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "build:pages": "npm run typecheck && vite build --outDir pages/build",
+    "dev:pages": "cd pages && wrangler pages dev build",
+    "deploy:pages": "cd pages && wrangler pages deploy build",
+    "test:deploy": "node scripts/check-deployment.mjs && wrangler deploy --dry-run",
+    "test:e2e:pages": "DAVFLARE_TARGET=pages bash scripts/run-e2e.sh",
     "test": "vitest run",
     "test:ci": "vitest run",
     "test:coverage": "npm run test:coverage:web && npm run test:coverage:extension",
@@ -52,5 +59,18 @@
     "vite": "^5.4.0",
     "vitest": "^2.1.0",
     "wrangler": "4.152.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "BUCKET": {
+        "description": "Use a private R2 bucket for drive files and account data."
+      },
+      "WEBDAV_USERNAME": {
+        "description": "Choose an owner username for the web app and WebDAV."
+      },
+      "WEBDAV_PASSWORD": {
+        "description": "Set a long, unique owner password for the web app and WebDAV."
+      }
+    }
   }
 }

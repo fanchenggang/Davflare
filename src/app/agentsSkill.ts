@@ -30,12 +30,12 @@ export function buildDavflareSkillMarkdown(
 
   return `---
 name: davflare
-description: Use Davflare (Cloudflare Pages + R2 self-hosted drive) via same-origin MCP /mcp (~26 tools) and Open API — upload/download, bookmarks, shares, trash, publish_site to sites/{slug}/, image host. Use when the user mentions Davflare, FlareDrive, R2 drive MCP, static sites on SITES_HOST, or connecting Cursor/Claude to a personal drive.
+description: Use Davflare (Cloudflare Workers + R2 (Pages compatible) self-hosted drive) via same-origin MCP /mcp (~26 tools) and Open API — upload/download, bookmarks, shares, trash, publish_site to sites/{slug}/, image host. Use when the user mentions Davflare, FlareDrive, R2 drive MCP, static sites on SITES_HOST, or connecting Cursor/Claude to a personal drive.
 ---
 
 # Davflare
 
-Davflare is a self-hosted file drive on **Cloudflare Pages + R2**. One deployment serves:
+Davflare is a self-hosted file drive on **Cloudflare Workers + R2 (Pages compatible)**. One deployment serves:
 
 - Web UI (file manager, Settings, Sites, Images)
 - WebDAV at \`/webdav\`

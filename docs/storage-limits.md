@@ -20,6 +20,6 @@ This is a Davflare capacity limit, **not a billing cap**. R2 storage billing use
 
 ## Local verification
 
-Run `npm run build`, then start `wrangler pages dev build --port 8799 --binding WEBDAV_USERNAME=admin --binding WEBDAV_PASSWORD=davflare-local-test --binding SITES_HOST=sites.local.test --persist-to .wrangler/quota-test`.
+Run `npm run build`, then start `npm run dev -- --port 8799 --var WEBDAV_USERNAME:admin --var WEBDAV_PASSWORD:davflare-local-test --var SITES_HOST:sites.local.test --persist-to .wrangler/quota-test`.
 
 In a second terminal run `node scripts/storage-share-e2e.mjs`. It uses only a loopback URL, creates uniquely named fixtures, verifies real R2 uploads and folder sharing, removes its fixtures and restores the prior capacity limit. Use a dedicated local bucket: recovery deliberately cancels its incomplete uploads. `BASE`, `WEBDAV_USER` and `WEBDAV_PASS` can override the defaults.

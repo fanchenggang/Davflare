@@ -14,7 +14,7 @@ The in-app WebDAV panel shows URL, username, and whether public-read is on. It d
 
 ## Mount with rclone (optional)
 
-1. In rclone: `rclone config` → New remote → type `webdav` → URL `https://<your-domain.com>/webdav/` → vendor `other` → user/pass = your Pages `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`.
+1. In rclone: `rclone config` → New remote → type `webdav` → URL `https://<your-domain.com>/webdav/` → vendor `other` → user/pass = your deployment’s `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`.
 2. Leave the WebDAV switch on in `#/settings`.
 3. `rclone ls davflare:` (or whatever you named the remote) should list the drive root.
 

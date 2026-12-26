@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
@@ -62,7 +63,7 @@ async function readCopyInput(request: Request): Promise<
   return { from, to, overwrite };
 }
 
-export const onRequestPost: PagesFunction<CopyEnv> = async (context) => {
+export const onRequestPost: Handler<CopyEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);

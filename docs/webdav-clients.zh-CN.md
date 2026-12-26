@@ -50,7 +50,7 @@ CI **不**把 `locks` / `http` 算失败；改锁定逻辑时可本地：`TESTS=
 ## rclone 快速自检
 
 ```bash
-rclone config   # webdav，URL …/webdav/，vendor other，用户名密码 = Pages 环境变量
+rclone config   # webdav，URL …/webdav/，vendor other，用户名密码 = Worker 或 Pages 登录凭据
 rclone ls davflare:
 rclone copy ./notes/ davflare:notes/
 ```

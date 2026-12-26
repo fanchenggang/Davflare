@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { versionPrefix } from "../_history";
 import { withStorageQuota } from "../_storage";
 import { isInternalKey, verifyBasicAuth, jsonResponse } from "./_apikey";
@@ -9,7 +10,7 @@ interface Env {
   WEBDAV_PASSWORD: string;
 }
 
-export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequest: Handler<Env> = async ({ request, env }) => {
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD))
     return new Response(null, { status: 401 });
   if (!env.HISTORY)

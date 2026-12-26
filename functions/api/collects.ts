@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 /**
  * 文件收集链接管理（需登录：Basic 会话或 API key，与 /api/shares 相同）。
@@ -71,7 +72,7 @@ export function sanitizeCollectNote(raw: unknown): string {
   return Array.from(raw.replace(NOTE_STRIP_RE, "").trim()).slice(0, COLLECT_NOTE_MAX).join("");
 }
 
-export const onRequestGet: PagesFunction<CollectsEnv> = async (context) => {
+export const onRequestGet: Handler<CollectsEnv> = async (context) => {
   const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   const origin = new URL(request.url).origin;
@@ -92,7 +93,7 @@ export const onRequestGet: PagesFunction<CollectsEnv> = async (context) => {
   return jsonResponse(items);
 };
 
-export const onRequestPost: PagesFunction<CollectsEnv> = async (context) => {
+export const onRequestPost: Handler<CollectsEnv> = async (context) => {
   const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   let body: Record<string, unknown>;
@@ -171,7 +172,7 @@ function tokenParam(request: Request): string | null {
   return isCollectToken(token) ? token : null;
 }
 
-export const onRequestPatch: PagesFunction<CollectsEnv> = async (context) => {
+export const onRequestPatch: Handler<CollectsEnv> = async (context) => {
   const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   const token = tokenParam(request);
@@ -192,7 +193,7 @@ export const onRequestPatch: PagesFunction<CollectsEnv> = async (context) => {
   return jsonResponse(collectView(token, result, new URL(request.url).origin));
 };
 
-export const onRequestDelete: PagesFunction<CollectsEnv> = async (context) => {
+export const onRequestDelete: Handler<CollectsEnv> = async (context) => {
   const { request, env } = storageContext(context);
   if (!(await authorized(request, env))) return textResponse("Unauthorized", 401);
   const token = tokenParam(request);

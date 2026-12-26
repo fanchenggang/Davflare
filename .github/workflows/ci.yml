@@ -24,11 +24,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Web, Pages and extension tests with coverage
+      - name: Web, Worker and extension tests with coverage
         run: npm run test:coverage
 
-      - name: Typecheck and build
-        run: npm run build
+      - name: Build and validate the default Workers deployment
+        run: |
+          npm run build
+          npm run test:deploy
 
   cli:
     name: CLI (vitest)
@@ -55,7 +57,13 @@ jobs:
         run: npm --prefix ../picgo-plugin-davflare test
 
   e2e:
-    name: E2E (wrangler pages dev + api-e2e)
+    name: E2E (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [workers, pages]
+    env:
+      DAVFLARE_TARGET: ${{ matrix.target }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,10 +76,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build test clients and Pages assets
+      - name: Build test clients and static assets
         run: |
           npm ci --prefix cli
-          npx --no-install vite build
+          if [ "$DAVFLARE_TARGET" = pages ]; then
+            npm run build:pages
+          else
+            npx --no-install vite build
+          fi
 
       - name: Install WebDAV conformance suite
         run: sudo apt-get update -qq && sudo apt-get install -y litmus

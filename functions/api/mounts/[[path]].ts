@@ -1,3 +1,4 @@
+import type { Handler } from "../../../worker/http";
 import { storageContext } from "../../_storage";
 import {
   bindings,
@@ -77,7 +78,7 @@ export async function handleMounts(env: MountEnv, request: Request) {
   throw new MountError(404, "NOT_FOUND");
 }
 
-export const onRequest: PagesFunction<MountEnv> = async (context) => {
+export const onRequest: Handler<MountEnv> = async (context) => {
   try {
     return await handleMounts(storageContext(context).env, context.request);
   } catch (error) {

@@ -6,24 +6,27 @@
 
 | 命令 | 检查范围 |
 | --- | --- |
-| `npm test` | Web、Pages 和扩展单测。可用 `npm test -- fileOperations.test.ts` 定向运行 |
-| `npm run test:coverage` | 分别运行 Web 与 Pages、扩展两组测试，检查全局和分组阈值，报告在 `coverage/` 和 `coverage-extension/` |
+| `npm test` | Web、Worker 和扩展单测。可用 `npm test -- fileOperations.test.ts` 定向运行 |
+| `npm run test:coverage` | 分别运行 Web 与 Worker、扩展两组测试，检查全局和分组阈值，报告在 `coverage/` 和 `coverage-extension/` |
 | `npm run test:coverage --prefix cli` | CLI 单测和覆盖率阈值 |
 | `npm test --prefix picgo-plugin-davflare` | PicGo 插件 |
 | `npm run typecheck` | TypeScript 与 `tsconfig.extension.json` 中的 6 个扩展共享脚本 |
 | `npm run build` | 先执行类型检查，再生成 Web 生产构建 |
-| `npm run test:e2e` | 本地 Pages、R2、API、分享、书签跨端读写与版本冲突、WebDAV 协议测试 |
+| `npm run test:e2e` | 本地 Workers、域名隔离、静态资源、R2、API、分享、书签跨端读写与版本冲突、WebDAV 协议测试 |
+| `npm run test:e2e:pages` | 构建 Pages 兼容入口并执行同一套回归 |
+| `DAVFLARE_TARGET=pages npm run test:mounts` | 使用 Pages 复测外部服务绑定 |
+| `npm run build && npm run test:deploy` | 检查一键部署按钮、密钥模板、默认 Worker 入口、静态文件与 R2 绑定，不上传 |
 | `npm run test:litmus` | 单独运行 WebDAV 的 basic、copymove 和 props |
-| `npm run test:mounts` | 启动独立 Worker 和 Pages，检查 Service Binding、挂载分享、隔离和撤销 |
+| `npm run test:mounts` | 启动独立挂载服务和网盘，检查 Service Binding、挂载分享、隔离和撤销 |
 | `npm run test:ego` | 通过已连接的 Ego Lite 回归登录、文件操作、书签写入失败与恢复、万条列表、窄屏和跨端数据一致性，仅本地运行 |
 
 ### 运行条件和结果解读
 
-- E2E 使用本机回环地址、临时目录和独立存储，退出时清理。已有最新 Web 构建可加 `SKIP_BUILD=1`。默认 Pages 端口为 8788，挂载测试使用 8876 和 8875，可用 `PORT`、`MOUNT_PORT` 调整。Ego 默认自动选端口。
+- E2E 使用本机回环地址、临时目录和独立存储，退出时清理。已有最新 Web 构建可加 `SKIP_BUILD=1`。E2E 网盘默认端口为 8788，挂载测试使用 8876 和 8875，可用 `PORT`、`MOUNT_PORT` 调整。Ego 默认自动选端口。
 - `test:e2e` 会预置一把无关密钥和一条回收站记录，核对 API 套件清理后两者仍在。套件还会写入站点和 MCP 配置，请勿单独在共享环境运行 `scripts/api-e2e.sh`。
 - `test:e2e` 和 `test:litmus` 要求 PATH 中有 `litmus`，Ubuntu 可用 `sudo apt-get install litmus`。分别用 `LITMUS_TESTS` 和 `TESTS` 指定测试组。
 - 扩展测试需要 `zip` 和 `unzip`。可运行 `bash scripts/package-extension.sh dist-extension both` 同时生成标准版和新标签页版。打包在临时目录进行。开发时如果直接加载 `extension/`，使用 `npm run build:extension` 更新本地网盘脚本，再重新加载扩展。
-- Ego 运行打包后的扩展页面，在临时副本中模拟 Chrome 扩展 API，使用实际的本地 Pages 和 WebDAV。浏览器原生快捷键、右键菜单、权限弹窗仍需用安装后的扩展手动验收。扩展万条列表检查挂载行数和末项可达性，再连续输入 20 个查询，报告从 input 事件到结果 DOM 更新的 P95 和最大耗时，包含防抖时间。P95 目标低于 100 毫秒，受机器负载影响，仅作观察。Web 使用临时的万条数据检查不同高度的卡片、末项编辑和焦点恢复。
+- Ego 运行打包后的扩展页面，在临时副本中模拟 Chrome 扩展 API，使用实际的本地 Worker 和 WebDAV。浏览器原生快捷键、右键菜单、权限弹窗仍需用安装后的扩展手动验收。扩展万条列表检查挂载行数和末项可达性，再连续输入 20 个查询，报告从 input 事件到结果 DOM 更新的 P95 和最大耗时，包含防抖时间。P95 目标低于 100 毫秒，受机器负载影响，仅作观察。Web 使用临时的万条数据检查不同高度的卡片、末项编辑和焦点恢复。
 - 扩展 V8 报告包含页面脚本，排除拼音数据和已在主项目统计的构建产物。通过 VM 或浏览器执行的路径不会自动计入单测覆盖率。CI 配置使用覆盖率套件，无需重复执行 `npm test`。
 
 ## 历史回归记录
@@ -36,7 +39,7 @@
 
 - 运行 `npm test -- mounts.test.ts MountPanel.test.tsx`，覆盖 WebDAV 读操作、凭据轮换、挂载隔离与管理界面。
 - 按[本地联调步骤](docs/mounts.zh-CN.md#本地联调)运行 `scripts/mounts-e2e.mjs`，核验独立 Worker、访客浏览、下载、提取码和撤销。
-- 另起未设置 `MOUNTS_KEY` 的 Pages，在空本地桶运行 `scripts/storage-share-e2e.mjs` 和 `scripts/api-e2e.sh`。确认网页不展示外部入口，R2 文件夹分享仍支持 ZIP。
+- 另起未设置 `MOUNTS_KEY` 的本地实例，在空本地桶运行 `scripts/storage-share-e2e.mjs` 和 `scripts/api-e2e.sh`。确认网页不展示外部入口，R2 文件夹分享仍支持 ZIP。
 
 ## 0a-16. 筛选预设选中后 ✕ / 下拉同步（issue #84，2026-09-06）
 
@@ -402,7 +405,7 @@ echo 'WEBDAV_USERNAME=admin' >> .dev.vars
 echo 'WEBDAV_PASSWORD=你的密码' >> .dev.vars
 
 npm run build                      # Vite 构建到 build/（先 tsc --noEmit 类型检查）
-npx wrangler pages dev build       # http://localhost:8788，前端 + functions + 本地模拟 R2
+npm run dev                        # http://localhost:8787，前端 + Workers + 本地模拟 R2
 ```
 
 - 本地 R2 数据落在 `.wrangler/state/`（miniflare 模拟，无需真实 Cloudflare 凭证；删除该目录即全部重置）。

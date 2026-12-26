@@ -1,8 +1,7 @@
 import { coverageConfigDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-// Cloudflare Pages 部署约定：产物目录必须是 build/（见 wrangler.toml 的
-// pages_build_output_dir），因此构建 outDir 保持为 "build"。
+// Workers serves build/ via ASSETS. The Pages build overrides outDir.
 export default defineConfig({
   plugins: [react()],
   worker: { format: "es" },
@@ -26,9 +25,9 @@ export default defineConfig({
     environmentOptions: {
       jsdom: { url: "http://localhost/" },
     },
-    // Pages handlers 使用 Node 自带的 fetch/crypto；依赖 DOM 的前端和 HTML 解析测试保留 jsdom。
+    // HTTP handlers 使用 Node 自带的 fetch/crypto；依赖 DOM 的前端和 HTML 解析测试保留 jsdom。
     environmentMatchGlobs: [
-      ["src/app/__tests__/{api[A-Z]*,apikeys,archiveApi,functionsLoader,mcp,mcpEndpoint,middleware}.test.ts", "node"],
+      ["src/app/__tests__/{worker,api[A-Z]*,apikeys,archiveApi,functionsLoader,mcp,mcpEndpoint,middleware}.test.ts", "node"],
       ["src/app/__tests__/{shareToken,shareFolders,storageQuota,trashApi,uploadApi,webdav*,workspaceApi}.test.ts", "node"],
       ["src/app/__tests__/{sites*Api,sitePages,siteManifestDir,sitePublishDocs}.test.ts", "node"],
     ],
@@ -38,9 +37,9 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "json-summary"],
-      // 与原 jest collectCoverageFrom 对齐：src + functions 全量，
+      // 与原 jest collectCoverageFrom 对齐：src + functions + worker 全量，
       // 排除测试基建（index.js 已随 CRA 迁移删除）。
-      include: ["src/**/*.{js,jsx,ts,tsx}", "functions/**/*.ts"],
+      include: ["src/**/*.{js,jsx,ts,tsx}", "functions/**/*.ts", "worker/**/*.ts", "pages/functions/**/*.ts"],
       exclude: [
         ...coverageConfigDefaults.exclude,
         "src/index.jsx",
@@ -50,6 +49,7 @@ export default defineConfig({
         "src/app/types.ts",
         "src/app/notify.ts",
         "functions/webdav/davTypes.ts",
+        "worker/http.ts",
       ],
       // Vitest 2 将嵌套的 global 解释为文件 glob。全局阈值必须直接放在 thresholds 下。
       thresholds: {

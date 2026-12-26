@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   isInternalKey,
@@ -48,7 +49,7 @@ async function countDirectChildren(
  * 批量统计文件夹直接子项数，替代前端逐目录 PROPFIND 的 N+1 计数。
  * 单个路径失败不进结果（前端保留占位文案）。
  */
-export const onRequestPost: PagesFunction<CountsEnv> = async (context) => {
+export const onRequestPost: Handler<CountsEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {

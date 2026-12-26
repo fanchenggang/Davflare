@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   isSessionOrKeyAuthorized,
@@ -107,7 +108,7 @@ async function listImages(
   return items;
 }
 
-export const onRequestGet: PagesFunction<ImagesEnv> = async (context) => {
+export const onRequestGet: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -127,7 +128,7 @@ export const onRequestGet: PagesFunction<ImagesEnv> = async (context) => {
   return jsonResponse({ sitesHost, images });
 };
 
-export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
+export const onRequestPost: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -197,7 +198,7 @@ export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
   );
 };
 
-export const onRequestDelete: PagesFunction<ImagesEnv> = async (context) => {
+export const onRequestDelete: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(

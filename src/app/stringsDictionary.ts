@@ -129,8 +129,8 @@ const entries: Record<string, DictionaryEntry> = {
   sitesTitle: { zh: "静态站点", en: "Static sites" },
   sitesHostMissing: { zh: "未配置 SITES_HOST，公开地址打不开", en: "SITES_HOST is not set — public URLs will not open" },
   sitesHostMissingHint: {
-    zh: "给这个 Pages 项目绑定自定义域，并设置 Pages 环境变量 SITES_HOST（只要主机名，不要 https://），然后重新部署。在此之前公开地址打不开。",
-    en: "Bind a custom domain to this Pages project AND set the Pages env SITES_HOST (hostname only, no https://), then redeploy. Until then public URLs will not open.",
+    zh: "给网盘所在的 Worker 或 Pages 项目绑定独立域名，设置环境变量 SITES_HOST（只要主机名，不要 https://），然后重新部署。在此之前公开地址打不开。",
+    en: "Bind a separate domain to this Worker or Pages project and set SITES_HOST (hostname only, no https://), then redeploy. Until then public URLs will not open.",
   },
   emptySites: { zh: "还没有站点", en: "No sites yet" },
   emptySitesHint: {
@@ -177,8 +177,8 @@ const entries: Record<string, DictionaryEntry> = {
   siteHostnameBadge: { zh: "自定义域", en: "Custom domain" },
   siteHostnameDialogTitle: { zh: "自定义域名 — {name}", en: "Custom domain — {name}" },
   siteHostnameHint: {
-    zh: "填写主机名（如 blog.example.com）。在 DNS 添加 CNAME 指向本 Pages 项目，并在 Cloudflare 给该项目绑定同一自定义域。站点会在该域名根路径提供（不是 /{slug}/）。不要填网盘域名或 SITES_HOST。",
-    en: "Enter a hostname (e.g. blog.example.com). Add a DNS CNAME to this Pages project and bind the same custom domain in Cloudflare. The site is served at the domain root (not /{slug}/). Do not use your drive hostname or SITES_HOST.",
+    zh: "填写主机名（如 blog.example.com）。在 Cloudflare 将该域名绑定到网盘所在的 Worker 或 Pages 项目，并按提示配置 DNS。站点会在该域名根路径提供（不是 /{slug}/）。不要填网盘域名或 SITES_HOST。",
+    en: "Enter a hostname (e.g. blog.example.com). Bind it to this Worker or Pages project in Cloudflare and follow the DNS instructions. The site is served at the domain root (not /{slug}/). Do not use your drive hostname or SITES_HOST.",
   },
   siteHostnameSaved: { zh: "自定义域名已更新", en: "Custom domain updated" },
   siteHostnameCleared: { zh: "已清除自定义域名", en: "Custom domain cleared" },
@@ -265,8 +265,8 @@ const entries: Record<string, DictionaryEntry> = {
   },
   imagesHostMissing: { zh: "未配置 SITES_HOST，公开地址打不开", en: "SITES_HOST is not set — public URLs will not open" },
   imagesHostMissingHint: {
-    zh: "给这个 Pages 项目绑定自定义域，并设置 Pages 环境变量 SITES_HOST（只要主机名，不要 https://），然后重新部署。在此之前图床公开地址打不开。",
-    en: "Bind a custom domain to this Pages project AND set the Pages env SITES_HOST (hostname only, no https://), then redeploy. Until then public image URLs will not open.",
+    zh: "给网盘所在的 Worker 或 Pages 项目绑定独立域名，设置环境变量 SITES_HOST（只要主机名，不要 https://），然后重新部署。在此之前图床公开地址打不开。",
+    en: "Bind a separate domain to this Worker or Pages project and set SITES_HOST (hostname only, no https://), then redeploy. Until then public image URLs will not open.",
   },
   emptyImages: { zh: "还没有图片", en: "No images yet" },
   emptyImagesHint: { zh: "把图片拖到这里、粘贴截图，或点击上传", en: "Drop an image, paste a screenshot, or click upload" },

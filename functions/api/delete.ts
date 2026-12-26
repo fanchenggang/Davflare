@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
@@ -17,7 +18,7 @@ interface DeleteEnv {
   BUCKET: R2Bucket;
 }
 
-export const onRequestDelete: PagesFunction<DeleteEnv> = async (context) => {
+export const onRequestDelete: Handler<DeleteEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
