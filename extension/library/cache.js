@@ -1,19 +1,9 @@
 "use strict";
 
-const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes } = (() => {
+const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushTrialRevision } = (() => {
   /* ---------- data ---------- */
 
-  async function loadConfig() {
-    var sync = await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]);
-    var local = await libraryCredentials(sync.instanceUrl);
-    var merged = mergeSettings(sync);
-    return {
-      instanceUrl: merged.instanceUrl,
-      basePath: merged.bookmarkPath,
-      username: typeof local.davUsername === "string" ? local.davUsername : "",
-      password: typeof local.davPassword === "string" ? local.davPassword : "",
-    };
-  }
+  async function loadConfig() { return readLibraryConfig(); }
 
   function makeClient() {
     return loadConfig().then(function (cfg) {
@@ -22,6 +12,7 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes } = (()
   }
 
   function saveCache() {
+    if (state.scope === LibraryTools.scope(DavflareLocal.config)) return;
     var payload = {};
     payload[CACHE_KEY] = {
       scope: state.scope,
@@ -54,8 +45,24 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes } = (()
    * 是两端共享的唯一通道）。库页面若已打开，靠 onChanged 把新收藏即时并入
    * 列表与搜索结果，不再需要整页刷新；写入失败（quota）时由工具栏的
    * 刷新按钮兜底。 */
+  let trialRevision;
+  function flushTrialRevision() {
+    if (inflightSync || !trialRevision) return;
+    const revision = trialRevision;
+    trialRevision = null;
+    if (revision !== state.etag && state.scope === LibraryTools.scope(DavflareLocal.config)) refresh();
+  }
   chrome.storage.onChanged.addListener(function (changes, area) {
     if (area !== "local") return;
+    if (changes.localTrial && !savingStorageMode) {
+      location.reload();
+      return;
+    }
+    if (changes.trialRevision && state.scope === LibraryTools.scope(DavflareLocal.config)) {
+      trialRevision = changes.trialRevision.newValue;
+      flushTrialRevision();
+      return;
+    }
     var change = changes[CACHE_KEY];
     if (!change || !change.newValue || !change.newValue.model) return;
     if(change.newValue.scope===state.scope)applyExternalCache(change.newValue);
@@ -78,5 +85,5 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes } = (()
   function computeBytes() {
     return Bookmarks.serializeHtml(state.model).length + Bookmarks.modelToJsonText(state.model).length;
   }
-  return { loadConfig, makeClient, saveCache, renderFromCache, computeBytes };
+  return { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushTrialRevision };
 })();

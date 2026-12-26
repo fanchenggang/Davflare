@@ -29,7 +29,7 @@ var COPY = {
     inTrash: "This page is in the trash — saving restores it with its folder, tags and note.",
     restored: "Restored from the trash.",
     skipPage: "Only http(s) pages can be saved.",
-    needConfig: "Configure your instance URL and WebDAV credentials in settings first.",
+    needConfig: "Open Settings to connect Davflare or WebDAV, or try local storage.",
     goSettings: "Open settings",
     loading: "Loading library…",
     syncing: "Updating library…",
@@ -77,7 +77,7 @@ var COPY = {
     inTrash: "该页面在回收站中，收藏后将恢复原书签（保留分类、标签和备注）。",
     restored: "已从回收站恢复。",
     skipPage: "只能收藏 http(s) 页面。",
-    needConfig: "请先在「设置」里配置实例地址与 WebDAV 凭据。",
+    needConfig: "请在设置中连接 Davflare 或 WebDAV，或选择本地体验。",
     goSettings: "去设置",
     loading: "正在读取书签库…",
     syncing: "正在同步书签库…",
@@ -141,6 +141,7 @@ function pickLang() {
 }
 
 function errorText(kind) {
+  if (kind === "localStorage") return localStorageError(state.lang);
   if(kind==="invalidMetadata")return state.lang==="zh"?"书签 JSON 无法解析，请检查远端文件":"Check the remote bookmarks.json file.";
   var key = ERROR_KEY[kind];
   if (key) return state.t[key];
@@ -188,17 +189,7 @@ function showForm() {
   $("saveForm").classList.remove("hidden");
 }
 
-async function loadConfig() {
-  var sync = await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]);
-  var local = await libraryCredentials(sync.instanceUrl);
-  var merged = mergeSettings(sync);
-  return {
-    instanceUrl: merged.instanceUrl,
-    basePath: merged.bookmarkPath,
-    username: typeof local.davUsername === "string" ? local.davUsername : "",
-    password: typeof local.davPassword === "string" ? local.davPassword : "",
-  };
-}
+async function loadConfig() { return readLibraryConfig(); }
 
 /** Reuse an open shell tab when possible, else open a new one, then close the popup. */
 async function focusOrCreateTab(target) {
@@ -223,7 +214,7 @@ async function openShell(view) {
   var resolved = view;
   // 「插件主页」无显式 view：落到设置里的默认视图（含未配置 → settings）。
   if (!resolved) {
-    var stored = await chrome.storage.sync.get(["instanceUrl", "toolbarMode"]);
+    var stored = await librarySettings();
     resolved = resolveToolbarTarget(stored).action;
   }
   await focusOrCreateTab(base + "?view=" + encodeURIComponent(resolved));
@@ -249,6 +240,7 @@ function setSaveEnabled(enabled, label) {
 }
 
 function writeCache(model, etag, pair) {
+  if (state.scope === LibraryTools.scope(DavflareLocal.config)) return;
   var normalized = Bookmarks.normalizeModel(model);
   var payload = {};
   payload[CACHE_KEY] = {
@@ -440,7 +432,7 @@ async function saveCurrent(event, remove=false) {
       await applyLoadedModel(before,state.etag,{force:true,pair:state.pair});
     }else $("undoSave").disabled=false;
   };
-  if(!remove)chrome.storage.local.set({popupLastFolder:entry.folder});
+  if(!remove)chrome.storage.local.set({[LAST_FOLDER_KEY]:entry.folder});
 }
 
 async function writeChange(cfg,next){
@@ -459,7 +451,10 @@ async function writeChange(cfg,next){
     setStatus(put.ok?(state.lang==="zh"?"标签同步失败，请重试":"Retry syncing metadata"):errorText(put.kind),"err");
     state.ready=put.kind!=="conflict";$("removeSave").disabled=!state.ready;
     setSaveEnabled(state.ready,state.ready?state.t.retry:state.t.errConflict);
-    if(!state.ready){$("viewBtn").classList.remove("hidden");chrome.storage.local.remove(CACHE_KEY)}
+    if (!state.ready) {
+      $("viewBtn").classList.remove("hidden");
+      if (cfg.instanceUrl !== DavflareLocal.url) chrome.storage.local.remove(CACHE_KEY);
+    }
     return false;
   }
   state.model=next;state.etag=put.etag||null;state.pair=put.pair;writeCache(next,state.etag,put.pair);return true;
@@ -673,6 +668,7 @@ async function init() {
     return;
   }
 
+  if (cfg.instanceUrl === DavflareLocal.url) LAST_FOLDER_KEY = "trialLastFolder";
   await Capture.init(cfg);
   if(navigator.onLine) chrome.runtime.sendMessage({type:"flush-bookmarks"}).catch(()=>{});
   // Cache-first (#69): enable Save from local library, then soft-sync.

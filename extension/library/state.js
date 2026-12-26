@@ -93,6 +93,7 @@ function folderLabel(name) {
 }
 
 function errorText(kind) {
+  if (kind === "localStorage") return localStorageError(lang);
   var key = ERROR_KEY[kind];
   if (key) return t[key];
   if (kind && String(kind).indexOf("http") === 0) {

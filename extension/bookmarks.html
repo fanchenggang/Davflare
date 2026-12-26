@@ -65,7 +65,7 @@
 
         <footer class="sideFoot">
           <div class="syncRow">
-            <span class="syncLabel" id="syncLabel">WebDAV</span>
+            <span class="syncLabel" id="syncLabel">Davflare</span>
             <span class="syncInfo" id="syncInfo" role="status">…</span>
           </div>
           <button id="addBtn" class="primary addMain" type="button">Add</button>
@@ -224,71 +224,80 @@
               <select id="storageMode">
                 <option value="davflare">Davflare</option>
                 <option value="webdav">WebDAV</option>
+                <option value="local">Local trial</option>
               </select>
               <p class="hint" id="storageModeHint"></p>
-              <label for="instanceUrl" id="urlLabel">Instance URL</label>
-              <input
-                id="instanceUrl"
-                type="url"
-                inputmode="url"
-                autocomplete="url"
-                spellcheck="false"
-                placeholder="https://your-domain.com"
-              />
-              <p class="hint" id="urlHint">
-                Paste the Pages or custom-domain URL of your own Davflare instance.
-              </p>
-
-              <label for="bookmarkPath" id="pathLabel">Bookmark directory</label>
-              <input
-                id="bookmarkPath"
-                type="text"
-                spellcheck="false"
-                autocapitalize="off"
-                placeholder="bookmarks"
-              />
-              <p class="hint" id="pathHint">
-                Relative to /webdav/. Default is "bookmarks".
-              </p>
-
-              <fieldset class="settingsSection">
-                <legend id="modeLabel">Default toolbar view</legend>
-                <label class="radio" for="modeDrive">
-                  <input type="radio" id="modeDrive" name="toolbarMode" value="drive" />
-                  <span id="modeDriveText">Drive</span>
-                </label>
-                <label class="radio" for="modeBookmarks">
-                  <input type="radio" id="modeBookmarks" name="toolbarMode" value="bookmarks" />
-                  <span id="modeBookmarksText">Bookmark library</span>
-                </label>
-                <p class="hint" id="modeHint">
-                  Both open this page; right-click the toolbar icon to switch anytime.
-                </p>
-              </fieldset>
-
-              <fieldset class="settingsSection">
-                <legend id="davLabel">WebDAV credentials</legend>
-                <label for="davUser" id="userLabel">Username</label>
+              <div id="remoteSettings">
+                <label for="instanceUrl" id="urlLabel">Instance URL</label>
                 <input
-                  id="davUser"
+                  id="instanceUrl"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="url"
+                  spellcheck="false"
+                  placeholder="https://your-domain.com"
+                />
+                <p class="hint" id="urlHint">
+                  Paste the Pages or custom-domain URL of your own Davflare instance.
+                </p>
+
+                <label for="bookmarkPath" id="pathLabel">Bookmark directory</label>
+                <input
+                  id="bookmarkPath"
                   type="text"
-                  autocomplete="off"
                   spellcheck="false"
                   autocapitalize="off"
+                  placeholder="bookmarks"
                 />
-                <label for="davPass" id="passLabel">Password</label>
-                <input
-                  id="davPass"
-                  type="password"
-                  autocomplete="new-password"
-                  spellcheck="false"
-                />
-                <p class="hint" id="davHint">
-                  Stored only on this device. Same values as your deployment's
-                  WEBDAV_USERNAME / WEBDAV_PASSWORD.
+                <p class="hint" id="pathHint">
+                  Relative to /webdav/. Default is "bookmarks".
                 </p>
-              </fieldset>
 
+                <fieldset class="settingsSection">
+                  <legend id="modeLabel">Default toolbar view</legend>
+                  <label class="radio" for="modeDrive">
+                    <input type="radio" id="modeDrive" name="toolbarMode" value="drive" />
+                    <span id="modeDriveText">Drive</span>
+                  </label>
+                  <label class="radio" for="modeBookmarks">
+                    <input type="radio" id="modeBookmarks" name="toolbarMode" value="bookmarks" />
+                    <span id="modeBookmarksText">Bookmark library</span>
+                  </label>
+                  <p class="hint" id="modeHint">
+                    Both open this page; right-click the toolbar icon to switch anytime.
+                  </p>
+                </fieldset>
+
+                <fieldset class="settingsSection">
+                  <legend id="davLabel">WebDAV credentials</legend>
+                  <label for="davUser" id="userLabel">Username</label>
+                  <input
+                    id="davUser"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    autocapitalize="off"
+                  />
+                  <label for="davPass" id="passLabel">Password</label>
+                  <input
+                    id="davPass"
+                    type="password"
+                    autocomplete="new-password"
+                    spellcheck="false"
+                  />
+                  <p class="hint" id="davHint">
+                    Stored only on this device. Same values as your deployment's
+                    WEBDAV_USERNAME / WEBDAV_PASSWORD.
+                  </p>
+                </fieldset>
+
+              </div>
+              <div class="settingsActions">
+                <button type="submit" id="settingsSave" class="primary">Save</button>
+                <button type="button" id="testConn" class="ghost">Test connection</button>
+                <p id="settingsStatus" class="status" role="status"></p>
+              </div>
+              <p id="probeStatus" class="status" role="status"></p>
               <fieldset class="settingsSection" id="storageSection">
                 <legend id="storageLegend">Library storage</legend>
                 <p class="hint" id="storagePathHint"></p>
@@ -315,12 +324,6 @@
               </fieldset>
 
               <a class="hint" target="_blank" rel="noopener noreferrer" href="https://github.com/fanchenggang/Davflare">☆ Star Davflare on GitHub</a>
-              <div class="settingsActions">
-                <button type="submit" id="settingsSave" class="primary">Save</button>
-                <button type="button" id="testConn" class="ghost">Test connection</button>
-                <p id="settingsStatus" class="status" role="status"></p>
-              </div>
-              <p id="probeStatus" class="status" role="status"></p>
             </form>
           </section>
         </div>
@@ -357,6 +360,7 @@
             <legend id="importAltLegend"></legend>
             <div class="snapActions">
               <button id="importBrowserBtn" class="ghost" type="button"></button>
+              <button id="importTrialBtn" class="ghost" type="button" hidden></button>
               <button id="importHamHomeBtn" class="ghost" type="button"></button>
             </div>
           </fieldset>
@@ -639,6 +643,7 @@
     </div>
 
     <script src="credentials.js"></script>
+    <script src="localLibrary.js"></script>
     <script src="url.js"></script>
     <script src="bookmarks.js"></script>
     <script src="libraryTools.js"></script>

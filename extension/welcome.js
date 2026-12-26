@@ -10,7 +10,7 @@
       fullText: "浏览文件夹，整理标签，直接编辑书签。",
       light: "轻量首页",
       lightText: "搜索全库，快速打开置顶、待读和最近访问的书签。",
-      note: "下一步，连接你自己的 Davflare 或 WebDAV 服务器来同步书签。",
+      note: "下一步，优先连接 Davflare，也可使用独立 WebDAV。没有服务器？可选择本地体验。",
       privacy: "隐私政策",
       next: "继续设置",
     };

@@ -40,6 +40,7 @@ var DavflareDav = (function () {
    */
   function createDavClient(options) {
     var opts = options || {};
+    if (opts.instanceUrl === "local:") return globalThis.DavflareLocal.createClient();
     var base = String(opts.instanceUrl || "").replace(/\/+$/, "");
     const standalone = base.startsWith("webdav+");
     var root = standalone ? base.slice(7) : base + "/webdav";

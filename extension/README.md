@@ -4,7 +4,13 @@
 
 ← [README](../README.md)
 
-Choose **WebDAV** to supply a complete WebDAV root with Basic auth, MKCOL, ETags and conditional writes. Use HTTPS for remote servers. HTTP is allowed on loopback. **Davflare** adds the embedded drive and site publishing. Switching modes keeps the libraries separate. Export and import to migrate between them.
+Choose library storage in Settings.
+
+- **Davflare (default)** connects to your own instance for bookmark sync, the embedded drive and site publishing.
+- **Standalone WebDAV** takes a complete WebDAV root with Basic auth, MKCOL, ETags and conditional writes. Use HTTPS for remote servers. HTTP is allowed on loopback.
+- **Local trial** stores bookmarks, workspaces, grouping rules and snapshots in IndexedDB in this browser profile. Export a JSON bookmark backup before uninstalling or clearing extension data.
+
+Switching modes keeps libraries separate. After connecting a server, choose More → Import → Import from local trial in the full library. Confirm the destination and count to copy bookmarks with folder paths, tags, notes and covers. Existing server URLs (including trash) are skipped. Local copies stay intact. Trash, empty folders, snapshots, workspaces and rules are excluded.
 
 ### Chrome Web Store build
 

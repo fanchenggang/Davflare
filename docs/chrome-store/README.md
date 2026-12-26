@@ -19,7 +19,7 @@
 
 Davflare 会替换 Chrome 的新标签页，让你打开新标签就能找回收藏。首次安装可选完整书签库或轻量首页，之后可在「设置 → 新标签页」切换。
 
-使用前请准备自己的 Davflare 实例或兼容的 WebDAV 服务器和登录凭据。扩展不提供托管空间。远程服务器需支持 HTTPS，独立 WebDAV 需支持 Basic 认证、MKCOL、ETag 和条件写入。
+默认推荐连接自己的 Davflare 实例，其次可选择独立 WebDAV。没有服务器也可选择「本地体验」，仅保存在当前浏览器，卸载前请导出 JSON 备份。扩展不提供托管空间。远程服务器需支持 HTTPS，独立 WebDAV 需支持 Basic 认证、MKCOL、ETag 和条件写入。
 
 • 完整书签库支持文件夹、标签、备注、拼音和站点搜索，能查看重复项、稍后阅读和回收站。
 • 轻量首页显示置顶、待读和最近打开的书签。搜索范围覆盖整个书签库。
@@ -27,13 +27,13 @@ Davflare 会替换 Chrome 的新标签页，让你打开新标签就能找回收
 • 把一组标签页保存为工作区，需要时再打开。地址栏输入 df 和空格可搜索本机缓存。
 • 可按需授权导入或写回 Chrome 书签。Davflare 模式还支持访问同一实例的网盘和发布导航站。
 
-书签及保存的内容同步到所选服务器。扩展会在本机比对标签页网址和书签，显示已收藏标记。外部 AI 可选，需自行配置服务并确认发送书签标题、标签和搜索词，服务商可能收费。安装后若要恢复浏览器原来的新标签页，可在 Chrome 中停用或移除扩展。
+启用服务器模式后，书签及保存的内容同步到所选服务器。体验数据仅在主动导入并确认后复制到服务器。扩展会在本机比对标签页网址和书签，显示已收藏标记。外部 AI 可选，需自行配置服务并确认发送书签标题、标签和搜索词，服务商可能收费。安装后若要恢复浏览器原来的新标签页，可在 Chrome 中停用或移除扩展。
 
 ## English store description
 
 Davflare replaces Chrome’s new tab page with your searchable bookmark library. Choose Full library or Quick access when you install it. Change the layout later under Settings → New tab.
 
-You need your own Davflare instance or a compatible WebDAV server and sign-in credentials. Hosting is not included. Remote servers require HTTPS. Standalone WebDAV must support Basic authentication, MKCOL, ETags and conditional writes.
+Connect your own Davflare instance (recommended) or use standalone WebDAV. Select Local trial to try the library in this browser without a server. Export a JSON backup before uninstalling. Hosting is not included. Remote servers require HTTPS. Standalone WebDAV must support Basic authentication, MKCOL, ETags and conditional writes.
 
 • Organize bookmarks with folders, tags, notes and a reading queue. Find duplicates or recover deleted links from the trash.
 • Open pinned and recently used links in Quick access, or search the entire library by title, tag or domain.
@@ -41,13 +41,13 @@ You need your own Davflare instance or a compatible WebDAV server and sign-in cr
 • Save tabs as a workspace and restore them together. Type df followed by a space in the address bar to search the local cache.
 • Import or write Chrome bookmarks after granting permission. Davflare mode also lets you access files and publish a link directory on the same instance.
 
-Saved content syncs to the server you select. Tab URLs are compared with your local cache to show a saved badge. Optional external AI sends titles, tags and search queries to a provider you configure and confirm. Provider fees may apply. Disable or remove the extension in Chrome to restore your previous new tab page.
+In server modes, saved content syncs to your chosen server. Importing local trial bookmarks requires confirmation. Tab URLs are compared with your local cache to show a saved badge. Optional external AI sends titles, tags and search queries to a provider you configure and confirm. Provider fees may apply. Disable or remove the extension in Chrome to restore your previous new tab page.
 
 ## Privacy practices
 
 ### Single purpose
 
-Make a user-controlled WebDAV bookmark library available on the new tab page so users can capture, organize, sync and reopen saved web resources.
+Make a user-controlled bookmark library available on the new tab page so users can capture, organize, sync and reopen saved web resources.
 
 ### Permission justifications
 
@@ -72,7 +72,7 @@ Make a user-controlled WebDAV bookmark library available on the new tab page so 
 
 ## Reviewer instructions
 
-This is a client for a user-supplied server. There is no Davflare cloud account or paid subscription. Please use an isolated test server and a disposable browser profile. The public website demo is not a WebDAV server.
+For a server-free test, choose Local trial in Settings, click Start local trial, then follow steps 2–4 to verify persistence after reopening. To test sync, use your own Davflare instance. There is no Davflare cloud account or paid subscription. Please use an isolated test server and a disposable browser profile. The public website demo is not a WebDAV server.
 
 1. Install the extension. Choose Quick access and continue to Settings. Select Davflare, enter the test server origin, set the directory to cws-test and choose Bookmark library. Enter the test credentials. Click Test connection, grant only this server and save.
 2. Visit https://example.org/ and use the toolbar popup to save the page with the tag Sample. Open a new tab and search for Sample. Open Full library, edit the note and reload to verify sync.
@@ -98,5 +98,5 @@ Enter http://127.0.0.1:8788 as the Davflare instance and use the two values prin
 
 - [开发者注册](https://developer.chrome.com/docs/webstore/register)需要开发者邮箱和一次性注册费。发布前开启[两步验证](https://developer.chrome.com/docs/webstore/program-policies/two-step-verification)，并完成后台显示的账号或交易者身份要求。
 - 确认开发者联系信息、可见性、分发地区和数据声明。测试说明支持自建服务。若提供在线审核账号，仅在后台专用测试字段填写隔离的短期账号，不使用个人或生产账号。
-- 上传前确认[隐私政策](https://github.com/fanchenggang/Davflare/blob/extension-privacy/docs/extension-privacy.md)仍可匿名访问。保留 extension-privacy 分支。
+- 2.3.0 提交前，先将包含本地体验说明的隐私政策发布到专用分支。上传前确认[隐私政策](https://github.com/fanchenggang/Davflare/blob/extension-privacy/docs/extension-privacy.md)仍可匿名访问。保留 extension-privacy 分支。
 - [官方提交步骤](https://developer.chrome.com/docs/webstore/publish) · [图片要求](https://developer.chrome.com/docs/webstore/images) · [权限和隐私字段](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) · [审核说明](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions)

@@ -18,20 +18,11 @@
         "bookmarks.html?view=bookmarks&q=" + encodeURIComponent(term.value),
       ),
     });
-  const cfg = mergeSettings(
-    await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]),
-  );
-  const { bookmarksCache: cache } = await chrome.storage.local.get(["bookmarksCache"]);
-  const {davUsername} = await libraryCredentials(cfg.instanceUrl);
-  const items =
-    cache?.scope ===
-    LibraryTools.scope({
-      instanceUrl: cfg.instanceUrl,
-      basePath: cfg.bookmarkPath,
-      username: davUsername || "",
-    })
-      ? cache.model.bookmarks
-      : [];
+  const cfg = await readLibraryConfig();
+  const cache = cfg.instanceUrl === DavflareLocal.url
+    ? await DavflareLocal.readCache()
+    : (await chrome.storage.local.get(["bookmarksCache"])).bookmarksCache;
+  const items = cache?.scope === LibraryTools.scope(cfg) ? cache.model.bookmarks : [];
   function render() {
     results.replaceChildren();
     const opts = { query: term.value };
@@ -66,8 +57,8 @@
     }
     if (!results.children.length)
       results.textContent = zh
-        ? "没有缓存结果，请打开书签库同步。"
-        : "No cached matches. Open library to sync.";
+        ? "未找到匹配项，请打开书签库查看。"
+        : "No matches. Open the library to check.";
   }
   term.oninput = render;
   render();

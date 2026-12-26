@@ -128,17 +128,34 @@ function setProbeStatus(message, kind) {
   el.className = "status" + (kind ? " " + kind : "");
 }
 
+var savingStorageMode = false;
 function storageMode(url) {
+  if (url === DavflareLocal.url) return "local";
   return url?.startsWith("webdav+") ? "webdav" : "davflare";
 }
 function applyStorageMode() {
   const mode = $("storageMode").value;
   const zh = lang === "zh";
-  $("dataNotice").textContent = zh
-    ? "书签和保存的网页内容会同步到你指定的服务器，登录凭据加密保存在本机。远程地址须使用 HTTPS。"
-    : "Bookmarks and saved page content sync to your server. Credentials are encrypted on this device. Remote servers require HTTPS.";
+  const trial = mode === "local";
+  $("storageMode").options[0].text = zh ? "Davflare（推荐）" : "Davflare (recommended)";
+  $("storageMode").options[1].text = zh ? "独立 WebDAV" : "Standalone WebDAV";
+  $("storageMode").options[2].text = zh ? "本地体验（仅此浏览器）" : "Local trial (this browser only)";
+  $("remoteSettings").hidden = $("testConn").hidden = trial;
+  $("settingsSave").textContent = trial ? (zh ? "进入本地体验" : "Start local trial") : t.save;
+  $("dataNotice").textContent = trial
+    ? (zh ? "卸载扩展或清除扩展数据会删除本地书签，请定期导出 JSON 备份。" : "Removing the extension or clearing its data deletes local bookmarks. Export a JSON backup regularly.")
+    : (zh ? "书签和保存的网页内容会同步到你指定的服务器，登录凭据加密保存在本机。远程地址须使用 HTTPS。"
+          : "Bookmarks and saved page content sync to your server. Credentials are encrypted on this device. Remote servers require HTTPS.");
   $("privacyPolicy").textContent = zh ? "隐私政策" : "Privacy policy";
   $("storageModeLabel").textContent = zh ? "书签存储方式" : "Library storage";
+  setSettingsStatus("");
+  setProbeStatus("");
+  if (trial) {
+    $("storageModeHint").textContent = zh
+      ? "无需服务器，仅保存在当前浏览器，不跨设备同步。连接服务器后，可在「导入」中复制本地书签。"
+      : "No server needed. Bookmarks stay in this browser. After connecting a server, use Import to copy local bookmarks.";
+    return;
+  }
   $("davHint").hidden = mode !== "davflare";
   $("modeDrive").closest("fieldset").hidden = mode !== "davflare";
   $("urlLabel").textContent = mode === "webdav" ? "WebDAV URL" : (zh ? "实例地址" : "Instance URL");
@@ -156,24 +173,42 @@ function storageUrl() {
   return mode === "webdav" ? "webdav+" + url : url;
 }
 function driveControls(url) {
+  const trial = url === DavflareLocal.url;
+  $("syncLabel").textContent = trial ? (lang === "zh" ? "本地体验" : "Local trial")
+    : storageMode(url) === "webdav" ? "WebDAV" : "Davflare";
+  $("storageBookmarksLabel").textContent = trial ? (lang === "zh" ? "书签（JSON）" : "Bookmarks (JSON)") : t.storageBookmarks;
+  $("importHamHomeBtn").hidden = $("exportHamHomeBtn").closest("fieldset").hidden = trial;
+  $("storageNote").textContent = trial
+    ? (lang === "zh" ? "当前浏览器中的本地数据估算值，含网页快照。" : "Estimated local data in this browser, including snapshots.")
+    : t.storageNote;
   const standalone = storageMode(url) !== "davflare";
   for (const id of ["switchDrive", "driveBtn", "publishNavBtn", "batchPublishNav"]) $(id).hidden = standalone;
 }
 async function loadSettings() {
-  var sync = await chrome.storage.sync.get(["instanceUrl", "toolbarMode", "bookmarkPath"]);
-  var merged = mergeSettings(sync);
-  $("storageMode").value = storageMode(merged.instanceUrl);
-  $("storageMode").onchange = () => {
-    $("instanceUrl").value = $("davUser").value = $("davPass").value = "";
+  const active = await librarySettings();
+  const remote = active.instanceUrl === DavflareLocal.url
+    ? mergeSettings(await chrome.storage.sync.get(["instanceUrl", "toolbarMode", "bookmarkPath"]))
+    : active;
+  const mode = $("storageMode");
+  mode.value = mode.dataset.active = storageMode(active.instanceUrl);
+  async function selectMode() {
     applyStorageMode();
-  };
-  applyStorageMode();
-  $("instanceUrl").value = merged.instanceUrl.replace(/^webdav\+/, "");
-  $("bookmarkPath").value = merged.bookmarkPath;
-  (merged.toolbarMode === "bookmarks" ? $("modeBookmarks") : $("modeDrive")).checked = true;
-  var local = await libraryCredentials(merged.instanceUrl);
-  $("davUser").value = typeof local.davUsername === "string" ? local.davUsername : "";
-  $("davPass").value = typeof local.davPassword === "string" ? local.davPassword : "";
+    $("storageSection").hidden = !active.instanceUrl || mode.value !== storageMode(active.instanceUrl);
+    const endpoint = mode.value === storageMode(remote.instanceUrl) ? remote.instanceUrl : "";
+    $("instanceUrl").value = endpoint.replace(/^webdav\+/, "");
+    $("davUser").value = $("davPass").value = "";
+    $("bookmarkPath").value = remote.bookmarkPath;
+    (remote.toolbarMode === "bookmarks" ? $("modeBookmarks") : $("modeDrive")).checked = true;
+    if (!endpoint) return;
+    const account = await libraryCredentials(endpoint);
+    if (storageUrl() !== endpoint || mode.value !== storageMode(endpoint)) return;
+    if (!$("davUser").value && !$("davPass").value) {
+      $("davUser").value = account.davUsername || "";
+      $("davPass").value = account.davPassword || "";
+    }
+  }
+  mode.onchange = selectMode;
+  await selectMode();
 }
 
 async function ensureOriginPermission(instanceUrl) {
@@ -197,9 +232,31 @@ async function ensureOriginPermission(instanceUrl) {
 
 async function saveSettings(event) {
   event.preventDefault();
+  if (savingStorageMode) return;
+  savingStorageMode = true;
+  $("settingsSave").disabled = true;
+  try {
+    if ($("storageMode").value === "local") {
+      const check = await DavflareLocal.createClient().getBookmarks();
+      if (!check.ok) return setSettingsStatus(errorText(check.kind), "err");
+      await chrome.storage.local.set({ localTrial: true });
+      location.replace("bookmarks.html?view=bookmarks");
+      return;
+    }
+    await saveRemoteSettings();
+  } catch {
+    setSettingsStatus(localStorageError(lang), "err");
+  } finally {
+    savingStorageMode = false;
+    $("settingsSave").disabled = false;
+  }
+}
+
+async function saveRemoteSettings() {
   var raw = $("instanceUrl").value;
   var normalized = storageUrl();
-  if ((raw.trim() || $("storageMode").value === "webdav") && !normalized) {
+  const trial = $("storageMode").dataset.active === "local";
+  if ((trial || raw.trim() || $("storageMode").value === "webdav") && !normalized) {
     setSettingsStatus(t.invalidEndpoint, "err");
     $("instanceUrl").focus();
     return;
@@ -224,7 +281,13 @@ async function saveSettings(event) {
     toolbarMode: toolbarMode,
     bookmarkPath: bookmarkPath,
   });
+  if (trial) {
+    await chrome.storage.local.remove("localTrial");
+    location.replace("bookmarks.html?view=" + toolbarMode);
+    return;
+  }
   driveControls(normalized);
+  $("storageSection").hidden = !normalized;
   $("bookmarkPath").value = bookmarkPath;
   if (!normalized) {
     setSettingsStatus(t.settingsCleared, "ok");

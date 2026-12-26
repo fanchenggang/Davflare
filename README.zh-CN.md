@@ -49,7 +49,7 @@
 
 1. 从 [GitHub Releases](https://github.com/fanchenggang/Davflare/releases/latest) 下载并解压 `davflare-extension.zip`。希望新标签页直接打开书签库，可改用 `davflare-bookmark-newtab.zip`。
 2. 在 Chrome 打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。
-3. 选择 Davflare 或独立 WebDAV，填写实例地址或完整的 WebDAV 根地址及凭据。网页和插件选用同一个书签目录，默认为 `bookmarks`。
+3. 选择 Davflare 或独立 WebDAV，填写实例地址或完整的 WebDAV 根地址及凭据。网页和插件选用同一个书签目录，默认为 `bookmarks`。从 2.3.0 起，没有服务器也可选择「本地体验」，书签仅保存在当前浏览器。
 
 [插件使用指南](extension/README.zh-CN.md)还介绍了离线收藏、书签体检和标签页分组。
 
@@ -83,7 +83,7 @@
 
 1. 开通 Cloudflare R2，点击上方 **Deploy to Cloudflare**，授权连接 GitHub。
 2. 确认私有 R2 桶绑定为 `BUCKET`，填写管理员账号 `WEBDAV_USERNAME` 和独立强密码 `WEBDAV_PASSWORD`。
-3. 部署后登录 `https://<你的域名>/#/setup` 检查配置。使用网页书签库和插件时保持 WebDAV 开启。
+3. 部署后登录 `https://<你的域名>/#/setup` 检查配置。通过 Davflare 同步书签时保持 WebDAV 开启。
 
 默认通过 Workers 部署。已有 Pages 实例可继续使用 Pages，或保留原 R2 桶迁移。[命令行部署、Pages 兼容与迁移](docs/deploy.zh-CN.md) · [存储容量限制](docs/storage-limits.md)
 

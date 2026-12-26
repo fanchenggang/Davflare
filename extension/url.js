@@ -109,3 +109,27 @@ if (typeof module !== "undefined" && module.exports) {
     sanitizeBookmarkPath: sanitizeBookmarkPath,
   };
 }
+
+// The trial selection belongs to this profile only. Never derive it from a
+// synced URL or overwrite another device's server and toolbar preferences.
+async function librarySettings() {
+  const { localTrial } = await chrome.storage.local.get(["localTrial"]);
+  if (localTrial === true) return { ...DEFAULT_SETTINGS, instanceUrl: DavflareLocal.url, toolbarMode: "bookmarks" };
+  return mergeSettings(await chrome.storage.sync.get(["instanceUrl", "bookmarkPath", "toolbarMode"]));
+}
+
+async function readLibraryConfig() {
+  const settings = await librarySettings();
+  if (settings.instanceUrl === "local:") return { ...DavflareLocal.config };
+  const account = await libraryCredentials(settings.instanceUrl);
+  return {
+    instanceUrl: settings.instanceUrl, basePath: settings.bookmarkPath,
+    username: account.davUsername || "", password: account.davPassword || "",
+  };
+}
+
+function localStorageError(language) {
+  return language.startsWith("zh")
+    ? "无法读写本地书签，请检查浏览器存储空间和权限。"
+    : "Cannot access local bookmarks. Check browser storage space and permissions.";
+}

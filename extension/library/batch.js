@@ -108,7 +108,9 @@ const { updateBatchBar, toggleSelAll, openBatchMoveDialog, submitBatchMove, open
 
   function renderSyncInfo() {
     var info = $("syncInfo");
-    if (state.syncedAt) {
+    if (state.scope === LibraryTools.scope(DavflareLocal.config)) {
+      info.textContent = lang === "zh" ? "仅此浏览器" : "This browser only";
+    } else if (state.syncedAt) {
       info.textContent =
         BookmarksView.formatRelative(state.syncedAt, Date.now(), lang) +
         " · " +

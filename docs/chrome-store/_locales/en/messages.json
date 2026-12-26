@@ -1,4 +1,4 @@
 {
   "extensionName": { "message": "Davflare · Bookmark New Tab" },
-  "extensionDescription": { "message": "Replace your new tab with a searchable bookmark library. Save pages and sync to your own Davflare or WebDAV server." }
+  "extensionDescription": { "message": "Replace your new tab with searchable bookmarks. Sync with Davflare or WebDAV, or try local storage in this browser." }
 }
