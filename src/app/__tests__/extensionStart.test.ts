@@ -42,7 +42,7 @@ test("new tabs default to the full library and allow opting into quick access", 
   const { doc, replace, setItem } = run();
   expect(replace).not.toHaveBeenCalled();
   expect(run("", "full").replace).not.toHaveBeenCalled();
-  const field = doc.querySelector<HTMLSelectElement>("#startMode")!;
+  const field = doc.getElementById("startMode") as unknown as HTMLSelectElement;
   expect(field.value).toBe("full");
   field.value = "light";
   field.dispatchEvent(new Event("change"));
@@ -54,7 +54,7 @@ test("quick access only redirects bare new tabs and can be turned off", () => {
   for (const search of ["?view=bookmarks", "?view=drive", "?q=test"])
     expect(run(search, "light").replace).not.toHaveBeenCalled();
   const { doc, setItem } = run("?view=settings", "light");
-  const field = doc.querySelector<HTMLSelectElement>("#startMode")!;
+  const field = doc.getElementById("startMode") as unknown as HTMLSelectElement;
   expect(field.value).toBe("light");
   field.value = "full";
   field.dispatchEvent(new Event("change"));
