@@ -31,5 +31,5 @@ cat "$testdir/inputs.js" scripts/ego-e2e.mjs | ego-browser nodejs
 node scripts/ego-verify.mjs
 if [[ -z "${EGO_SPACE_ID:-}" ]]; then
   space=$(cat "$testdir/space")
-  ego-browser nodejs -e "const task=await taskSpace($space);await task.finish({keep:[]})"
+  ego-browser nodejs -e "const task=await useTaskSpace((await listTaskSpaces()).find(s=>s.id===$space).name);await task.finish({keep:[]})"
 fi

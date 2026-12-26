@@ -208,3 +208,28 @@ test("real edge panel reads extension storage, follows changes and removes theme
       .__davflareEdgePanelToggle;
   }
 });
+
+test("drive frame uses the current web theme and persists a toggle through its host", async () => {
+  const load = createRequire(import.meta.url);
+  const path = load.resolve("../../../extension/theme.js");
+  const original = load.cache[path];
+  const setTheme = vi.fn();
+  const media = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+  vi.stubGlobal("frameElement", { davflareLibrary: { theme: "dark", setTheme } });
+  vi.stubGlobal("matchMedia", () => media);
+  try {
+    delete load.cache[path];
+    const { ready, setPreference, dispose } = load(path);
+    await ready;
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    await setPreference("system");
+    expect(setTheme).toHaveBeenCalledWith("system");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    dispose();
+    expect(media.removeEventListener).toHaveBeenCalledOnce();
+  } finally {
+    load.cache[path] = original;
+    delete document.documentElement.dataset.theme;
+    vi.unstubAllGlobals();
+  }
+});

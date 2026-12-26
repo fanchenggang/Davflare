@@ -13,7 +13,9 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { LibraryProvider } from "./app/library";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import { useBookmarkVisibility } from "./app/bookmarkPreference";
-const BookmarkLibrary = lazy(()=>import("./BookmarkLibrary"));
+const BookmarkLibrary = import.meta.env.VITE_EXTENSION_BUILD
+  ? null
+  : lazy(() => import("./BookmarkLibrary"));
 import {
   FolderShortcutsProvider,
   FolderShortcut,
@@ -397,12 +399,22 @@ function AppContent({
         </Box>
       </Box>
       {username !== null &&
+        BookmarkLibrary &&
         libraryOpen &&
         flags.webdav &&
         showLibrary &&
         layout === "standalone" && (
           <Suspense fallback={null}>
-            <BookmarkLibrary key={username} user={username} close={() => setLibraryOpen(false)} />
+            <BookmarkLibrary
+              key={username}
+              user={username}
+              themeMode={themeMode}
+              onThemeModeChange={onThemeModeChange}
+              close={() => {
+                setLibraryOpen(false);
+                window.dispatchEvent(new Event("davflare:library-closed"));
+              }}
+            />
           </Suspense>
         )}
       {username === null && <LoginDialog />}

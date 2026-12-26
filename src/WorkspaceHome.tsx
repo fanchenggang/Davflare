@@ -20,12 +20,9 @@ import { listSites, siteUrl, type SitesResponse } from "./app/sites";
 import { useBookmarkSync } from "./useBookmarkSync";
 
 function Bookmarks({ user }: { user: string }) {
-  const { model, l, error, pending, reload } = useBookmarkSync(
-    user,
-    localStorage.getItem("davflare.library.path." + user) || "bookmarks",
-  );
-  const entries = model?.bookmarks
-    .filter((x) => !x.deleted && /^https?:\/\//i.test(x.url))
+  const { entries: bookmarks, l, error, pending, reload } = useBookmarkSync(user);
+  const entries = bookmarks
+    ?.filter((x) => !x.deleted && /^https?:\/\//i.test(x.url))
     .sort((a, b) => b.added - a.added)
     .slice(0, 4);
   return (

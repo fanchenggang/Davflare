@@ -14,9 +14,14 @@ import "../extension/sponsorThanks.css";
 import { getLang } from "./app/strings";
 import { basicAuthHeader, getApiBase, subscribeAuth } from "./app/auth";
 import { sponsorLink } from "../extension/sponsorStore.js";
-import { instanceBadge, type BadgeState } from "../extension/sponsorInstance.js";
+import {
+  instanceBadge,
+  type BadgeState,
+} from "../extension/sponsorInstance.js";
 
-export default function SponsorButton() {
+export default function SponsorButton({
+  trigger,
+}: { trigger?: HTMLButtonElement } = {}) {
   const zh = getLang() === "zh";
   const t = (cn: string, en: string) => (zh ? cn : en);
   const [open, show] = useState(false),
@@ -29,7 +34,9 @@ export default function SponsorButton() {
   const appearance = () => "davflare.dusk:" + getApiBase();
   function applyDusk(enabled: boolean) {
     toggle(enabled);
-    window.dispatchEvent(new CustomEvent("davflare:appearance", { detail: enabled }));
+    window.dispatchEvent(
+      new CustomEvent("davflare:appearance", { detail: enabled }),
+    );
   }
   function updateAppearance(state: BadgeState | null) {
     setBadge(state);
@@ -55,7 +62,9 @@ export default function SponsorButton() {
       setBusy(false);
       updateAppearance(null);
       const auth = basicAuthHeader();
-      client.current = auth ? instanceBadge(getApiBase(), auth, updateAppearance) : null;
+      client.current = auth
+        ? instanceBadge(getApiBase(), auth, updateAppearance)
+        : null;
     };
     connect();
     const unsubscribe = subscribeAuth(connect);
@@ -93,7 +102,10 @@ export default function SponsorButton() {
       if (target === client.current)
         report(
           e instanceof Error && e.message === "400"
-            ? t("密钥无效，请检查后重试。", "Invalid Sponsor Key. Check it and try again.")
+            ? t(
+                "密钥无效，请检查后重试。",
+                "Invalid Sponsor Key. Check it and try again.",
+              )
             : t(
                 "网盘未能保存更改，请检查连接和登录状态。",
                 "Could not save changes. Check your connection and sign-in.",
@@ -103,20 +115,40 @@ export default function SponsorButton() {
       if (target === client.current) setBusy(false);
     }
   }
+  const label = active ? "❤️ Sponsor ✓" : t("❤️ 赞助作者", "❤️ Sponsor");
+  useEffect(() => {
+    if (!trigger) return;
+    trigger.textContent = label;
+    trigger.classList.toggle("is-sponsor", !!active);
+    const openDialog = () => {
+      show(true);
+      void client.current?.refresh();
+    };
+    trigger.addEventListener("click", openDialog);
+    return () => trigger.removeEventListener("click", openDialog);
+  }, [trigger, label, active]);
   return (
     <>
-      <Button
-        size="small"
-        variant={active ? "outlined" : "text"}
-        sx={{ alignSelf: "flex-start", mx: 1, my: 0.5, flexShrink: 0 }}
-        onClick={() => {
-          show(true);
-          void client.current?.refresh();
-        }}
+      {!trigger && (
+        <Button
+          size="small"
+          variant={active ? "outlined" : "text"}
+          sx={{ alignSelf: "flex-start", mx: 1, my: 0.5, flexShrink: 0 }}
+          onClick={() => {
+            show(true);
+            void client.current?.refresh();
+          }}
+        >
+          {label}
+        </Button>
+      )}
+      <Dialog
+        open={open}
+        onClose={close}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="dfsp-title"
       >
-        {active ? "❤️ Sponsor ✓" : t("❤️ 赞助作者", "❤️ Sponsor")}
-      </Button>
-      <Dialog open={open} onClose={close} fullWidth maxWidth="xs" aria-labelledby="dfsp-title">
         {active ? (
           <Box
             className="sp-thanks"
@@ -139,7 +171,9 @@ export default function SponsorButton() {
               ×
             </button>
             <span className="sp-medal" aria-hidden="true" />
-            <span className="sp-rank">{t("Davflare 赞助者", "Davflare Sponsor")}</span>
+            <span className="sp-rank">
+              {t("Davflare 赞助者", "Davflare Sponsor")}
+            </span>
             <h2 className="sp-title" id="dfsp-title">
               {t("感谢你的支持", "Thank you for your support")}
             </h2>
@@ -149,8 +183,14 @@ export default function SponsorButton() {
                 "Your sponsorship gives me more time to improve Davflare.",
               )}
             </p>
-            <a className="sp-support" href={sponsorLink(zh, true)} target="_blank" rel="noreferrer">
-              {t("赞助者服务", "Sponsor support")} <span aria-hidden="true">↗</span>
+            <a
+              className="sp-support"
+              href={sponsorLink(zh, true)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("赞助者服务", "Sponsor support")}{" "}
+              <span aria-hidden="true">↗</span>
             </a>
             <Button aria-pressed={dusk} onClick={switchDusk}>
               {dusk
@@ -162,11 +202,16 @@ export default function SponsorButton() {
               <div className="sp-scope">
                 {badge.offline ? (
                   <span role="status">
-                    {t("暂时无法同步，显示缓存状态。", "Sync unavailable. Showing cached status.")}
+                    {t(
+                      "暂时无法同步，显示缓存状态。",
+                      "Sync unavailable. Showing cached status.",
+                    )}
                   </span>
                 ) : (
                   <>
-                    <span className="sp-state">{t("网盘徽章已激活", "Active on this drive")}</span>
+                    <span className="sp-state">
+                      {t("网盘徽章已激活", "Active on this drive")}
+                    </span>
                     <span className="sp-origin" title={getApiBase()}>
                       {new URL(getApiBase()).host}
                     </span>
@@ -187,7 +232,9 @@ export default function SponsorButton() {
           </Box>
         ) : (
           <>
-            <DialogTitle id="dfsp-title">{t("❤️ 赞助作者", "❤️ Sponsor")}</DialogTitle>
+            <DialogTitle id="dfsp-title">
+              {t("❤️ 赞助作者", "❤️ Sponsor")}
+            </DialogTitle>
             <DialogContent>
               <Stack spacing={2}>
                 <Typography fontWeight={700}>
@@ -211,7 +258,11 @@ export default function SponsorButton() {
                   >
                     {t("申请赞助", "Sponsor the author")} ↗
                   </Button>
-                  <Button href={sponsorLink(zh, true)} target="_blank" rel="noreferrer">
+                  <Button
+                    href={sponsorLink(zh, true)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     {t("赞助者服务", "Sponsor support")} ↗
                   </Button>
                 </Stack>

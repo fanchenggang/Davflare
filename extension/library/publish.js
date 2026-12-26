@@ -90,11 +90,11 @@ const { openNavDialog, submitNavPublish, copyNavUrl } = (() => {
       return;
     }
     var made = await makeClient();
-    if (storageMode(made.cfg.instanceUrl) !== "davflare" || !made.cfg.instanceUrl || !made.cfg.username || !made.cfg.password) {
+    if (storageMode(made.cfg.instanceUrl) !== "davflare" || !made.cfg.instanceUrl || (!made.cfg.fetchImpl && (!made.cfg.username || !made.cfg.password))) {
       $("navError").textContent = t.navNeedInstance;
       return;
     }
-    var perm = await ensureOriginPermission(made.cfg.instanceUrl);
+    var perm = made.cfg.fetchImpl ? { granted: true } : await ensureOriginPermission(made.cfg.instanceUrl);
     if (!perm.granted) {
       $("navError").textContent = t.navHostDenied;
       return;
@@ -104,10 +104,11 @@ const { openNavDialog, submitNavPublish, copyNavUrl } = (() => {
     $("navError").textContent = "";
     try {
       var base = String(made.cfg.instanceUrl).replace(/\/+$/, "");
-      var res = await fetch(base + "/api/sites", {
+      var request = made.cfg.fetchImpl || fetch;
+      var res = await request(base + "/api/sites", {
         method: "POST",
         headers: {
-          Authorization: basicAuthHeader(made.cfg.username, made.cfg.password),
+          ...(!made.cfg.fetchImpl && { Authorization: basicAuthHeader(made.cfg.username, made.cfg.password) }),
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

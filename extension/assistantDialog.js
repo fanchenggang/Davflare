@@ -174,7 +174,7 @@ var AssistantDialog = (() => {
       progress(0);
       try {
         const u = new URL(target);
-        const granted = await chrome.permissions.request({
+        const granted = globalThis.driveLibrary || await chrome.permissions.request({
           origins: [u.protocol + "//" + u.hostname + "/*"],
         });
         if (
@@ -198,6 +198,7 @@ var AssistantDialog = (() => {
         }
         if (isSearch) {
           for (const { item, score } of result) {
+            if (!Bookmarks.isWebUrl(item.url)) continue;
             const a = add(output, "a", item.title || item.url, {
               href: item.url,
               target: "_blank",

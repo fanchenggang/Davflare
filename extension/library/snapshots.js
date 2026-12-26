@@ -136,6 +136,7 @@ function renderSnapSection() {
   var bookmark = tagDialogBookmark;
   if (!bookmark) return;
   var entry = Snapshots.findByBookmarkId(appState.snapshots, bookmark.id);
+  if (globalThis.driveLibrary) $("snapSection").hidden = !entry;
   $("snapCapture").textContent = entry ? t.snapUpdate : t.snapCapture;
   $("snapView").disabled = !entry;
   $("snapDownload").disabled = !entry;
@@ -349,6 +350,7 @@ async function fetchSnapshotHtml(entry) {
 async function viewSnapshot(entry) {
   var html = await fetchSnapshotHtml(entry);
   if (html === null) return;
+  if (globalThis.driveLibrary) return previewDriveSnapshot(html, entry.title);
   var blob = new Blob([html], { type: "text/html" });
   var url = URL.createObjectURL(blob);
   chrome.tabs.create({ url: url });

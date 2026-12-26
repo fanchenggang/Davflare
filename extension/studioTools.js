@@ -152,6 +152,8 @@ var StudioTools = (() => {
         openFolderDialog("rename", dir.value);
       }
     });
+    // Quick-save rules and offline queue belong to the extension background worker.
+    if (globalThis.driveLibrary) return $("studioDialog").showModal();
     const rule = group("收藏建议 · 本机", "Save suggestions · local");
     const defaultFolder = control(
       rule,
@@ -306,6 +308,7 @@ var StudioTools = (() => {
     const empty = paths.filter((path) => path && !occupied.has(path));
     el(health, "p", tr("空文件夹", "Empty folders") + " · " + empty.length);
     if (empty.length) el(health, "p", empty.join(" · "));
+    if (globalThis.driveLibrary) return $("studioDialog").showModal();
     const checks = items.filter(
       (x) => state.sel[x.id] && Bookmarks.isWebUrl(x.url),
     );

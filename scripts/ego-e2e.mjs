@@ -1,6 +1,9 @@
 // Run via npm run test:ego. The launcher provides qa and the Ego Lite runtime.
-const task = await taskSpace(qa.space || "Davflare regression " + new URL(qa.base).port);
-const page = task.page("p1");
+const task = qa.space ? await useTaskSpace((await listTaskSpaces()).find(s=>s.id===qa.space).name)
+  : await createTaskSpace("Davflare regression " + new URL(qa.base).port);
+// The profile's initial page may be an extension new tab with protected CDP access.
+const previous = (await task.tabs()).find(t => t.label && t.openedBy !== "unknown" && t.url.startsWith("http://127.0.0.1:"));
+const page = previous ? task.page(previous.label) : await task.newPage();
 const fs = await import("node:fs/promises");
 const { default: assert } = await import("node:assert/strict");
 await fs.writeFile(qa.directory + "/space", String(task.spaceId));
@@ -8,7 +11,7 @@ console.log("Ego Lite task", task.spaceId);
 const wait = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 });
 const visible = selector => wait(s => document.querySelector(s)?.getClientRects().length > 0, selector);
 const gone = selector => wait(s => !document.querySelector(s)?.getClientRects().length, selector);
-const button = name => page.click('loc=role:button[name="' + name + '"]');
+const button = name => page.click('role:button[name="' + name + '"]');
 const openFileMenu = async name => {
   await gone('[role="menu"]');
   await page.click('[aria-label="qa.txt actions"]');
@@ -16,7 +19,7 @@ const openFileMenu = async name => {
     const menu = document.querySelector('[role="menu"]');
     return menu && menu.parentElement.getAnimations().every(a => a.playState !== "running");
   });
-  await page.click('loc=role:menuitem[name="' + name + '"]');
+  await page.click('role:menuitem[name="' + name + '"]');
 };
 
 await page.goto(qa.base);
@@ -137,6 +140,8 @@ const search = await page.evaluate(async () => {
   return {p95Ms:Math.round(times[18]), maximumMs:Math.round(times[19])};
 });
 console.log("PASS 10,000-bookmark input-to-DOM search", search);
+await page.click("#switchSettings");
+await page.selectOption("#startMode", "light");
 await page.goto(qa.base + "/qa/bookmarks.html");
 await visible("#query");
 await page.fill("#query", "Ego library");
@@ -149,30 +154,56 @@ await page.click("#saveBtn");
 await wait(() => !document.getElementById("undoSave").hidden);
 console.log("PASS toolbar popup");
 
+// The simulated extension runs at the loopback origin. Its embedded drive
+// removes legacy copies of web credentials on startup. Sign in again if needed.
 await page.goto(qa.base);
+await wait(() => document.querySelector('form input[type="password"]') || document.body.innerText.includes("Open drive"));
+if (await page.evaluate(() => !!document.querySelector('form input[type="password"]'))) {
+  await page.fill('form input[type="text"]', qa.username);
+  await page.fill('form input[type="password"]', qa.password);
+  await page.click('form button[type="submit"]');
+  await gone('form input[type="password"]');
+}
+await page.click('text="Open drive"');
 await page.click('text="Bookmarks"');
-await visible('[aria-label="Edit Ego library"]');
-await wait(() => document.body.innerText.includes("Ego toolbar proof"));
-await page.click('[aria-label="Edit Ego library"]');
-await page.fill('input[value="Ego library"]', "Web updated");
-await button("Save");
-await visible('[aria-label="Edit Web updated"]');
+const frame = 'iframe[title="Bookmarks"]';
+await wait(() => document.querySelector('iframe[title="Bookmarks"]')?.contentDocument.body.innerText.includes("Ego toolbar proof"));
+const editInDrive = async title => {
+  await wait(title => document.querySelector("iframe[title=Bookmarks]")?.contentDocument
+    .querySelector('input.pick[aria-label="' + title + '"]'), title);
+  await page.evaluate(title => {
+    const doc = document.querySelector("iframe[title=Bookmarks]").contentDocument;
+    const edit = doc.querySelector('input.pick[aria-label="' + title + '"]').closest(".row,.card").querySelector(".edit");
+    edit.focus();
+    edit.click();
+  }, title);
+  await wait(title => document.querySelector("iframe[title=Bookmarks]").contentDocument.activeElement.value === title, title);
+};
+const closeDriveLibrary = async () => {
+  await page.evaluate(() => document.querySelector("iframe[title=Bookmarks]").contentDocument.querySelector("#switchDrive").click());
+  await gone(frame);
+};
+await editInDrive("Ego library");
+await page.evaluate(() => {
+  const doc = document.querySelector("iframe[title=Bookmarks]").contentDocument;
+  doc.querySelector("#tagTitleInput").value = "Web updated";
+  doc.querySelector("#tagSave").click();
+});
+await wait(() => !document.querySelector("iframe[title=Bookmarks]").contentDocument.querySelector("#tagDialog").open);
 try {
   await page.cdp("Emulation.setDeviceMetricsOverride", { width:320, height:480, deviceScaleFactor:1, mobile:false });
-  await page.click('[aria-label="Edit Web updated"]');
-  await wait(() => document.activeElement.value === "Web updated");
+  await editInDrive("Web updated");
   assert(await page.evaluate(() => {
-    const save = [...document.querySelectorAll("button")].find(b => b.textContent === "Save" && b.offsetWidth);
-    const rect = save.getBoundingClientRect();
-    return document.documentElement.scrollWidth <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+    const doc = document.querySelector("iframe[title=Bookmarks]").contentDocument;
+    const rect = doc.querySelector("#tagSave").getBoundingClientRect();
+    return doc.documentElement.scrollWidth <= doc.defaultView.innerWidth && rect.top >= 0 && rect.bottom <= doc.defaultView.innerHeight;
   }));
   await page.keyboard.press("Escape");
-  await wait(() => document.activeElement?.getAttribute("aria-label") === "Edit Web updated");
+  await wait(() => document.querySelector("iframe[title=Bookmarks]").contentDocument.activeElement.classList.contains("edit"));
 } finally {
   await page.cdp("Emulation.clearDeviceMetricsOverride", {});
 }
-await page.keyboard.press("Escape");
-await gone("#webBookmarksTitle");
+await closeDriveLibrary();
 console.log("PASS Web edit, 320x480 layout and Escape focus return");
 
 // A read-only synthetic pair exercises variable-height Web rows on the same app.
@@ -189,22 +220,20 @@ await page.evaluate(() => {
   window.restoreFetch = () => { window.fetch = send; };
 });
 await page.click('text="Bookmarks"');
-await visible('[aria-label="Edit Card #0"]');
+await wait(() => document.querySelector("iframe[title=Bookmarks]")?.contentDocument.querySelector("#navAllCount")?.textContent === "10000");
 const webMounted = await page.evaluate(() => {
-  const panel = document.querySelector(".MuiDialogContent-root");
-  panel.scrollTop = panel.scrollHeight;
-  return panel.querySelectorAll("[data-editor]").length;
+  const doc = document.querySelector("iframe[title=Bookmarks]").contentDocument;
+  doc.querySelector("#viewList").click();
+  doc.defaultView.scrollTo(0,doc.documentElement.scrollHeight);
+  return doc.querySelectorAll("#rows .row").length;
 });
 assert(webMounted > 0 && webMounted < 100);
-await visible('[aria-label="Edit Card #9999"]');
-await page.click('[aria-label="Edit Card #9999"]');
-await wait(() => document.activeElement.value === "Card #9999");
+await editInDrive("Card #9999");
 await page.keyboard.press("Escape");
-await wait(() => document.activeElement?.getAttribute("aria-label") === "Edit Card #9999");
-await page.keyboard.press("Escape");
-await gone("#webBookmarksTitle");
+await wait(() => document.querySelector("iframe[title=Bookmarks]").contentDocument.activeElement.classList.contains("edit"));
+await closeDriveLibrary();
 await page.evaluate(() => window.restoreFetch());
-console.log("PASS Web virtual cards and edit focus at 10,000", webMounted);
+console.log("PASS Web virtual rows and edit focus at 10,000", webMounted);
 
 const chooser = page.waitForFileChooser({ timeout: 8000 });
 await page.click('button[aria-label="Upload file"]');

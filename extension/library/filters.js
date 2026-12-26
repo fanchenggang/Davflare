@@ -4,6 +4,7 @@ const { loadPresets, loadFavorites, renderFavoritesNav, ensurePinnedFavoriteStar
   /* ---------- filter presets (#63 P2) ---------- */
 
   const preferences = librarySettings().then(settings =>
+    globalThis.driveLibrary ? driveLibrary.preferences :
     settings.instanceUrl === DavflareLocal.url ? chrome.storage.local : chrome.storage.sync);
   var PRESETS_KEY = "bookmarkPresets";
   var FAVORITES_KEY = "bookmarkFavorites";

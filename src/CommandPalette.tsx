@@ -35,6 +35,7 @@ import MimeIcon from "./MimeIcon";
 import { useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
 import { Route } from "./app/route";
+import { libraryPath } from "./app/bookmarkPreference";
 import type { Entry } from "./useBookmarkSync";
 import { getLang, strings } from "./app/strings";
 import { MOTION, warmShadow } from "./app/theme";
@@ -103,9 +104,7 @@ function CommandPalette({
   const [cursor, setCursor] = useState<string>();
   const [after, setAfter] = useState<string>();
   const zh = getLang() === "zh";
-  const folder = bookmarkUser
-    ? localStorage.getItem("davflare.library.path." + bookmarkUser) || "bookmarks"
-    : "";
+  const folder = bookmarkUser ? libraryPath(bookmarkUser) : "";
   useEffect(() => {
     setBooks([]);
     setBookState("ready");

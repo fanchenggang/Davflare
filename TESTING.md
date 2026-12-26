@@ -29,6 +29,19 @@
 - Ego 运行打包后的扩展页面，在临时副本中模拟 Chrome 扩展 API，使用实际的本地 Worker 和 WebDAV。浏览器原生快捷键、右键菜单、权限弹窗仍需用安装后的扩展手动验收。扩展万条列表检查挂载行数和末项可达性，再连续输入 20 个查询，报告从 input 事件到结果 DOM 更新的 P95 和最大耗时，包含防抖时间。P95 目标低于 100 毫秒，受机器负载影响，仅作观察。Web 使用临时的万条数据检查不同高度的卡片、末项编辑和焦点恢复。
 - 扩展 V8 报告包含页面脚本，排除拼音数据和已在主项目统计的构建产物。通过 VM 或浏览器执行的路径不会自动计入单测覆盖率。CI 配置使用覆盖率套件，无需重复执行 `npm test`。
 
+### 网盘和插件共用书签库
+
+`extension/bookmarks.html` 决定两端页面结构和脚本顺序。Vite 用 `scripts/library-document.ts` 为 Web 生成引用同一批静态资源的文档，跳过插件启动路由、凭据、赞助和内嵌网盘入口。Web 在同源 `srcdoc` 中加载页面，由 `src/BookmarkLibrary.tsx` 传入当前账号的请求方法、主题、目录和返回操作。网盘保留原有页面防嵌入响应头。扩展仍直接打开打包后的 HTML。
+
+`npm test -- BookmarkLibrary extensionTheme` 覆盖共享脚本、目录隔离、编辑冲突、部分写入和万条列表。跨端浏览器回归需要 Playwright、Chrome for Testing 和 unzip。设置 `PW` 为 Playwright 模块路径，`CHROMIUM` 为浏览器可执行文件路径，执行以下命令。可选的 `SHOTS` 指向已有截图目录。
+
+```bash
+npm run build && npm run package:store
+SKIP_BUILD=1 bash -c 'unset WEBDAV_USER WEBDAV_PASS; source scripts/test-runtime.sh; start_app; node scripts/test-shared-library.cjs'
+```
+
+脚本只给扩展的临时副本预授权回环地址。它检查插件添加、网盘编辑、插件刷新、网盘工作台更新、关键样式、四种视图和三个视口下的菜单与键盘操作。扩展发布包的权限清单保持原样。
+
 ## 历史回归记录
 
 > 最近一轮：2026-09-06 0a-16（筛选预设选中后 ✕ 同步，issue #84）

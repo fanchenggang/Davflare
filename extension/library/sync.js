@@ -25,6 +25,7 @@ const { refresh, persist } = (() => {
 
   function showRecovery(saved, stored = true, conflict = false) {
     state.pending = saved;
+    state.pendingVolatile = !stored;
     state.unavailable = true;
     const warning = stored ? "" : t.recoveryFull;
     const scope = state.scope;
@@ -45,6 +46,7 @@ const { refresh, persist } = (() => {
         await refresh();
       } finally {
         inflightSync--;
+        lockEdits(state.unavailable);
       }
     };
     showBanner(conflict ? t.errConflict : Studio.partial()+warning, t.retry, retry);
@@ -75,7 +77,14 @@ const { refresh, persist } = (() => {
     }
   }
 
+  function lockEdits(locked) {
+    state.readOnly = locked;
+    for (const id of ["createBtn", "addBtn", "folderAddBtn", "importBtn", "undoBtn"]) $(id).disabled = locked;
+  }
+
   async function refresh() {
+    if (writingLibrary) return;
+    lockEdits(true);
     hideBanner();
     showSkeleton();
     inflightSync++;
@@ -95,7 +104,7 @@ const { refresh, persist } = (() => {
       if (scope !== state.scope) return;
       if (pending) {
         state.model = Bookmarks.normalizeModel(JSON.parse(pending.json));
-        showRecovery(pending);
+        showRecovery(pending, !state.pendingVolatile);
         renderAll();
         return;
       }
@@ -104,6 +113,11 @@ const { refresh, persist } = (() => {
       if(scope!==state.scope)return;
       if (!res.ok) {
         showLibraryError(res.kind);
+        renderAll();
+        return;
+      }
+      if (!res.notModified && !res.missing && !res.etag) {
+        showLibraryError("conflict");
         renderAll();
         return;
       }
@@ -130,11 +144,15 @@ const { refresh, persist } = (() => {
       renderAll();
     } finally {
       inflightSync--;
+      lockEdits(state.unavailable || inflightSync > 0);
       flushTrialRevision();
     }
   }
 
   async function persist(onPartial) {
+    if (state.unavailable || inflightSync) return false;
+    writingLibrary = true;
+    lockEdits(true);
     inflightSync++;
     try {
       var made = await makeClient();
@@ -144,7 +162,7 @@ const { refresh, persist } = (() => {
       }
       if(state.scope!==LibraryTools.scope(made.cfg)){showBanner(t.errConflict);return false;}
       const pending = state.pending || await made.client.pendingWrite();
-      if (pending) { showRecovery(pending); return false; }
+      if (pending) { showRecovery(pending, !state.pendingVolatile); return false; }
       var put = await made.client.putBookmarks({
         html: Bookmarks.serializeHtml(state.model),
         json: Bookmarks.modelToJsonText(state.model),
@@ -167,6 +185,7 @@ const { refresh, persist } = (() => {
       }
       if (put.kind === "conflict") {
         state.etag=null;
+        writingLibrary = false;
         await refresh();
         showBanner(t.errConflict);
         return false;
@@ -174,6 +193,8 @@ const { refresh, persist } = (() => {
       showBanner(errorText(put.kind), t.openSettings, openSettings);
       return false;
     } finally {
+      writingLibrary = false;
+      lockEdits(state.unavailable);
       inflightSync--;
       flushTrialRevision();
     }

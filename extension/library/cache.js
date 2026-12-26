@@ -12,7 +12,7 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushT
   }
 
   function saveCache() {
-    if (state.scope === LibraryTools.scope(DavflareLocal.config)) return;
+    if (globalThis.driveLibrary || state.scope === LibraryTools.scope(DavflareLocal.config)) return;
     var payload = {};
     payload[CACHE_KEY] = {
       scope: state.scope,
@@ -25,6 +25,7 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushT
   }
 
   function renderFromCache() {
+    if (globalThis.driveLibrary) return;
     chrome.storage.local.get([CACHE_KEY], async function (stored) {
       var cache = stored && stored[CACHE_KEY];
       const scope=LibraryTools.scope(await loadConfig());
@@ -52,7 +53,7 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushT
     trialRevision = null;
     if (revision !== state.etag && state.scope === LibraryTools.scope(DavflareLocal.config)) refresh();
   }
-  chrome.storage.onChanged.addListener(function (changes, area) {
+  if (!globalThis.driveLibrary) chrome.storage.onChanged.addListener(function (changes, area) {
     if (area !== "local") return;
     if (changes.localTrial && !savingStorageMode) {
       location.reload();

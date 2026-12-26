@@ -55,7 +55,7 @@ const { loadTrash, restoreSelectedTrash, emptyTrash, loadDuplicates, keepOldestA
 
     var link = document.createElement("a");
     link.className = "rowLink";
-    link.href = item.url;
+    if (Bookmarks.isWebUrl(item.url)) link.href = item.url;
     link.target = "_blank";
     link.rel = "noreferrer noopener";
     link.appendChild(faviconNode(item));
@@ -106,6 +106,7 @@ const { loadTrash, restoreSelectedTrash, emptyTrash, loadDuplicates, keepOldestA
   }
 
   async function restoreFromTrashIds(ids) {
+    if (state.readOnly) return;
     state.model = Bookmarks.restoreFromTrash(state.model, ids);
     for (var i = 0; i < ids.length; i++) delete appState.trashSel[ids[i]];
     renderAll(); // also refreshes the open trash panel (#132)
@@ -114,10 +115,11 @@ const { loadTrash, restoreSelectedTrash, emptyTrash, loadDuplicates, keepOldestA
 
   /** Hard-remove (skip the trash) — the only irreversible path in the UI. */
   async function hardDeleteIds(ids) {
+    if (state.readOnly) return;
     state.model = Bookmarks.removeBookmarks(state.model, ids);
     for (var i = 0; i < ids.length; i++) delete appState.trashSel[ids[i]];
     renderAll(); // also refreshes the open trash panel (#132)
-    await persist();
+    return persist();
   }
 
   async function restoreSelectedTrash() {
@@ -134,8 +136,8 @@ const { loadTrash, restoreSelectedTrash, emptyTrash, loadDuplicates, keepOldestA
     });
     if (!ids.length) return;
     confirmThen(fmt(t.trashEmptyConfirm, { n: ids.length }), function () {
-      hardDeleteIds(ids).then(function () {
-        flashStatus(t.trashEmptied);
+      hardDeleteIds(ids).then(function (saved) {
+        if (saved) flashStatus(t.trashEmptied);
       });
     });
   }
@@ -215,7 +217,7 @@ const { loadTrash, restoreSelectedTrash, emptyTrash, loadDuplicates, keepOldestA
         row.appendChild(radio);
         var link = document.createElement("a");
         link.className = "rowLink";
-        link.href = item.url;
+        if (Bookmarks.isWebUrl(item.url)) link.href = item.url;
         link.target = "_blank";
         link.rel = "noreferrer noopener";
         link.appendChild(faviconNode(item));
@@ -271,6 +273,7 @@ const { loadTrash, restoreSelectedTrash, emptyTrash, loadDuplicates, keepOldestA
 
   /** One-click cleanup: keep the oldest copy in every group, trash the rest. */
   async function keepOldestAllDuplicates() {
+    if (state.readOnly) return;
     const result = Bookmarks.deduplicate(state.model);
     if (result.removed.length) {
       appState.dupKeep = {};

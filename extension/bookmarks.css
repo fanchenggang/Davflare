@@ -40,6 +40,8 @@ body {
 }
 
 body {
+  /* Chrome extension pages otherwise inherit a different default from web pages. */
+  font-size: 0.75rem;
   font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--bg);
@@ -2286,3 +2288,15 @@ body.navigationOpen { overflow: hidden; }
 .importReview ol {padding-inline-start:20px;max-height:36vh;overflow:auto;overflow-wrap:anywhere}
 .importReview li {padding:8px 0;border-bottom:1px solid var(--line);white-space:pre-line}
 .importReview footer {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+#mergeChanges[hidden], html[data-host="drive"] body [hidden] { display: none !important; }
+dialog.driveSnapshot[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 95vw);
+  height: 90dvh;
+  max-width: 95vw;
+  gap: 12px;
+}
+.driveSnapshot button { align-self: flex-end; }
+.driveSnapshot iframe { flex: 1; border: 0; background: white; }

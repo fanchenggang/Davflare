@@ -1341,6 +1341,7 @@ var Bookmarks = (function () {
 
   return {
     MODEL_VERSION: MODEL_VERSION,
+    invalidTags: invalidTags,
     addBookmark: addBookmark,
     trashedByUrl: trashedByUrl,
     addFolder: addFolder,

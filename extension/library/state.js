@@ -27,12 +27,15 @@ function writeLocalPref(key, value) {
 var state = {
   model: Bookmarks.emptyModel(),
   unavailable: false,
+  readOnly: true,
+  pendingVolatile: false,
   pending: null,
   etag: null,
   filter: { kind: "all", value: "" },
   query: "",
   since: "all",
-  view: readLocalPref(VIEW_KEY, ["grid", "tiles", "list", "gallery"], "grid"),
+  view: readLocalPref(VIEW_KEY, ["grid", "tiles", "list", "gallery"],
+    globalThis.driveLibrary && readLocalPref("davflare.library.compact", ["1"], "") ? "list" : "grid"),
   sort: readLocalPref(SORT_KEY, BookmarksView.SORT_KEYS, "default"),
   syncedAt: 0,
   bytes: 0,
@@ -45,6 +48,7 @@ var state = {
 // chrome.storage，本页 PUT 用的是内存 etag/model，中途替换会导致条件失败
 // 或吞掉本地变更；等 PUT/GET 收敛后由其自身 saveCache 触发下一次 onChanged。
 var inflightSync = 0;
+var writingLibrary = false;
 
 var appState = {
   view: "bookmarks",
@@ -69,8 +73,8 @@ var tagDialogBookmark = null;
 var pendingConfirm = null;
 var pendingConfirmCancel = null;
 
-var lang =
-  (navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en";
+var lang = globalThis.driveLibrary?.lang || (
+  (navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
 var t = COPY[lang];
 
 var PINYIN =

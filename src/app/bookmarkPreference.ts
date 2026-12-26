@@ -15,3 +15,7 @@ export function setBookmarkVisibility(visible: boolean) {
   localStorage.setItem(key, visible ? "visible" : "hidden");
   window.dispatchEvent(new Event(event));
 }
+
+export const libraryPathKey = (user: string) => "davflare.library.path." + user;
+export const libraryPath = (user: string) =>
+  localStorage.getItem(libraryPathKey(user)) || "bookmarks";

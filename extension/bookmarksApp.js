@@ -17,7 +17,7 @@ loadFavorites().then(function () {
 });
 warmBookmarksPermissionCache();
 loadSnapshots();
-renderShortcuts();
+if (!globalThis.driveLibrary) renderShortcuts();
 initTheme();
 Studio.init();
 wireEvents();
@@ -26,6 +26,10 @@ renderFromCache();
 // 主页初始视图：显式 ?view= 优先；否则跟随「插件主页默认视图」设置
 // （resolveToolbarTarget 在未配置实例时指向 settings，保持先配置后使用）。
 void (async function () {
+  if (globalThis.driveLibrary) {
+    setupDriveLibrary();
+    return;
+  }
   var params = null;
   try {
     params = new URLSearchParams(location.search);

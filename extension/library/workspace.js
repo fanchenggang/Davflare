@@ -44,6 +44,7 @@ var VALID_VIEWS = ["bookmarks", "trash", "duplicates", "drive", "workspaces", "t
 var LIBRARY_VIEWS = ["bookmarks", "trash", "duplicates"];
 
 function switchView(view) {
+  if (globalThis.driveLibrary && view === "drive") return leaveDriveLibrary(driveLibrary.close);
   if (VALID_VIEWS.indexOf(view) === -1) view = "bookmarks";
   appState.view = view;
   var library = LIBRARY_VIEWS.indexOf(view) !== -1;
@@ -185,6 +186,11 @@ function driveControls(url) {
   for (const id of ["switchDrive", "driveBtn", "publishNavBtn", "batchPublishNav"]) $(id).hidden = standalone;
 }
 async function loadSettings() {
+  if (globalThis.driveLibrary) {
+    $("bookmarkPath").value = driveLibrary.settings.bookmarkPath;
+    setSettingsStatus("");
+    return;
+  }
   const active = await librarySettings();
   const remote = active.instanceUrl === DavflareLocal.url
     ? mergeSettings(await chrome.storage.sync.get(["instanceUrl", "toolbarMode", "bookmarkPath"]))
@@ -236,6 +242,15 @@ async function saveSettings(event) {
   savingStorageMode = true;
   $("settingsSave").disabled = true;
   try {
+    if (globalThis.driveLibrary) {
+      const path = $("bookmarkPath").value.trim().replace(/^\/+|\/+$/g, "");
+      if (path.split("/").some(part => !part || part === "." || part === ".." || part.includes("\\"))) {
+        setSettingsStatus(lang === "zh" ? "目录无效" : "Invalid path", "err");
+        return;
+      }
+      if (path === driveLibrary.settings.bookmarkPath) return switchView("bookmarks");
+      return leaveDriveLibrary(() => driveLibrary.changePath(path));
+    }
     if ($("storageMode").value === "local") {
       const check = await DavflareLocal.createClient().getBookmarks();
       if (!check.ok) return setSettingsStatus(errorText(check.kind), "err");
@@ -325,4 +340,62 @@ async function testConnection() {
   }
   var key = PROBE_KEY[res.kind];
   setProbeStatus(key ? t[key] : t.probeOther, "err");
+}
+
+// The drive already owns authentication, navigation and appearance. Keep the
+// same settings form and only offer operations supported by this browser tab.
+function setupDriveLibrary() {
+  document.documentElement.dataset.host = "drive";
+  driveControls(driveLibrary.settings.instanceUrl);
+  for (const id of ["switchWorkspaces", "switchTabRules", "groupLinks", "snapCapture",
+    "importBrowserBtn", "shortcutSection", "testConn", "storageMode", "storageModeLabel",
+    "storageModeHint", "urlLabel", "instanceUrl", "urlHint"]) $(id).hidden = true;
+  $("exportChromeLegend").closest("fieldset").hidden = true;
+  $("modeLabel").closest("fieldset").hidden = true;
+  $("davUser").closest("fieldset").hidden = true;
+  $("privacyPolicy").hidden = true;
+  $("dataNotice").textContent = (lang === "zh" ? "使用当前网盘账号 · " : "Current drive account · ") +
+    driveLibrary.config.username;
+  $("settingsSave").textContent = t.save;
+  $("switchDrive").lastChild.textContent = lang === "zh" ? "返回网盘" : "Back to drive";
+  $("driveBtn").textContent = $("switchDrive").textContent;
+  $("snapSection").hidden = true;
+  driveLibrary.requestClose = () => leaveDriveLibrary(driveLibrary.close);
+  switchView("bookmarks");
+  // Run before the inner dismissal handlers, so one Escape closes one layer.
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented ||
+        document.querySelector("dialog[open], .popMenu.open, .navigationOpen, #libraryActions:not([hidden])") ||
+        event.target.matches?.("input, select, textarea, [contenteditable]")) return;
+    event.preventDefault();
+    leaveDriveLibrary(driveLibrary.close);
+  }, true);
+}
+
+function leaveDriveLibrary(action) {
+  if (writingLibrary) return flashStatus(lang === "zh" ? "正在同步，请稍候" : "Sync in progress. Please wait.");
+  if (state.pending && state.pendingVolatile && !confirm(lang === "zh"
+    ? "待同步的更改未能保存在本机，离开后无法重试。仍要离开吗？"
+    : "This pending copy could not be stored. Leave and lose the retry option?")) return;
+  action();
+}
+
+// A saved HTML page is untrusted, even when it came from the user's drive.
+// Never open it as a same-origin blob in a web tab.
+function previewDriveSnapshot(html, title) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "driveSnapshot";
+  const close = document.createElement("button");
+  close.className = "ghost";
+  close.textContent = lang === "zh" ? "关闭预览" : "Close preview";
+  close.onclick = () => dialog.close();
+  const frame = document.createElement("iframe");
+  frame.title = title || t.snapLegend;
+  frame.setAttribute("sandbox", "");
+  frame.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">' + html;
+  dialog.setAttribute("aria-label", frame.title);
+  dialog.append(close, frame);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
 }

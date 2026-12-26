@@ -37,9 +37,8 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
 
   function togglePinBookmark(item) {
     var nextPinned = !item.pinned;
-    state.model = Bookmarks.setPinned(state.model, [item.id], nextPinned);
-    persist().then(function (ok) {
-      if (ok) flashStatus(nextPinned ? t.pinAdd : t.pinRemove);
+    Studio.commit(Bookmarks.setPinned(state.model, [item.id], nextPinned), null, { clear: false }).then(function (result) {
+      if (result === "saved") flashStatus(nextPinned ? t.pinAdd : t.pinRemove);
     });
   }
 
@@ -110,7 +109,7 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
         })
       );
     }
-    menu.appendChild(
+    if (!globalThis.driveLibrary) menu.appendChild(
       iconButton("menuItem", t.cardSnap, function () {
         closePopMenus();
         openTagDialog(item);
@@ -151,7 +150,7 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
     bar.className = "cardActions";
     bar.appendChild(
       actBtn("open", "↗", t.openBookmark, function () {
-        window.open(item.url, "_blank", "noopener,noreferrer");
+        if (Bookmarks.isWebUrl(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
       })
     );
     // 与行内 📍 不同，这里需要随置顶变化的 ★/☆ + aria-pressed
@@ -169,7 +168,7 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
     });
     bar.appendChild(pin);
     bar.appendChild(actBtn("edit","✎",t.cardEdit,function(){openTagDialog(item)}));
-    bar.appendChild(
+    if (!globalThis.driveLibrary) bar.appendChild(
       actBtn("snap", "📷", snapshotFor(item) ? t.snapUpdate : t.cardSnap, function () {
         openTagDialog(item);
         var snap = $("snapSection");
@@ -194,7 +193,7 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
 
     var link = document.createElement("a");
     link.className = "cardMain";
-    link.href = item.url;
+    if (Bookmarks.isWebUrl(item.url)) link.href = item.url;
     link.target = "_blank";
     link.rel = "noreferrer noopener";
     link.draggable = false; // 拖拽语义交给卡片级 move-to-folder
@@ -290,7 +289,7 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
     row.appendChild(pickBox(item));
     var link = document.createElement("a");
     link.className = "rowLink";
-    link.href = item.url;
+    if (Bookmarks.isWebUrl(item.url)) link.href = item.url;
     link.target = "_blank";
     link.rel = "noreferrer noopener";
     link.draggable = false;
@@ -409,7 +408,7 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
 
   /* ---------- masonry（瀑布流：最短列优先 + 内容高度自适应） ---------- */
 
-  var masonryResizeTimer = null;
+  var masonryResizeFrame = null;
 
   // Share sizing with the tiles view, including compact density.
   function planMasonryColumns(width) {
@@ -463,10 +462,13 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
 
   function onMasonryResize() {
     if (appState.view !== "bookmarks" || state.view !== "grid") return;
-    clearTimeout(masonryResizeTimer);
-    masonryResizeTimer = setTimeout(function () {
-      if (appState.view === "bookmarks" && state.view === "grid") renderItems();
-    }, 150);
+    if (masonryResizeFrame !== null) return;
+    masonryResizeFrame = requestAnimationFrame(function () {
+      masonryResizeFrame = null;
+      const cards = $("cards");
+      if (appState.view === "bookmarks" && state.view === "grid" &&
+          cards.childElementCount !== planMasonryColumns(cards.clientWidth)) renderItems();
+    });
   }
 
   function renderItems() {
