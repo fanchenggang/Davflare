@@ -559,6 +559,6 @@ describe("extension/quickSave.js passes edge-panel folder/tags/note (round 4)", 
     expect(result).toEqual({ ok: true, status: "restored" });
     const saved = (harness.getCache()!.model as { bookmarks: Array<Record<string, unknown>> })
       .bookmarks;
-    expect(saved[0]).toMatchObject({ folder: "New", tags: ["n1"], note: "replaced" });
+    expect(saved[0]).toMatchObject({ folder: "New", tags: ["t1", "n1"], note: "keepme\n\nreplaced" });
   });
 });

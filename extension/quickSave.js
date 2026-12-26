@@ -78,7 +78,8 @@ var DavflareQuickSave = (function () {
 
     if (cachedModel) {
       var early = Bookmarks.addBookmark(cachedModel, entry);
-      if (!early.added) {
+      if (early.overflow) return { ok: false, kind: "tagLimit" };
+      if (!early.added && !early.merged) {
         return { ok: true, status: "exists" };
       }
 
@@ -129,7 +130,8 @@ var DavflareQuickSave = (function () {
       await safeWriteCache(writeCache, model, res.etag || null);
 
       var add = Bookmarks.addBookmark(model, entry);
-      if (!add.added) {
+      if (add.overflow) return { ok: false, kind: "tagLimit" };
+      if (!add.added && !add.merged) {
         return { ok: true, status: "exists" };
       }
 

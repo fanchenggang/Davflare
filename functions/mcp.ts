@@ -1,4 +1,5 @@
 import { StorageError, storageContext } from "./_storage";
+import { onRequestPost as bookmarksOnPost } from "./api/bookmarks";
 import { authorizeApiKey } from "./api/_apikey";
 import { featureDisabledResponse, loadFeatureFlags } from "./_flags";
 import { onRequestPost as copyOnPost } from "./api/copy";
@@ -125,6 +126,13 @@ function withRequest<T extends { BUCKET: R2Bucket }>(
 function makeApis(context: McpContext): ToolCallApis {
   const origin = new URL(context.request.url).origin;
   return {
+    async bookmarks(args) {
+      const request = cloneApiRequest(context.request, "POST", new URL("/api/bookmarks", origin), {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(args),
+      });
+      return bookmarksOnPost(withRequest(context, request));
+    },
     async list({ path, limit, cursor }) {
       const url = new URL("/api/list", origin);
       url.searchParams.set("path", path);

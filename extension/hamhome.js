@@ -114,14 +114,14 @@ var HamHome = (function () {
     return { ok: true, model: { version: MODEL_VERSION, bookmarks: bookmarks } };
   }
 
-  /** Local mirror of Bookmarks.urlKey: http(s) URLs compare without hash. */
+  /** Share the library comparison rules in the extension. */
   function urlKeyOf(url) {
+    if (globalThis.DavflareBookmarks) return globalThis.DavflareBookmarks.urlKey(url);
     var s = String(url == null ? "" : url).trim();
     if (!s) return "";
     try {
       var u = new URL(s);
       if (u.protocol === "http:" || u.protocol === "https:") {
-        u.hash = "";
         return u.href;
       }
     } catch (err) {
@@ -316,3 +316,4 @@ var HamHome = (function () {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = HamHome;
 }
+globalThis.DavflareHamHome = HamHome;

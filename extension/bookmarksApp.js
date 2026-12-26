@@ -52,7 +52,8 @@ var COPY = {
     importEmpty: "No bookmarks found in this file.",
     importReading: "Reading the backup…",
     importSaving: "Saving {n} new bookmarks to WebDAV…",
-    importSummary: "Read {total} bookmarks. Added {added}, skipped {skipped} duplicates.",
+    mergeOverflow: "Some bookmarks would exceed 32 tags. Those merges were skipped.",
+    importSummary: "Read {total}. Added {added}, merged {merged}, skipped {skipped}, failed {failed}.",
     importNoVersion: "No version received for the existing library. Refresh before importing.",
     importFinish: "Done",
     exportDialogTitle: "Export bookmarks",
@@ -346,7 +347,7 @@ var COPY = {
       "Could not write the snapshot file. Check WebDAV is enabled and the bookmark directory is writable.",
     navTrash: "Trash",
     navDuplicates: "Duplicates",
-    trashHint: "Deleted bookmarks stay here for 30 days.",
+    trashHint: "Bookmarks stay here until you restore them or confirm permanent deletion.",
     trashRestore: "Restore",
     trashRestoreSel: "Restore selected",
     trashDeleteForever: "Delete forever",
@@ -355,15 +356,14 @@ var COPY = {
     trashEmptyConfirm: "Permanently delete all {n} item(s) in the trash? This cannot be undone.",
     trashRestored: "Restored {n} bookmark(s).",
     trashEmptied: "Trash emptied.",
-    trashPurged: "Auto-purged {n} expired item(s).",
     trashDeletedAgo: "Deleted {w}",
     trashEmptyTitle: "Trash is empty",
-    trashEmptyDesc: "Deleted bookmarks land here first — restore them anytime within 30 days.",
+    trashEmptyDesc: "Deleted bookmarks appear here until you restore or permanently delete them.",
     trashPermanentHint: "Deleting here skips the trash permanently.",
     dupHint: "{g} group(s) share the same URL.",
     dupGroupTitle: "{n} copies of one URL",
     dupKeep: "Keep selected, trash the rest",
-    dupKeepOldestAll: "Keep oldest everywhere",
+    dupKeepOldestAll: "Merge all, keep oldest",
     dupKeepDone: "Kept 1, moved {n} duplicate(s) to the trash.",
     dupKeepAllDone: "Kept the oldest in {g} group(s), moved {n} duplicate(s) to the trash.",
     dupEmptyTitle: "No duplicates",
@@ -411,7 +411,8 @@ var COPY = {
     importEmpty: "文件里没有找到可导入的书签。",
     importReading: "正在读取备份…",
     importSaving: "正在将 {n} 条新书签保存到 WebDAV…",
-    importSummary: "读取 {total} 条，新增 {added} 条，跳过重复 {skipped} 条。",
+    mergeOverflow: "部分书签合并后超过 32 个标签，已跳过这些合并。",
+    importSummary: "读取 {total} 条，新增 {added} 条，合并 {merged} 条，跳过 {skipped} 条，失败 {failed} 条。",
     importNoVersion: "未能获取已有书签库的版本，请刷新后再导入。",
     importFinish: "完成",
     exportDialogTitle: "导出书签",
@@ -692,7 +693,7 @@ var COPY = {
       "无法写入快照文件。请确认 WebDAV 已开启，且书签目录可写。",
     navTrash: "回收站",
     navDuplicates: "重复项",
-    trashHint: "已删除的书签在回收站保留 30 天，到期自动清理。",
+    trashHint: "可随时恢复书签。永久删除和清空回收站需要确认。",
     trashRestore: "恢复",
     trashRestoreSel: "恢复所选",
     trashDeleteForever: "彻底删除",
@@ -701,15 +702,14 @@ var COPY = {
     trashEmptyConfirm: "彻底删除回收站中的全部 {n} 项？此操作不可撤销。",
     trashRestored: "已恢复 {n} 个书签。",
     trashEmptied: "回收站已清空。",
-    trashPurged: "已自动清理 {n} 个过期条目。",
     trashDeletedAgo: "删除于 {w}",
     trashEmptyTitle: "回收站是空的",
-    trashEmptyDesc: "删除的书签会先进入回收站，30 天内可随时恢复。",
+    trashEmptyDesc: "删除的书签会先进入回收站，可随时恢复。",
     trashPermanentHint: "这里的删除不可恢复。",
     dupHint: "{g} 组书签共用同一 URL。",
     dupGroupTitle: "同一 URL 的 {n} 个副本",
     dupKeep: "保留所选，其余进回收站",
-    dupKeepOldestAll: "全部保留最早",
+    dupKeepOldestAll: "合并全部，保留最早",
     dupKeepDone: "已保留 1 条，{n} 条重复进入回收站。",
     dupKeepAllDone: "已在 {g} 组中各保留最早 1 条，{n} 条重复进入回收站。",
     dupEmptyTitle: "没有重复书签",
@@ -967,20 +967,14 @@ async function refresh() {
       renderAll();
       return;
     }
-    var model = Bookmarks.parseRemoteLibrary(res);
-    // Trash housekeeping on every load: hard-remove entries older than 30d.
-    var purged = Bookmarks.purgeExpiredTrash(model, Date.now());
-    state.model = purged.model;
+    // Loading a library must never permanently delete trashed bookmarks.
+    state.model = Bookmarks.parseRemoteLibrary(res);
     state.etag = res.etag;
     state.bytes = computeBytes();
     state.syncedAt = Date.now();
     saveCache();
     hideBanner();
     renderAll();
-    if (purged.purged) {
-      flashStatus(fmt(t.trashPurged, { n: purged.purged }));
-      persist(); // keep the remote in sync with the purge; fire-and-forget
-    }
     // Phase 2: keep snapshot badges visible without opening the editor.
     loadSnapshots().then(function () {
       renderItems();
@@ -1964,7 +1958,7 @@ async function undoDelete() {
  * Delete bookmarks by ids with an undo toast. All delete entry points
  * (card menu / card action bar / list row / batch bar) funnel through here.
  * Deletion is soft (trash): rows keep living in the JSON sidecar with a
- * deletedAt stamp for 30 days, and the undo window becomes irrelevant to
+ * deletedAt stamp until explicitly purged, and the undo window becomes irrelevant to
  * data safety — undo just restores instantly.
  */
 async function deleteBookmarksWithUndo(ids, doneMessage) {
@@ -2249,19 +2243,25 @@ function duplicateGroupCard(group) {
 
 /** One-click cleanup: keep the oldest copy in every group, trash the rest. */
 async function keepOldestAllDuplicates() {
-  var groups = Bookmarks.duplicateGroups(state.model);
-  var allOthers = [];
-  for (var i = 0; i < groups.length; i++) {
-    for (var j = 1; j < groups[i].items.length; j++) {
-      allOthers.push(groups[i].items[j].id);
-    }
+  const result = Bookmarks.deduplicate(state.model);
+  if (result.removed.length) {
+    appState.dupKeep = {};
+    const before = state.model;
+    state.model = result.model;
+    clearSelection();
+    renderAll();
+    const message = fmt(t.dupKeepAllDone, { g: result.merged, n: result.removed.length });
+    const token = showUndoToast({
+      message,
+      restore() {
+        if (state.model !== result.model) return t.errConflict;
+        state.model = before;
+        return fmt(t.trashRestored, { n: result.removed.length });
+      },
+    });
+    if (await persist() && pendingUndo === token) flashStatus(message);
   }
-  if (!allOthers.length) return;
-  appState.dupKeep = {};
-  await deleteBookmarksWithUndo(
-    allOthers,
-    fmt(t.dupKeepAllDone, { g: groups.length, n: allOthers.length })
-  );
+  if (result.failed.length) showBanner(t.mergeOverflow);
 }
 
 /** One checkbox driving multi-select; shift-click selects a filtered range. */
@@ -4274,7 +4274,7 @@ async function submitAdd(event) {
     { title: title, url: url, added: Date.now() },
     { overwriteTitle: Boolean(typedTitle) }
   );
-  if (!add.added) {
+  if (!add.added && !add.merged) {
     $("addError").textContent = t.exists;
     return;
   }
@@ -4325,11 +4325,10 @@ async function importChromeBookmarks() {
   }
   walk(tree || [], "");
 
-  var before = state.model.bookmarks.length;
-  state.model = Bookmarks.mergeModels(state.model, { bookmarks: incoming });
-  var added = state.model.bookmarks.length - before;
-  var ok = await persist();
-  if (ok) flashStatus(fmt(added > 0 ? t.importDone : t.importNone, { n: added }));
+  const stats = {};
+  const next = Bookmarks.mergeModels(state.model, { bookmarks: incoming }, stats);
+  if (await Studio.commit(next) === "saved")
+    flashStatus(fmt(t.importSummary, { total: incoming.length, ...stats }));
 }
 
 /**
@@ -4367,11 +4366,10 @@ async function importHamHome() {
     showBanner(t.hhInvalid);
     return;
   }
-  var before = state.model.bookmarks.length;
-  state.model = Bookmarks.mergeModels(state.model, result.model);
-  var added = state.model.bookmarks.length - before;
-  var ok = await persist();
-  if (ok) flashStatus(fmt(added > 0 ? t.hhImported : t.hhNone, { n: added }));
+  const stats = {};
+  const next = Bookmarks.mergeModels(state.model, result.model, stats);
+  if (await Studio.commit(next) === "saved")
+    flashStatus(fmt(t.importSummary, { total: result.model.bookmarks.length, ...stats }));
 }
 
 function downloadText(filename, mime, text) {
@@ -5368,10 +5366,13 @@ async function importBookmarkFile(file) {
     state.etag = latest.etag;
     renderAll();
   }
-  const next = Bookmarks.mergeModels(state.model, res.model);
+  const stats = {};
+  const next = Bookmarks.mergeModels(state.model, res.model, stats);
   const added = next.bookmarks.length - state.model.bookmarks.length;
-  const total = res.model.bookmarks.length;
-  if (added || next.folders.length !== state.model.folders.length) {
+  stats.failed += res.failed;
+  stats.skipped += res.skipped;
+  const total = res.model.bookmarks.length + res.failed + res.skipped;
+  if (added || stats.merged || next.folders.length !== state.model.folders.length) {
     setImportStatus(fmt(t.importSaving, { n: added }));
     const result = await Studio.commit(next, null, { clear: false });
     if (result === "failed") {
@@ -5382,7 +5383,7 @@ async function importBookmarkFile(file) {
       return setImportStatus(Studio.partial(), "err");
     }
   }
-  setImportStatus(fmt(t.importSummary, { total, added, skipped: total - added }), "ok");
+  setImportStatus(fmt(t.importSummary, { total, ...stats }), "ok");
 }
 
 async function onImportFilePicked(event) {

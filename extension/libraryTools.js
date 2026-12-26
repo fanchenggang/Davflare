@@ -99,13 +99,12 @@ var LibraryTools = (() => {
       items.some((i) => codec.urlKey(i.url) !== codec.urlKey(target.url))
     )
       throw Error("Invalid duplicate group");
-    const ordered = [target, ...items.filter((i) => i !== target)];
-    const next = codec.updateBookmark(model, keep, {
-      tags: [...new Set(ordered.flatMap((i) => i.tags))],
-      note: [...new Set(ordered.map((i) => i.note).filter(Boolean))].join(
-        "\n\n",
-      ),
-    });
+    const merged = { ...target };
+    for (const item of items) {
+      if (item !== target && codec.mergeDetails(merged, item) === "overflow")
+        throw new RangeError("Tag limit exceeded");
+    }
+    const next = codec.updateBookmark(model, keep, { tags: merged.tags, note: merged.note });
     return codec.softDeleteBookmarks(
       next,
       items.filter((i) => i !== target).map((i) => i.id),

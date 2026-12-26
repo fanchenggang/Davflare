@@ -189,12 +189,13 @@ describe("extension/hamhome.js exportTo round-trip (#64)", () => {
     expect(rows.find((b: Record<string, unknown>) => String(b.id).startsWith("dav-")).title).toBe("Back");
   });
 
-  test("rejects non-model input; urlKey treats hash URLs as the same page", () => {
+  test("rejects non-model input; keeps distinct URL fragments", () => {
     expect(HamHome.exportTo(null, null, null, NOW).ok).toBe(false);
     const model = { version: 1, bookmarks: [{ id: "a", url: "https://h.example/#top", title: "H", folder: "", tags: [], note: "", added: 1 }], folders: [] };
     const remote = JSON.stringify({ bookmarks: [{ id: "r", url: "https://h.example/", title: "old", description: "", categoryId: null, tags: [], hasSnapshot: false, createdAt: 1, updatedAt: 1 }] });
     const res = HamHome.exportTo(model, remote, null, NOW);
     const rows = JSON.parse(res.meta!).bookmarks;
-    expect(rows.find((b: Record<string, unknown>) => b.id === "r").title).toBe("H");
+    expect(rows.find((b: Record<string, unknown>) => b.id === "r").title).toBe("old");
+    expect(rows).toContainEqual(expect.objectContaining({ title: "H", url: "https://h.example/#top" }));
   });
 });

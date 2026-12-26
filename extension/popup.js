@@ -409,7 +409,11 @@ async function saveCurrent(event, remove=false) {
     added:Date.now()
   };
   const added=existing?null:Bookmarks.addBookmark(before,entry,{ overwriteTitle: true });
-  const next=existing?LibraryTools.change(before,existing,entry,Bookmarks,remove):added.added?added.model:null;
+  if (added?.overflow) {
+    setStatus(state.lang==="zh"?"标签过多或过长，请减少标签。":"Too many tags or a tag is too long.", "err");
+    return;
+  }
+  const next=existing?LibraryTools.change(before,existing,entry,Bookmarks,remove):(added.added || added.merged)?added.model:null;
   if(!next){setStatus(state.t.errConflict,"err");return}
   if(state.offline){state.lastFailure="network";state.ready=false;}
   const saved=!state.offline&&await writeChange(cfg,next);

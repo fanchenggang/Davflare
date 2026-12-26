@@ -345,8 +345,8 @@ const entries: Record<string, DictionaryEntry> = {
     en: "Agents skill (official)",
   },
   agentsSkillHint: {
-    zh: "复制或下载官方 SKILL.md，教 Cursor / Claude / Codex 用现有 /mcp（约 25 个工具）与 Open API：存文件、建分享、publish_site、图床。不新增接口。",
-    en: "Copy or download the official SKILL.md so Cursor / Claude / Codex can use existing /mcp (~25 tools) and Open API: files, shares, publish_site, image host. No new APIs.",
+    zh: "复制或下载官方 SKILL.md，教 Cursor / Claude / Codex 用现有 /mcp（约 26 个工具）与 Open API：存文件、建分享、publish_site、图床。不新增接口。",
+    en: "Copy or download the official SKILL.md so Cursor / Claude / Codex can use existing /mcp (~26 tools) and Open API: files, shares, publish_site, image host. No new APIs.",
   },
   agentsSkillEnvHint: {
     zh: "Skill 与 mcp.json 里只用 ${env:{env}} 占位；先在设置里创建 API Key，再 export {env}=fd_…。",
@@ -463,8 +463,8 @@ const entries: Record<string, DictionaryEntry> = {
   mcpPlayNeedKey: { zh: "请先粘贴 API Key", en: "Paste an API Key first" },
   mcpPlayListTitle: { zh: "1. tools/list", en: "1. tools/list" },
   mcpPlayListHint: {
-    zh: "调用现有 MCP tools/list，应返回约 25 个工具。",
-    en: "Calls existing MCP tools/list — expect about 25 tools.",
+    zh: "调用现有 MCP tools/list，应返回约 26 个工具。",
+    en: "Calls existing MCP tools/list — expect about 26 tools.",
   },
   mcpPlayListAction: { zh: "列出工具", en: "List tools" },
   mcpPlayListOk: { zh: "tools/list 返回 {count} 个工具", en: "tools/list returned {count} tools" },
