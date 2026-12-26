@@ -308,7 +308,7 @@ describe("extension/dav.js putBookmarks", () => {
     const res = await client.putBookmarks({
       html: "<DL><p></DL><p>",
       json: '{"bookmarks":[]}',
-      etag: '"etag-1"',
+      etag: '"etag-1"', pair: { html: '"etag-1"', metadata: '"meta"' },
     });
     expect(res).toEqual({ ok: true, jsonSaved: true, etag: null });
 
@@ -495,7 +495,7 @@ describe("extension/dav.js large-library helpers (#68/#69)", () => {
 
   test("getBookmarks honors If-None-Match and returns notModified on 304", async () => {
     const { client, calls } = clientWith({}, () => ({ status: 304, etag: '"abc"' }));
-    const res = await client.getBookmarks({ ifNoneMatch: '"abc"' });
+    const res = await client.getBookmarks({ ifNoneMatch: '"abc"', pair: {html: '"abc"',metadata: '"side"'} });
     expect(res).toMatchObject({ ok: true, notModified: true, etag: '"abc"' });
     const headers = calls[0].init.headers as Record<string, string>;
     expect(headers["If-None-Match"]).toBe('"abc"');
@@ -543,6 +543,7 @@ describe("extension/dav.js large-library helpers (#68/#69)", () => {
       ok: true,
       jsonSaved: true,
       etag: '"new"',
+      pair: { html: '"new"', metadata: undefined },
     });
   });
 
@@ -616,4 +617,27 @@ test("bookmark reads reject a sidecar from another HTML revision", async () => {
       JSON.stringify({bookmarks:[], davflareRevision:"old"}),
   }));
   expect(await client.getBookmarks()).toMatchObject({ok:false,kind:"conflict"});
+});
+
+test("conditional reads validate both files and reload a mixed 304/200 pair", async () => {
+  const { client, calls } = clientWith({}, (url, init) => {
+    const headers = init.headers as Record<string, string>;
+    if (url.endsWith(".html")) return headers["If-None-Match"]
+      ? { status: 304, etag: '"html"' }
+      : { status: 200, body: "<DL></DL>", etag: '"html"' };
+    return { status: 200, body: '{"bookmarks":[]}', etag: '"new-meta"' };
+  });
+  const response = await client.getBookmarks({
+    ifNoneMatch: '"html"', pair: { html: '"html"', metadata: '"old-meta"' },
+  });
+  expect(calls[1].init.headers).toMatchObject({ "If-None-Match": '"old-meta"' });
+  expect(response).toMatchObject({ ok: true, pair: { html: '"html"', metadata: '"new-meta"' } });
+  expect(response.notModified).not.toBe(true);
+});
+
+test("an old cache without a sidecar validator cannot overwrite a library", async () => {
+  const { client, calls } = clientWith({}, () => ({status: 200}));
+  expect(await client.putBookmarks({ html: "<DL></DL>", json: "{}", etag: '"h"' }))
+    .toMatchObject({ok:false,kind:"conflict"});
+  expect(calls).toHaveLength(0);
 });

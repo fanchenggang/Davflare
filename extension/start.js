@@ -212,7 +212,7 @@
       const startedAt = syncedAt;
       const result = await client.getBookmarks(
         cache?.scope === scope && cache.model && cache.syncedAt
-          ? { ifNoneMatch: cache.etag }
+          ? { ifNoneMatch: cache.etag, pair: cache.pair }
           : {},
       );
       if (syncedAt > startedAt) return;
@@ -236,7 +236,7 @@
         scope,
         model,
         syncedAt: Date.now(),
-        etag: result.etag,
+        etag: result.etag, pair: result.pair,
         bytes: result.notModified
           ? cache.bytes
           : (result.html || "").length + (result.jsonText || "").length,

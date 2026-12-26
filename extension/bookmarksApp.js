@@ -870,7 +870,7 @@ function saveCache() {
   payload[CACHE_KEY] = {
     scope: state.scope,
     model: state.model,
-    etag: state.etag || null,
+    etag: state.etag || null, pair: state.pair,
     syncedAt: state.syncedAt,
     bytes: state.bytes,
   };
@@ -885,7 +885,7 @@ function renderFromCache() {
       Studio.setScope(scope);
       state.scope=scope;
       state.model = Bookmarks.normalizeModel(cache.model);
-      state.etag = cache.etag || null;
+      state.etag = cache.etag || null; state.pair = cache.pair;
       state.syncedAt = cache.syncedAt || 0;
       state.bytes = cache.bytes || 0;
       renderAll();
@@ -913,7 +913,7 @@ function applyExternalCache(cache) {
   // 换掉内存 model/etag 导致写入丢失或条件请求失效。
   if (inflightSync > 0 || state.pending) return;
   state.model = Bookmarks.normalizeModel(cache.model);
-  state.etag = cache.etag || null;
+  state.etag = cache.etag || null; state.pair = cache.pair;
   state.syncedAt = cache.syncedAt || 0;
   state.bytes = cache.bytes || 0;
   renderAll();
@@ -1021,7 +1021,7 @@ async function refresh() {
       renderAll();
       return;
     }
-    var getOpts = state.etag ? { ifNoneMatch: state.etag } : {};
+    var getOpts = state.etag ? { ifNoneMatch: state.etag, pair: state.pair } : {};
     var res = await made.client.getBookmarks(getOpts);
     if(scope!==state.scope)return;
     if (!res.ok) {
@@ -1037,7 +1037,7 @@ async function refresh() {
     }
     // Loading a library must never permanently delete trashed bookmarks.
     state.model = Bookmarks.parseRemoteLibrary(res);
-    state.etag = res.etag;
+    state.etag = res.etag; state.pair = res.pair;
     state.bytes = computeBytes();
     state.syncedAt = Date.now();
     saveCache();
@@ -1069,7 +1069,7 @@ async function persist(onPartial) {
     var put = await made.client.putBookmarks({
       html: Bookmarks.serializeHtml(state.model),
       json: Bookmarks.modelToJsonText(state.model),
-      etag: state.etag,
+      etag: state.etag, pair: state.pair,
     });
     if (put.ok && put.jsonSaved===false) {
       state.etag=put.etag||null;
@@ -1078,7 +1078,7 @@ async function persist(onPartial) {
       return false;
     }
     if (put.ok) {
-      if (put.etag) state.etag = put.etag;
+      state.etag = put.etag || null; state.pair = put.pair;
       state.bytes = computeBytes();
       state.syncedAt = Date.now();
       saveCache();

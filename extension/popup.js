@@ -248,13 +248,13 @@ function setSaveEnabled(enabled, label) {
   btn.textContent = label;
 }
 
-function writeCache(model, etag) {
+function writeCache(model, etag, pair) {
   var normalized = Bookmarks.normalizeModel(model);
   var payload = {};
   payload[CACHE_KEY] = {
     scope: state.scope,
     model: normalized,
-    etag: etag || null,
+    etag: etag || null, pair,
     syncedAt: Date.now(),
     bytes:
       Bookmarks.serializeHtml(normalized).length +
@@ -277,7 +277,7 @@ async function applyLoadedModel(model, etag, options) {
   var opts = options || {};
   if(state.model && Capture.dirty() && !opts.force)return;
   state.model = model;
-  state.etag = etag || null;
+  state.etag = etag || null; state.pair = opts.pair;
 
   var folders = Bookmarks.folderPaths(model);
   var datalist = $("folderOptions");
@@ -353,8 +353,8 @@ async function loadModel(opts) {
     return;
   }
   var model = parseRemoteLibrary(res);
-  writeCache(model, res.etag || null);
-  await applyLoadedModel(model, res.etag || null, options);
+  writeCache(model, res.etag || null, res.pair);
+  await applyLoadedModel(model, res.etag || null, { ...options, pair: res.pair });
 }
 
 /**
@@ -367,7 +367,7 @@ async function softSync(cfg) {
   if (state.ready && !state.exists) setStatus(state.t.syncing);
   try {
     var client = DavflareDav.createDavClient(cfg);
-    var opts = state.etag ? { ifNoneMatch: state.etag } : {};
+    var opts = state.etag ? { ifNoneMatch: state.etag, pair: state.pair } : {};
     var res = await client.getBookmarks(opts);
     if (!res.ok) {
       if (!state.model) {
@@ -385,9 +385,9 @@ async function softSync(cfg) {
     }
     if(!state.ready||Capture.dirty())return;
     var model = parseRemoteLibrary(res);
-    writeCache(model, res.etag || null);
+    writeCache(model, res.etag || null, res.pair);
     // Refresh exists / folders; keep whatever the user already typed.
-    await applyLoadedModel(model, res.etag || null, {});
+    await applyLoadedModel(model, res.etag || null, { pair: res.pair });
   } finally {
     state.syncing = false;
   }
@@ -437,7 +437,7 @@ async function saveCurrent(event, remove=false) {
     if(LibraryTools.scope(await loadConfig())!==state.scope){setStatus(state.t.errConflict,"err");return}
     if(await writeChange(cfg,before)){
       $("undoSave").hidden=true;
-      await applyLoadedModel(before,state.etag,{force:true});
+      await applyLoadedModel(before,state.etag,{force:true,pair:state.pair});
     }else $("undoSave").disabled=false;
   };
   if(!remove)chrome.storage.local.set({popupLastFolder:entry.folder});
@@ -446,7 +446,7 @@ async function saveCurrent(event, remove=false) {
 async function writeChange(cfg,next){
   state.ready=false;$("removeSave").disabled=true;setSaveEnabled(false,state.t.saving);state.lastFailure="";
   const client=DavflareDav.createDavClient(cfg);
-  const put=await client.putBookmarks({html:Bookmarks.serializeHtml(next),json:Bookmarks.modelToJsonText(next),etag:state.etag});
+  const put=await client.putBookmarks({html:Bookmarks.serializeHtml(next),json:Bookmarks.modelToJsonText(next),etag:state.etag,pair:state.pair});
   if(!put.ok||put.jsonSaved===false){
     state.lastFailure=put.kind;
     if (put.pending && put.stored) {
@@ -462,7 +462,7 @@ async function writeChange(cfg,next){
     if(!state.ready){$("viewBtn").classList.remove("hidden");chrome.storage.local.remove(CACHE_KEY)}
     return false;
   }
-  state.model=next;state.etag=put.etag||null;writeCache(next,state.etag);return true;
+  state.model=next;state.etag=put.etag||null;state.pair=put.pair;writeCache(next,state.etag,put.pair);return true;
 }
 
 function renderHeader() {
@@ -680,13 +680,14 @@ async function init() {
   var cache = stored && stored[CACHE_KEY];
   if (cache && cache.model && cache.scope===state.scope) {
     await applyLoadedModel(Bookmarks.normalizeModel(cache.model), cache.etag || null, {
+      pair: cache.pair,
       prefillTitle: true,
       prefillFolder: true,
     });
     // #75 / #69: skip soft-sync when the cache was written recently so Save
     // stays in the 2–3s path instead of re-downloading a large library.
     var syncedAt = typeof cache.syncedAt === "number" ? cache.syncedAt : 0;
-    if (!syncedAt || Date.now() - syncedAt > 120000) {
+    if (!cache.pair || !syncedAt || Date.now() - syncedAt > 120000) {
       softSync(cfg);
     }
     return;

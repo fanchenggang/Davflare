@@ -170,7 +170,7 @@ async function readBookmarksCache() {
   return cache;
 }
 
-async function writeBookmarksCache(model, etag) {
+async function writeBookmarksCache(model, etag, pair) {
   // Best-effort like the popup (#73): large libraries can exceed storage
   // quota; never throw into savePage and abort the WebDAV write.
   try {
@@ -179,7 +179,7 @@ async function writeBookmarksCache(model, etag) {
     payload[CACHE_KEY] = {
       scope: LibraryTools.scope(await loadConfig()),
       model: normalized,
-      etag: etag || null,
+      etag: etag || null, pair,
       syncedAt: Date.now(),
       bytes:
         Bookmarks.serializeHtml(normalized).length +
@@ -232,7 +232,7 @@ async function performSave(title, url, extra) {
       client: DavflareDav.createDavClient(cfg),
       Bookmarks: Bookmarks,
       readCache: readBookmarksCache,
-      writeCache:async(model,etag)=>{if(LibraryTools.scope(cfg)===LibraryTools.scope(await loadConfig()))await writeBookmarksCache(model,etag)},
+      writeCache:async(model,etag,pair)=>{if(LibraryTools.scope(cfg)===LibraryTools.scope(await loadConfig()))await writeBookmarksCache(model,etag,pair)},
       parseRemote: parseRemoteLibrary,
     },
     page

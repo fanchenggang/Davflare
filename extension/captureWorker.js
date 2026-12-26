@@ -22,12 +22,12 @@ var CaptureWorker = (() => {
     const put = await client.putBookmarks({
       html: Bookmarks.serializeHtml(next),
       json: Bookmarks.modelToJsonText(next),
-      etag: res.etag,
+      etag: res.etag, pair: res.pair,
     });
     if (!put.ok) return put;
     if (!put.jsonSaved) return { ok: false, kind: "partial" };
     if (LibraryTools.scope(await loadConfig()) === msg.scope)
-      await writeBookmarksCache(next, put.etag);
+      await writeBookmarksCache(next, put.etag, put.pair);
     return { ok: true, status: "updated" };
   }
   const prefix = "davflare.pending.";
@@ -55,9 +55,9 @@ var CaptureWorker = (() => {
           client: DavflareDav.createDavClient(cfg),
           Bookmarks,
           readCache: async () => null,
-          writeCache: async (model, etag) => {
+          writeCache: async (model, etag, pair) => {
             if (LibraryTools.scope(await loadConfig()) === scope)
-              await writeBookmarksCache(model, etag);
+              await writeBookmarksCache(model, etag, pair);
           },
           parseRemote: parseRemoteLibrary,
         },

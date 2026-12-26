@@ -15,9 +15,9 @@ var DavflareQuickSave = (function () {
    * may reject (quota / serialization). Never let that abort the WebDAV PUT —
    * the popup path already ignores storage errors the same way.
    */
-  async function safeWriteCache(writeCache, model, etag) {
+  async function safeWriteCache(writeCache, model, etag, pair) {
     try {
-      await writeCache(model, etag);
+      await writeCache(model, etag, pair);
     } catch (err) {
       /* ignore — remote write must still proceed */
     }
@@ -88,11 +88,11 @@ var DavflareQuickSave = (function () {
         var putCached = await client.putBookmarks({
           html: Bookmarks.serializeHtml(early.model),
           json: Bookmarks.modelToJsonText(early.model),
-          etag: cachedEtag,
+          etag: cachedEtag, pair: cache.pair,
         });
         if (putCached.jsonSaved===false) return {ok:false,kind:"partial"};
         if (putCached.ok) {
-          await safeWriteCache(writeCache, early.model, putCached.etag || null);
+          await safeWriteCache(writeCache, early.model, putCached.etag || null, putCached.pair);
           return { ok: true, status: early.restored ? "restored" : "saved" };
         }
         if (putCached.kind !== "conflict") {
@@ -127,7 +127,7 @@ var DavflareQuickSave = (function () {
       // Keep cache etag aligned with what we just observed remotely, even
       // before the PUT — so a later conflict path does not re-use a stale
       // If-Match from bookmarksCache. Best-effort: never block the PUT (#73).
-      await safeWriteCache(writeCache, model, res.etag || null);
+      await safeWriteCache(writeCache, model, res.etag || null, res.pair);
 
       var add = Bookmarks.addBookmark(model, entry);
       if (add.overflow) return { ok: false, kind: "tagLimit" };
@@ -138,11 +138,11 @@ var DavflareQuickSave = (function () {
       var put = await client.putBookmarks({
         html: Bookmarks.serializeHtml(add.model),
         json: Bookmarks.modelToJsonText(add.model),
-        etag: res.etag || null,
+        etag: res.etag || null, pair: res.pair,
       });
       if (put.jsonSaved===false) return {ok:false,kind:"partial"};
       if (put.ok) {
-        await safeWriteCache(writeCache, add.model, put.etag || null);
+        await safeWriteCache(writeCache, add.model, put.etag || null, put.pair);
         return { ok: true, status: add.restored ? "restored" : "saved" };
       }
       if (put.kind !== "conflict") {

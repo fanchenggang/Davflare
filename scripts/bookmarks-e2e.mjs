@@ -43,7 +43,7 @@ try {
   assert.equal(first.url, url);
   const stale = await client.getBookmarks();
   cli("update", first.id, "--title", "CLI 编辑", "--if-version", version);
-  const conflict = await client.putBookmarks({ html: stale.html, json: stale.jsonText, etag: stale.etag });
+  const conflict = await client.putBookmarks({ html: stale.html, json: stale.jsonText, etag: stale.etag, pair: stale.pair });
   assert.equal(conflict.kind, "conflict");
   await api("/api/bookmarks", { library, action: "delete", id: first.id, version }, 409);
   assert.equal((await save(url + "more")).status, "saved");

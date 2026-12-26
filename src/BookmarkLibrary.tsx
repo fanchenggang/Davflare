@@ -44,8 +44,10 @@ type Entry = {
   reading?: string;
 };
 type Model = { bookmarks: Entry[]; folders: string[] };
+type Pair = { html: string | null; metadata?: string | null; revision?: string };
 type Pending = { revision: string; etag?: string; json: string };
 type Result = {
+  pair?: Pair;
   pending?: Pending;
   stored?: boolean;
   ok: boolean;
@@ -92,6 +94,7 @@ declare global {
         retryMetadata(saved: Pending): Promise<Result>;
         getBookmarks(): Promise<Result>;
         putBookmarks(body: {
+          pair?: Pair;
           html: string;
           json: string;
           etag?: string;
@@ -126,14 +129,14 @@ export default function BookmarkLibrary({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draftPath, setDraftPath] = useState(path);
   const [model, setModel] = useState<Model>();
-  const [etag, setEtag] = useState<string>();
+  const [pair, setPair] = useState<Pair>();
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const [tag, setTag] = useState("");
   const [folder, setFolder] = useState("");
   const [persisted, setPersisted] = useState(true);
   const [pending, setPending] = useState<Pending>();
-  const [remote, setRemote] = useState<{ model: Model; etag?: string }>();
+  const [remote, setRemote] = useState<{ model: Model; pair?: Pair }>();
   const [undo, setUndo] = useState<Model>();
   const tools = window.DavflareLibraryTools;
   const [trash, setTrash] = useState(false);
@@ -243,7 +246,7 @@ export default function BookmarkLibrary({
     setModel(undefined);
     setDraft(undefined);
     setPending(undefined);
-    setEtag(undefined);
+    setPair(undefined);
     async function read() {
       const saved = await client.pendingWrite();
       if (ignore) return;
@@ -270,7 +273,7 @@ export default function BookmarkLibrary({
         return;
       }
       setModel(codec.parseRemoteLibrary(result));
-      setEtag(result.etag);
+      setPair(result.pair);
     }
     read()
       .catch(() => {
@@ -294,12 +297,12 @@ export default function BookmarkLibrary({
     );
     const latest = await client.getBookmarks();
     if (latest.ok && latest.etag)
-      setRemote({ model: codec.parseRemoteLibrary(latest), etag: latest.etag });
+      setRemote({ model: codec.parseRemoteLibrary(latest), pair: latest.pair });
   }
   function acceptRemote() {
     if (!remote) return;
     setModel(remote.model);
-    setEtag(remote.etag);
+    setPair(remote.pair);
     setRemote(undefined);
     setError("");
     setDraft(undefined);
@@ -342,7 +345,7 @@ export default function BookmarkLibrary({
         return;
       }
       setModel(codec.normalizeModel(JSON.parse(pending.json)));
-      setEtag(result.etag);
+      setPair(result.pair);
       setError("");
       setPending(undefined);
       setDraft(undefined);
@@ -361,14 +364,14 @@ export default function BookmarkLibrary({
       const r = await client.putBookmarks({
         html: codec.serializeHtml(next),
         json: codec.modelToJsonText(next),
-        etag,
+        etag: pair?.html ?? undefined, pair,
       });
       if (!r.ok) {
         if (r.kind === "conflict") await checkConflict();
         else setError(l("写入失败，请重试", "Save failed. Retry."));
         return;
       }
-      setEtag(r.etag);
+      setPair(r.pair);
       if (r.pending) {
         setPersisted(!!r.stored);
         setPending(r.pending);

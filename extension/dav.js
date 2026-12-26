@@ -263,7 +263,7 @@ var DavflareDav = (function () {
     }
 
     // A sidecar changed independently of this HTML must not be silently replaced.
-    let lastPair;
+    // Pair travels with the model, including across popup / worker restarts.
     /**
      * Load the bookmark library. Fetches html + json in parallel (#69).
      * options.ifNoneMatch → conditional GET; 304 yields { notModified: true }.
@@ -281,37 +281,25 @@ var DavflareDav = (function () {
         .then(function (res) {
           return res.status === 416 ? getFile(HTML_PATH, { headers: cond }) : res;
         });
-      var jsonPromise = request("GET", dir + JSON_PATH, {
-        headers: cond,
+      const cached = options.pair?.html === options.ifNoneMatch ? options.pair : undefined;
+      const metaTag = etagForIfMatch(cached?.metadata);
+      const jsonPromise = request("GET", dir + JSON_PATH, {
+        headers: metaTag ? { "If-None-Match": metaTag } : {},
       });
-
-      var html = await htmlPromise;
-      if (html.notModified) {
-        // Settle the companion request; its body is unused on 304.
-        try {
-          await jsonPromise;
-        } catch (err) {
-          /* ignore */
-        }
-        return {
-          ok: true,
-          notModified: true,
-          missing: false,
-          html: "",
-          etag: html.etag || options.ifNoneMatch || null,
-          jsonText: null,
-        };
+      let [html, jres] = await Promise.all([htmlPromise, jsonPromise]);
+      if (!html.ok) return html;
+      if (html.notModified && cached &&
+          ((jres.status === 304 && metaTag) || (jres.status === 404 && cached.metadata === null))) {
+        return { ok: true, notModified: true, missing: false, html: "",
+          etag: html.etag, pair: cached, jsonText: null };
       }
-      if (!html.ok) {
-        try {
-          await jsonPromise;
-        } catch (err2) {
-          /* ignore */
-        }
-        return html;
+      // A mixed 200/304 needs the other body to validate the revision marker.
+      if (jres.status !== 304 && jres.status !== 404 && !jres.ok)
+        return { ok: false, kind: jres.kind || "network" };
+      if (html.notModified || jres.status === 304) {
+        if (!options.ifNoneMatch) return { ok: false, kind: "conflict" };
+        return getBookmarks();
       }
-
-      var jres = await jsonPromise;
       // A missing sidecar is valid on first import. A failed read is not
       // an empty library: writing it back would erase tags, notes and trash.
       if (jres.status !== 404 && !jres.ok) {
@@ -330,8 +318,8 @@ var DavflareDav = (function () {
           return { ok: false, kind: "invalidMetadata" };
         }
       }
-      lastPair = {
-        html: html.etag,
+      const pair = {
+        html: html.etag, revision: marker?.[1],
         metadata: jres.status === 404 ? null : etagForIfMatch(jres.etag) || undefined,
       };
       return {
@@ -339,7 +327,7 @@ var DavflareDav = (function () {
         missing: Boolean(html.missing),
         html: html.text || "",
         etag: html.etag,
-        jsonText: jsonText,
+        jsonText: jsonText, pair,
       };
     }
 
@@ -384,7 +372,7 @@ var DavflareDav = (function () {
         return { ok: false, kind: "conflict" };
       let metaEtag = meta.etag;
       if (meta.text !== saved.json) {
-        if (saved.previousMetadata !== undefined &&
+        if (saved.previousMetadata === undefined ||
             (meta.status === 404 ? null : meta.etag || undefined) !== saved.previousMetadata)
           return { ok: false, kind: "conflict" };
         const match = etagForIfMatch(meta.etag);
@@ -399,14 +387,22 @@ var DavflareDav = (function () {
         if (!result.ok) return { ok: false, kind: result.kind };
         metaEtag = result.etag;
       }
-      lastPair = { html: html.etag, metadata: etagForIfMatch(metaEtag) || undefined };
+      const pair = { html: html.etag, metadata: etagForIfMatch(metaEtag) || undefined, revision: saved.revision };
       await forgetPending(saved);
-      return { ok: true, etag: html.etag, jsonSaved: true };
+      return { ok: true, etag: html.etag, jsonSaved: true, pair };
     }
 
     /** Write html (with If-Match when we know the etag), then json best-effort. */
     async function putBookmarks(payload) {
       payload = payload || {};
+      const pair = payload.pair;
+      const previousMetadata = pair ? pair.metadata : payload.etag ? undefined : null;
+      if (typeof payload.json === "string" &&
+          ((pair && pair.html !== (payload.etag || null)) ||
+           (previousMetadata !== null && !etagForIfMatch(previousMetadata)))) {
+        // Legacy cached models lack a metadata validator. Reload before mutating HTML.
+        return { ok: false, kind: "conflict" };
+      }
       var mk = await ensureDir();
       if (!mk.ok) return mk;
 
@@ -431,8 +427,7 @@ var DavflareDav = (function () {
       if (res.status === 412) return { ok: false, kind: "conflict" };
       if (!res.ok) return { ok: false, kind: res.kind, status: res.status };
 
-      const previousMetadata = lastPair && lastPair.html === (payload.etag || null)
-        ? lastPair.metadata : undefined;
+      let nextPair;
       var jsonSaved = false;
       if (typeof payload.json === "string") {
         var jres = await request("PUT", dir + JSON_PATH, {
@@ -440,18 +435,20 @@ var DavflareDav = (function () {
           headers: {
             "Content-Type": "application/json; charset=utf-8",
             ...(previousMetadata === null ? { "If-None-Match": "*" }
-              : previousMetadata ? { "If-Match": previousMetadata } : {}),
+              : { "If-Match": previousMetadata }),
           },
         });
         jsonSaved = jres.ok;
-        if (jsonSaved) lastPair = { html: res.etag, metadata: etagForIfMatch(jres.etag) || undefined };
+        if (jsonSaved && res.etag) nextPair = { html: res.etag,
+          metadata: etagForIfMatch(jres.etag) || undefined,
+          revision: json !== payload.json ? JSON.parse(json).davflareRevision : undefined };
       }
       if (!jsonSaved && json && json !== payload.json) {
         const pending = { revision: JSON.parse(json).davflareRevision, json, etag: res.etag, previousMetadata };
         const stored = await rememberPending(pending);
         return { ok: true, jsonSaved: false, etag: res.etag, pending, stored };
       }
-      return { ok: true, jsonSaved: jsonSaved, etag: res.etag || null };
+      return { ok: true, jsonSaved: jsonSaved, etag: res.etag || null, pair: nextPair };
     }
 
     return {
