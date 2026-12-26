@@ -10,7 +10,8 @@
 | `npm run test:coverage` | 分别运行 Web 与 Pages、扩展两组测试，检查全局和分组阈值，报告在 `coverage/` 和 `coverage-extension/` |
 | `npm run test:coverage --prefix cli` | CLI 单测和覆盖率阈值 |
 | `npm test --prefix picgo-plugin-davflare` | PicGo 插件 |
-| `npm run build` | TypeScript 检查和 Web 生产构建 |
+| `npm run typecheck` | TypeScript 与 `tsconfig.extension.json` 中的 6 个扩展共享脚本 |
+| `npm run build` | 先执行类型检查，再生成 Web 生产构建 |
 | `npm run test:e2e` | 本地 Pages、R2、API、分享、书签跨端读写与版本冲突、WebDAV 协议测试 |
 | `npm run test:litmus` | 单独运行 WebDAV 的 basic、copymove 和 props |
 | `npm run test:mounts` | 启动独立 Worker 和 Pages，检查 Service Binding、挂载分享、隔离和撤销 |
@@ -22,7 +23,7 @@
 - `test:e2e` 会预置一把无关密钥和一条回收站记录，核对 API 套件清理后两者仍在。套件还会写入站点和 MCP 配置，请勿单独在共享环境运行 `scripts/api-e2e.sh`。
 - `test:e2e` 和 `test:litmus` 要求 PATH 中有 `litmus`，Ubuntu 可用 `sudo apt-get install litmus`。分别用 `LITMUS_TESTS` 和 `TESTS` 指定测试组。
 - 扩展测试需要 `zip` 和 `unzip`。可运行 `bash scripts/package-extension.sh dist-extension both` 同时生成标准版和新标签页版。打包在临时目录进行。开发时如果直接加载 `extension/`，使用 `npm run build:extension` 更新本地网盘脚本，再重新加载扩展。
-- Ego 运行打包后的扩展页面，在临时副本中模拟 Chrome 扩展 API，使用实际的本地 Pages 和 WebDAV。浏览器原生快捷键、右键菜单、权限弹窗仍需用安装后的扩展手动验收。万条列表检查挂载行数和末项可达性，耗时仅作观察。
+- Ego 运行打包后的扩展页面，在临时副本中模拟 Chrome 扩展 API，使用实际的本地 Pages 和 WebDAV。浏览器原生快捷键、右键菜单、权限弹窗仍需用安装后的扩展手动验收。扩展万条列表检查挂载行数和末项可达性，再连续输入 20 个查询，报告从 input 事件到结果 DOM 更新的 P95 和最大耗时，包含防抖时间。P95 目标低于 100 毫秒，受机器负载影响，仅作观察。Web 使用临时的万条数据检查不同高度的卡片、末项编辑和焦点恢复。
 - 扩展 V8 报告包含页面脚本，排除拼音数据和已在主项目统计的构建产物。通过 VM 或浏览器执行的路径不会自动计入单测覆盖率。CI 配置使用覆盖率套件，无需重复执行 `npm test`。
 
 ## 历史回归记录
@@ -512,3 +513,17 @@ npx wrangler pages dev build       # http://localhost:8788，前端 + functions 
 | MUI v7 | @mui/material、@mui/icons-material ^5.15 → ^7.3（emotion 11 不动）；FileGrid 旧 Grid API → `<Grid size={{ xs, sm, md, lg }}>`；Typography `textAlign` system prop → `sx`；Switch 的 `inputProps` v7 已不透传 → `slotProps.input`，且 input 显式 `role="switch"`（原隐式 checkbox），相关测试查询同步更新 | ✅ |
 | e2e 陈旧断言修正 | 「dir share HEAD 200 zip」是 8150589 改 HEAD 语义（默认落地页 text/html）前的残留，在基线 2ad064f 上用 CRA 产物复跑同样失败（170/171）；按 TESTING.md 已记载的现行语义改为「默认 text/html + ?download=1 为 zip」，并把 ?download=1 的 HEAD 单独断言（171 → 172 条） | ✅ **172 断言全过** |
 | 体积对比 | build JS 总量：CRA 766,362 B raw / 231,577 B gzip → Vite+MUI7 731,560 B raw / 229,938 B gzip（raw -4.5%、gzip -0.7%） | ✅ |
+
+### 书签写入恢复
+
+API、CLI 和 MCP 共用 `POST /api/bookmarks`。收到 `partial: true` 后保存响应中的 `library` 和 `revision`，不要重复提交原编辑。用 `davflare bm repair --library bookmarks --revision <revision>` 或 MCP 的 `bookmarks` 工具传入 `{"action":"repair","library":"bookmarks","revision":"<revision>"}`。只会补写 JSON。已恢复时返回 `repaired: false`，远端版本变化会拒绝覆盖并返回 409。
+
+服务端写入前将本轮 JSON 暂存在受保护的 R2 内部目录，计入配额，成功后删除。部分失败时保留到补写完成。若配额不足请先释放空间。客户端直接使用 WebDAV 写入时，仍应在原浏览器页签或原扩展中恢复。
+
+
+### 本地验证补充
+
+- 书签恢复日志计入存储配额，成功补写后删除。配额不足时先释放空间。若服务在日志写入后中断或清理失败，可能留下孤立日志。两个文件分别有版本检查，无法保证跨文件原子提交。
+- `createDavClient({ ...config, onDiagnostic })` 可在本地按需接收请求方法、阶段、状态码、错误类别和耗时。默认关闭，不发送 URL、文件内容、ETag 或凭据。
+- `GET /api/trash` 默认仍返回完整数组。指定 `limit`（1 到 1000）后，下一页游标在 `X-Next-Cursor` 中，原样作为 `cursor` 参数的值进行 URL 编码。过期清理随读取进行，每次请求最多清理 200 项。
+- 用 `npm test -- transferBatch trashApi transfer.test TrashView` 验证大目录传输、分组失败收尾、翻页与共享请求取消。WebDAV 目录复制和移动每批最多 4 项，失败时已完成的文件不会回滚。

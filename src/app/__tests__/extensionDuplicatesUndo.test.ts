@@ -1,3 +1,4 @@
+import { librarySource } from "./librarySource";
 /// <reference types="node" />
 /**
  * #132: duplicates panel must refresh after Undo. Runs the *real* library
@@ -11,7 +12,7 @@ import { createRequire } from "module";
 
 const nodeRequire = createRequire(import.meta.url);
 const extDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../extension");
-const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+const appJs = librarySource(extDir);
 const Bookmarks = nodeRequire("../../../extension/bookmarks.js");
 const BookmarksView = nodeRequire("../../../extension/bookmarksView.js");
 

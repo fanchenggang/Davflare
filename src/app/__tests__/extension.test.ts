@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+import { librarySource } from "./librarySource";
 /// <reference types="node" />
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -151,7 +153,7 @@ describe("Davflare Chrome extension / unpacked source", () => {
     expect(shell).toContain('id="viewSettings"');
     expect(shell).toContain('id="switchSettings"');
     expect(shell).toContain('id="settingsForm"');
-    const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+    const app = librarySource(extDir);
     expect(app).not.toContain("openOptionsPage");
   });
 
@@ -334,7 +336,7 @@ describe("Davflare Chrome extension / release zip", () => {
 });
 
 describe("Davflare Chrome extension / library live refresh (#77)", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const app = librarySource(extDir);
   const shell = fs.readFileSync(path.join(extDir, "bookmarks.html"), "utf8");
   const css = fs.readFileSync(path.join(extDir, "bookmarks.css"), "utf8");
 
@@ -366,123 +368,98 @@ describe("Davflare Chrome extension / library live refresh (#77)", () => {
 });
 
 describe("Davflare Chrome extension / #109 PM hotfix", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
 
-  test("importChromeBookmarks uses ensureBookmarksPermission (same as write-back)", () => {
-    // PM 验收 #108 FAIL：导入曾直调 chrome.permissions.request，跳过 confirm 预提示。
-    expect(app).toMatch(
-      /async function importChromeBookmarks\(\)[\s\S]*?ensureBookmarksPermission\(\)/
-    );
-    const importFn = app.match(
-      /async function importChromeBookmarks\(\)[\s\S]*?(?=\nasync function |\nfunction )/
-    );
-    expect(importFn?.[0]).toBeTruthy();
-    expect(importFn![0]).not.toMatch(
-      /chrome\.permissions\.request\(\s*\{\s*permissions:\s*\[\"bookmarks\"\]/
-    );
-    expect(app).toMatch(
-      /async function exportChromeWrite\(\)[\s\S]*?ensureBookmarksPermission\(\)/
-    );
+  test.each(["importChromeBookmarks", "exportChromeWrite"])("%s requests permission in the click turn", async (action) => {
+    const request = vi.fn().mockResolvedValue(false);
+    const confirm = vi.fn().mockReturnValue(true);
+    const contains = vi.fn();
+    const load = (name: string) => fs.readFileSync(path.join(extDir, "library", name + ".js"), "utf8");
+    const task = runInNewContext(load("transfer") + "\n" + load("editor") + "\n" + action + "()", {
+      chrome: { permissions: { request, contains } }, window: { confirm },
+      t: {}, $: () => ({}), showBanner: vi.fn(),
+    });
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(contains).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledWith({ permissions: ["bookmarks"] });
+    await task;
   });
 
-  test("navButton omits count badge when count is null/undefined", () => {
-    // renderFavoritesNav 传 null；String(null) 曾把字面量 "null" 画上侧栏。
-    expect(app).toMatch(
-      /function navButton\(label, count, active, onClick\)[\s\S]*?if \(count != null\)[\s\S]*?badge\.className = "count"/
-    );
-    expect(app).toContain("navButton(favLabel(entry), null, active,");
-  });
-});
-
-describe("Davflare Chrome extension / #107 snapshot capture + bookmarks perm", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
-
-
-  test("capture requests page host permission before tabs.create / executeScript", () => {
-    // Root cause of PM 404-noise + "Could not capture": executeScript needs
-    // optional_host_permissions for the bookmark origin; activeTab alone is not enough.
-    expect(app).toContain("function ensureCaptureHostPermission");
-    expect(app).toContain("function isCapturableUrl");
-    const captureFn = app.match(
-      /async function captureSnapshotFor\(bookmark\)[\s\S]*?(?=\nasync function |\nfunction fetchSnapshotHtml)/
-    );
-    expect(captureFn?.[0]).toBeTruthy();
-    const body = captureFn![0];
-    expect(body.indexOf("ensureCaptureHostPermission")).toBeGreaterThan(-1);
-    expect(body.indexOf("ensureCaptureHostPermission")).toBeLessThan(
-      body.indexOf("chrome.tabs.create")
-    );
-    expect(body.indexOf("ensureCaptureHostPermission")).toBeLessThan(
-      body.indexOf("chrome.scripting.executeScript")
-    );
-    // Distinguish load / inject / write failures.
-    expect(app).toContain("snapHostDenied");
-    expect(app).toContain("snapInjectFail");
-    expect(app).toContain("snapLoadFail");
-    expect(app).toContain("snapWriteFail");
-    expect(app).toContain("snapRestricted");
-  });
-
-  test("loadSnapshots treats missing snapshots.json as empty index", () => {
-    const loadFn = app.match(
-      /async function loadSnapshots\(\)[\s\S]*?(?=\nasync function persistSnapshots)/
-    );
-    expect(loadFn?.[0]).toBeTruthy();
-    expect(loadFn![0]).toMatch(/softEmpty/);
-    expect(loadFn![0]).toMatch(/Snapshots\.normalize\(null\)/);
-    expect(loadFn![0]).toMatch(/status === 404/);
-  });
-
-  test("ensureBookmarksPermission preserves user gesture (no contains before request)", () => {
-    const ensureFn = app.match(
-      /async function ensureBookmarksPermission\(\)[\s\S]*?(?=\nfunction collectSubtreeUrls)/
-    );
-    expect(ensureFn?.[0]).toBeTruthy();
-    // Must not await contains() before request — that burns the click gesture.
-    expect(ensureFn![0]).not.toMatch(
-      /await chrome\.permissions\.contains[\s\S]*?permissions\.request/
-    );
-    expect(ensureFn![0]).toMatch(
-      /chrome\.permissions\.request\(\s*\{\s*permissions:\s*\[\"bookmarks\"\]/
-    );
-    // Gate availability on permissions API, not chrome.bookmarks (undefined until granted).
-    expect(app).toMatch(
-      /function chromeBookmarksAvailable\(\)[\s\S]*?!!chrome\.permissions/
-    );
-    expect(app).toContain("exportChromeDeniedHint");
-    expect(app).toContain("warmBookmarksPermissionCache");
+  test("favorite navigation hides null counts and keeps a numeric zero", () => {
+    const source = fs.readFileSync(path.join(extDir, "library/navigation.js"), "utf8");
+    const nav = runInNewContext(source + "\nnavButton", {document});
+    const click = vi.fn();
+    const favorite = nav("Docs", null, true, click);
+    expect(favorite.textContent).toBe("Docs");
+    expect(favorite.getAttribute("aria-current")).toBe("true");
+    favorite.click();
+    expect(click).toHaveBeenCalledOnce();
+    expect(nav("News", 0, false, click).querySelector(".count").textContent).toBe("0");
   });
 });
 
-describe("Davflare Chrome extension / #112 snapshot index first-create 412", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
-  const dav = fs.readFileSync(path.join(extDir, "dav.js"), "utf8");
+describe("snapshot permission and conditional index updates", () => {
+  function fixture() {
+    const client = { getFile:vi.fn(), putFile:vi.fn(), deleteFile:vi.fn() };
+    const status = document.createElement("span");
+    const appState = {snapshots:{version:1,snapshots:[{id:"old",url:"https://example.org"}]},snapshotsEtag:'"v1"'};
+    const chrome = {permissions:{request:vi.fn().mockResolvedValue(false)}, tabs:{create:vi.fn()}, scripting:{executeScript:vi.fn()}};
+    const source = fs.readFileSync(path.join(extDir, "library/snapshots.js"), "utf8");
+    const api = runInNewContext(source + "\n({loadSnapshots,persistSnapshots,captureSnapshotFor,deleteSnapshot})", {
+      appState, chrome, URL, Snapshots:nodeRequire("../../../extension/snapshots.js"),
+      $:()=>status, t:{snapHostDenied:"denied",snapRestricted:"restricted",snapConflict:"conflict"},
+      makeClient:async () => ({cfg:{instanceUrl:"https://drive.example"},client}),
+      tagDialogBookmark:null, renderItems:vi.fn(),
+    });
+    return {client,status,appState,chrome,api};
+  }
 
-
-  test("putFile refuses If-Match * / junk (would 412 on missing object)", () => {
-    expect(dav).toContain("function etagForIfMatch");
-    expect(dav).toMatch(/etagForIfMatch\([\s\S]*?s === "\*"/);
-    expect(dav).toMatch(/var match = etagForIfMatch\(etag\)/);
-    expect(dav).toMatch(/var match = etagForIfMatch\(payload\.etag\)/);
+  test("a denied permission never opens a tab or injects a script", async () => {
+    const {chrome,api,status} = fixture();
+    await api.captureSnapshotFor({url:"chrome://settings"});
+    expect(status.textContent).toBe("restricted");
+    const task = api.captureSnapshotFor({url:"https://example.org/path"});
+    expect(chrome.permissions.request).toHaveBeenCalledWith({origins:["https://example.org/*"]});
+    await task;
+    expect(status.textContent).toBe("denied");
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(chrome.scripting.executeScript).not.toHaveBeenCalled();
   });
 
-  test("persistSnapshots retries 412 without wiping in-memory upserts", () => {
-    const persistFn = app.match(
-      /async function persistSnapshots\(\)[\s\S]*?(?=\nfunction renderSnapSection)/
-    );
-    expect(persistFn?.[0]).toBeTruthy();
-    const body = persistFn![0];
-    expect(body).toContain('var pending = appState.snapshots;');
-    expect(body).toContain("writeOnce(null)");
-    expect(body).toContain("rememberEtag");
-    expect(body).not.toMatch(
-      /kind === "conflict"[\s\S]*?await loadSnapshots\(\)/
-    );
+  test("only a missing index resets the local version", async () => {
+    const {api,client,appState} = fixture();
+    client.getFile.mockResolvedValueOnce({ok:false,status:503}).mockResolvedValueOnce({ok:true,text:"broken",etag:"v2"}).mockResolvedValueOnce({ok:false,status:404});
+    expect(await api.loadSnapshots()).toBe(false);
+    expect(await api.loadSnapshots()).toBe(false);
+    expect(appState.snapshotsEtag).toBe('"v1"');
+    expect(await api.loadSnapshots()).toBe(true);
+    expect(appState.snapshots.snapshots).toEqual([]);
+    expect(appState.snapshotsEtag).toBeNull();
+  });
+
+  test("a missing index retries create-only without losing the pending entry", async () => {
+    const {api,client,appState} = fixture();
+    const next = appState.snapshots;
+    client.putFile.mockResolvedValueOnce({ok:false,kind:"conflict"}).mockResolvedValueOnce({ok:true});
+    client.getFile.mockResolvedValueOnce({ok:true,missing:true}).mockResolvedValueOnce({ok:true,etag:"v2",text:JSON.stringify(next,null,2)});
+    expect(await api.persistSnapshots(client,next,'"v1"')).toBe(true);
+    expect(client.putFile.mock.calls[1].slice(3)).toEqual([null,{createOnly:true}]);
+    expect(appState.snapshotsEtag).toBe("v2");
+  });
+
+  test("a concurrent change blocks index replacement and deletion of the old file", async () => {
+    const {api,client,appState,status} = fixture();
+    client.putFile.mockResolvedValue({ok:false,kind:"conflict"});
+    client.getFile.mockResolvedValue({ok:true,etag:"v2",text:JSON.stringify(appState.snapshots)});
+    await api.deleteSnapshot({id:"old"});
+    expect(client.putFile).toHaveBeenCalledTimes(1);
+    expect(client.deleteFile).not.toHaveBeenCalled();
+    expect(appState.snapshotsEtag).toBe("v2");
+    expect(status.textContent).toBe("conflict");
   });
 });
 
 describe("Davflare Chrome extension / round-2 library UX (undo, keyboard, menus)", () => {
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const html = fs.readFileSync(path.join(extDir, "bookmarks.html"), "utf8");
   const css = fs.readFileSync(path.join(extDir, "bookmarks.css"), "utf8");
   const popupHtml = fs.readFileSync(path.join(extDir, "popup.html"), "utf8");
@@ -565,7 +542,7 @@ describe("Davflare Chrome extension / round-2 library UX (undo, keyboard, menus)
 });
 
 describe("Davflare Chrome extension / #126 folder delete count + ⋯ menu arrows + 1.3.12", () => {
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const Bookmarks = nodeRequire("../../../extension/bookmarks.js");
 
   /** Slice `start` … its matching close brace out of appJs (skips strings). */
@@ -718,7 +695,7 @@ describe("Davflare Chrome extension / #126 folder delete count + ⋯ menu arrows
 });
 
 describe("Davflare Chrome extension / #130 re-saving a trashed URL keeps the original entry", () => {
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const popupJs = fs.readFileSync(path.join(extDir, "popup.js"), "utf8");
   const quickJs = fs.readFileSync(path.join(extDir, "quickSave.js"), "utf8");
 
@@ -765,7 +742,7 @@ describe("Davflare Chrome extension / round 4: edge panel + save link + polish",
   const popupHtml = fs.readFileSync(path.join(extDir, "popup.html"), "utf8");
   const popupJs = fs.readFileSync(path.join(extDir, "popup.js"), "utf8");
   const popupCss = fs.readFileSync(path.join(extDir, "popup.css"), "utf8");
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const css = fs.readFileSync(path.join(extDir, "bookmarks.css"), "utf8");
   const edgePanelJs = fs.readFileSync(path.join(extDir, "edgePanel.js"), "utf8");
 

@@ -36,8 +36,9 @@ function setup() {
     });
   });
   const client = createDavClient({ ...base, fetchImpl });
-  const write = () =>
-    client.putBookmarks({
+  const write = async () =>
+    createDavClient({ ...base, fetchImpl }).putBookmarks({
+      pair: (await client.getBookmarks()).pair,
       html: "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL></DL>",
       json: '{"bookmarks":[{"note":"draft"}]}',
       etag: '"1"',

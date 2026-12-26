@@ -188,3 +188,18 @@ describe("TrashView", () => {
     expect(screen.getByText("a.txt")).toBeInTheDocument();
   });
 });
+
+test("loading the next trash page preserves selection", async () => {
+  mockListTrash.mockImplementationOnce(({ next }) => { next("cursor"); return [item]; })
+    .mockImplementationOnce(({ cursor, next }) => {
+      expect(cursor).toBe("cursor");
+      next();
+      return [{...item, name: "b.txt", originalKey: "b.txt", trashKey: "t2"}];
+    });
+  render(<TrashView onNotify={vi.fn()} />);
+  fireEvent.click(await screen.findByText("a.txt"));
+  fireEvent.click(screen.getByText(strings.trashMore));
+  expect(await screen.findByText("b.txt")).toBeInTheDocument();
+  expect(screen.queryByText(strings.trashMore)).toBeNull();
+  expect(screen.getByRole("button", { name: strings.restoreBtn })).toBeEnabled();
+});

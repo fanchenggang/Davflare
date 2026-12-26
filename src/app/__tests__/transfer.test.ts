@@ -73,6 +73,7 @@ describe("transfer / fetchPath", () => {
     const items = await fetchPath("");
     expect(mockAuthFetch).toHaveBeenCalledWith("/webdav/", {
       method: "PROPFIND",
+      signal: expect.any(AbortSignal),
       headers: { Depth: "1" },
     });
     expect(items).toHaveLength(1);
@@ -259,4 +260,25 @@ test("successful MOVE updates pinned descendants, while COPY and failed MOVE lea
     await copyPaste("docs", "renamed", true);
     expect(loadShortcuts(scope)).toEqual([{path:"renamed/",name:"renamed"},{path:"renamed/sub/",name:"Sub"}]);
   } finally { vi.mocked(getCredentials).mockReturnValue(null); }
+});
+
+test("only the final reader cancels a shared directory request", async () => {
+  const a = new AbortController(), b = new AbortController();
+  mockAuthFetch.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener("abort", () => reject(init.signal.reason));
+  }));
+  const first = fetchPath("/", a.signal), second = fetchPath("/", b.signal);
+  expect(mockAuthFetch).toHaveBeenCalledTimes(1);
+  const shared = mockAuthFetch.mock.calls[0][1].signal;
+  a.abort();
+  await expect(first).rejects.toMatchObject({ name: "AbortError" });
+  expect(shared.aborted).toBe(false);
+  b.abort();
+  await expect(second).rejects.toMatchObject({ name: "AbortError" });
+  expect(shared.aborted).toBe(true);
+  mockAuthFetch.mockResolvedValueOnce(propfindResponse(PROPFIND_ROOT_ONE_FILE));
+  const result = await Promise.all([fetchPath("/"), fetchPath("/")]);
+  expect(result[0]).toHaveLength(1);
+  expect(result[0]).toEqual(result[1]);
+  expect(mockAuthFetch).toHaveBeenCalledTimes(2);
 });

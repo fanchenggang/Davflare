@@ -19,38 +19,6 @@ const TRASH_PREFIX = "_$flaredrive$/trash/";
 const PURGE_BATCH_MAX = 200;
 const DELETE_LOCK_TTL_MS = 60 * 60 * 1000;
 
-// 惰性过期清理：打开回收站时顺手删除超龄条目（Pages Functions 无定时触发器）。
-// 每次最多清 PURGE_BATCH_MAX 条，避免长耗时；剩余的下一次打开继续。
-async function purgeExpiredTrash(bucket: R2Bucket, retentionDays: number) {
-  if (retentionDays < 0) return;
-  const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
-  const objects = await listObjects(bucket, TRASH_PREFIX);
-  let purged = 0;
-  for (const object of objects) {
-    const rest = object.key.slice(TRASH_PREFIX.length);
-    if (!rest.endsWith(".json") || rest.includes("/")) continue;
-    if (purged >= PURGE_BATCH_MAX) break;
-    const data = await bucket.get(object.key);
-    if (data === null) continue;
-    let deletedAt = "";
-    try {
-      const meta = (await data.json()) as { deletedAt?: string };
-      deletedAt = String(meta.deletedAt || "");
-    } catch {
-      continue;
-    }
-    const ts = Date.parse(deletedAt);
-    if (!Number.isFinite(ts) || ts > cutoff) continue;
-    const trashId = rest.replace(/\.json$/, "");
-    const descendants = await listObjects(bucket, `${TRASH_PREFIX}${trashId}/`);
-    for (const item of descendants) {
-      await bucket.delete(item.key);
-    }
-    await bucket.delete(object.key);
-    purged += 1;
-  }
-}
-
 function retentionDaysFrom(env: TrashEnv): number {
   const raw = env.TRASH_RETENTION_DAYS;
   if (raw === undefined || raw === "") return 30;
@@ -86,33 +54,47 @@ function createTrashId() {
   return `${Date.now()}-${random}`;
 }
 
-async function listTrashItems(bucket: R2Bucket) {
-  const objects = await listObjects(bucket, TRASH_PREFIX);
+// One pass over top-level markers. A folder with thousands of discarded files
+// contributes one prefix, not thousands of metadata reads.
+async function listTrashItems(bucket: R2Bucket, retention: number, query: URLSearchParams) {
+  const paged = query.has("limit") || query.has("cursor");
+  const limit = paged ? Number(query.get("limit") ?? 100) : 1000;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) return textResponse("Invalid limit", 400);
+  const cutoff = retention < 0 ? -Infinity : Date.now() - retention * 86400000;
   const items: Array<Record<string, unknown>> = [];
-
-  for (const object of objects) {
-    const rest = object.key.slice(TRASH_PREFIX.length);
-    if (!rest.endsWith(".json") || rest.includes("/")) continue;
-    const data = await bucket.get(object.key);
-    if (data === null) continue;
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = (await data.json()) as Record<string, unknown>;
-    } catch {
-      // 单个损坏的回收站元数据不应让整个列表 500，跳过即可。
-      continue;
+  let cursor = query.get("cursor") || undefined;
+  let purged = 0;
+  do {
+    const page: R2Objects = await bucket.list({prefix: TRASH_PREFIX, delimiter: "/", cursor, limit});
+    for (const object of page.objects) {
+      const rest = object.key.slice(TRASH_PREFIX.length);
+      if (!rest.endsWith(".json") || rest.includes("/")) continue;
+      const data = await bucket.get(object.key);
+      if (!data) continue;
+      let meta: Record<string, unknown>;
+      try { meta = await data.json(); } catch { continue; }
+      const trashKey = rest.slice(0, -5);
+      if (purged < PURGE_BATCH_MAX && Date.parse(String(meta?.deletedAt)) <= cutoff) {
+        const children = await listObjects(bucket, TRASH_PREFIX + trashKey + "/");
+        for (let index = 0; index < children.length; index += 100) {
+          await bucket.delete(children.slice(index, index + 100).map(item => item.key));
+        }
+        await bucket.delete(object.key);
+        purged++;
+        continue;
+      }
+      if (!meta?.originalKey) continue;
+      items.push({ trashKey, originalKey: meta.originalKey,
+        name: meta.name || basename(String(meta.originalKey)), deletedAt: meta.deletedAt,
+        size: Number(meta.size) || 0 });
     }
-    if (!parsed.originalKey) continue;
-    items.push({
-      trashKey: rest.replace(/\.json$/, ""),
-      originalKey: parsed.originalKey,
-      name: parsed.name || basename(String(parsed.originalKey || "")),
-      deletedAt: parsed.deletedAt,
-      size: Number(parsed.size) || 0,
-    });
-  }
-
-  return items;
+    const next = page.truncated ? page.cursor : undefined;
+    if (next && next === cursor) throw Error("Trash cursor did not advance");
+    cursor = next;
+  } while (cursor && (!paged || !items.length));
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (cursor) headers.set("X-Next-Cursor", cursor);
+  return new Response(JSON.stringify(items), { headers });
 }
 
 export const onRequestGet: PagesFunction<TrashEnv> = async (context) => {
@@ -126,11 +108,7 @@ export const onRequestGet: PagesFunction<TrashEnv> = async (context) => {
   ))) {
     return textResponse("Unauthorized", 401);
   }
-  await purgeExpiredTrash(env.BUCKET, retentionDaysFrom(env));
-  return new Response(
-    JSON.stringify(await listTrashItems(env.BUCKET)),
-    { headers: { "Content-Type": "application/json" } }
-  );
+  return listTrashItems(env.BUCKET, retentionDaysFrom(env), new URL(request.url).searchParams);
 };
 
 export const onRequestPost: PagesFunction<TrashEnv> = async (context) => {

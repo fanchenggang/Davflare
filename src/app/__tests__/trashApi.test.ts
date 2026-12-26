@@ -479,3 +479,26 @@ describe("trash lazy expiry purge", () => {
     expect(bucket.has(`${TRASH_PREFIX}folder/deep.json`)).toBe(true);
   });
 });
+
+test("trash cursors traverse folder prefixes and read each marker once", async () => {
+  const bucket = new InMemoryBucket();
+  bucket.seed(["a", "b"].flatMap(id => [
+    { key: TRASH_PREFIX + id + ".json", body: JSON.stringify({originalKey: id, deletedAt: new Date().toISOString()}) },
+    { key: TRASH_PREFIX + id + "/file.json", body: "nested" },
+  ]));
+  const reads = vi.spyOn(bucket, "get");
+  const list = (search: string) => onRequestGet(makeContext(get("/api/trash" + search), makeEnv(bucket)));
+  expect((await list("?limit=0")).status).toBe(400);
+  const found: unknown[] = [];
+  let cursor = "";
+  do {
+    const res = await list("?limit=1&cursor=" + encodeURIComponent(cursor));
+    const page = await res.json() as unknown[];
+    expect(page.length).toBeLessThanOrEqual(1);
+    found.push(...page);
+    cursor = res.headers.get("X-Next-Cursor") || "";
+  } while (cursor);
+  expect(found).toMatchObject([{trashKey:"a"}, {trashKey:"b"}]);
+  expect(reads.mock.calls.filter(([key]) => key.startsWith(TRASH_PREFIX))).toHaveLength(2);
+  expect(await (await list("")).json()).toEqual(found);
+});

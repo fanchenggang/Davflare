@@ -441,6 +441,7 @@ sitesCmd
 
 const bookmarks = program.command("bookmarks").alias("bm").description("管理书签库，默认输出 JSON");
 const actions = {
+  repair: "按失败响应中的 revision 恢复书签元数据",
   list: "列出书签", search: "搜索标题、网址、目录、标签和备注", get: "查看单条书签",
   add: "收藏网址，重复时合并标签和备注", update: "修改书签", delete: "移入回收站",
   move: "移动到目录", tag: "增减标签", pin: "置顶", unpin: "取消置顶",
@@ -458,6 +459,7 @@ for (const [action, description] of Object.entries(actions)) {
     .option("--library <path>", "网盘内的书签库路径，默认 bookmarks")
     .option("--if-version <version>", "仅针对指定版本操作");
   const many = ["delete", "restore", "move", "tag", "pin", "unpin", "purge"].includes(action);
+  if (action === "repair") cmd.requiredOption("--revision <revision>", "待恢复的 HTML 版本");
   if (many) cmd.argument("<ids...>", "书签 ID，可指定多个");
   if (["get", "update"].includes(action)) cmd.argument("<id>");
   if (action === "search") cmd.argument("<query>");

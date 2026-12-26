@@ -107,3 +107,13 @@ test("a rejected write leaves the form usable and honours later edits on undo", 
   expect(f.showUndoToast.mock.calls[0][0].restore()).toContain("skipped");
   expect(f.state.model.title).toBe("later edit");
 });
+
+test("navigation is derived once per model and drops stale counts on edits", () => {
+  const view = { tagList:vi.fn(() => []), folderTree:vi.fn(() => ({})) };
+  const codec = { duplicateGroups:vi.fn(() => []) };
+  const model = {bookmarks:[{pinned:true,reading:"later"},{deleted:true},{}]};
+  expect(actions.summary(model,codec,view)).toMatchObject({live:2,pinned:1,later:1,trash:1});
+  actions.summary(model,codec,view);
+  expect(view.folderTree).toHaveBeenCalledTimes(1);
+  expect(actions.summary({bookmarks:[]},codec,view).live).toBe(0);
+});

@@ -115,8 +115,10 @@ test("same HTML gets a fresh revision on metadata changes and initial creation c
     },
   });
   const html = B.serializeHtml(sample());
-  await client.putBookmarks({ html, json: "{}" });
-  await client.putBookmarks({ html, json: "{}", etag: '"1"' });
+  const first = await client.putBookmarks({ html, json: "{}" });
+  expect(first.pair).toMatchObject({ html: '"1"', metadata: '"1"' });
+  const second = await client.putBookmarks({ html, json: "{}", etag: first.etag, pair: first.pair });
+  expect(second.jsonSaved).toBe(true);
   expect(writes[0].headers).toMatchObject({ "If-None-Match": "*" });
   expect(writes[1].headers).toMatchObject({ "If-Match": '"1"' });
   expect(writes[0].body).not.toEqual(writes[1].body);

@@ -431,3 +431,9 @@ describe("bookmarks CLI", () => {
     expect(mocks.api.bookmarks).toHaveBeenCalledWith({action:"purge",ids:["abc"],confirm:true});
   });
 });
+
+it("forwards only the selected library and failed revision to repair", async () => {
+  mocks.api.bookmarks.mockResolvedValue({ repaired: true });
+  await runCli("bm", "repair", "--library", "work", "--revision", "attempt-1");
+  expect(mocks.api.bookmarks).toHaveBeenCalledWith({action:"repair", library:"work", revision:"attempt-1"});
+});

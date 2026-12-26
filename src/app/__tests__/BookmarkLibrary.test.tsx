@@ -482,3 +482,20 @@ test("storage failure warns before closing the only pending copy", async () => {
     confirm.mockRestore();
   }
 });
+
+test("Web library bounds 10,000 cards, finds the final entry and resets filters", async ({ onTestFinished }) => {
+  const height = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(480);
+  onTestFinished(() => height.mockRestore());
+  const json = JSON.stringify({version:1,bookmarks:Array.from({length:10000},(_,i)=>({
+    id:String(i), title:"Card #"+i,url:"https://example.org/"+i, tags:["example"],note:"notes".repeat(i%8)
+  }))});
+  api.mockImplementation(async url => new Response(String(url).endsWith(".json") ? json : "", {headers:{etag:'"large"'}}));
+  render(<BookmarkLibrary user="demo" close={vi.fn()} />);
+  await screen.findByText("Card #0", {}, {timeout:3000});
+  expect(screen.getAllByRole("link").length).toBeLessThan(100);
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search,{target:{value:"Card #9999"}});
+  expect(await screen.findByText("Card #9999")).toBeInTheDocument();
+  fireEvent.change(search,{target:{value:""}});
+  expect(await screen.findByText("Card #0")).toBeInTheDocument();
+});

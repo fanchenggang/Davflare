@@ -210,3 +210,57 @@ test("rejects mismatched paired files, folder collisions and incomplete selectio
   expect((await request("list")).status).toBe(409);
   expect((await request("add", { library: "a-file/nested", url })).status).toBe(409);
 });
+
+test("repair after a failed metadata PUT is conditional, scoped and idempotent", async () => {
+  const original = bucket.put.bind(bucket);
+  let fail = true;
+  vi.spyOn(bucket, "put").mockImplementation(async (...args) => {
+    if (fail && args[0] === "bookmarks/bookmarks.json") throw Error("unavailable");
+    return original(...args);
+  });
+  const { revision } = await (await request("add", { url, note: "draft" })).json() as any;
+  expect(revision).toBeTruthy();
+  const html = await bucket.head("bookmarks/bookmarks.html");
+  expect((await request("repair")).status).toBe(400);
+  expect((await request("repair", { revision, library: "other" })).status).toBe(409);
+  expect((await request("repair", { revision: "stale" })).status).toBe(409);
+  expect((await request("repair", { revision })).status).toBe(503);
+  fail = false;
+  expect(await run("repair", { revision })).toMatchObject({ repaired: true });
+  expect(await run("repair", { revision })).toMatchObject({ repaired: false });
+  expect((await bucket.head("bookmarks/bookmarks.html"))?.etag).toBe(html?.etag);
+  expect((await run("list")).items[0].note).toBe("draft");
+});
+
+test("repair refuses an independently edited sidecar", async () => {
+  const { item } = await run("add", { url });
+  const original = bucket.put.bind(bucket);
+  vi.spyOn(bucket,"put").mockImplementation(async (...args) => {
+    if (args[0] === "bookmarks/bookmarks.json") return null as never;
+    return original(...args);
+  });
+  const { revision } = await (await request("update", {id:item.id,note:"mine"})).json() as any;
+  bucket.seed([{ key:"bookmarks/bookmarks.json",body:'{"bookmarks":[]}' }]);
+  expect((await request("repair",{revision})).status).toBe(409);
+});
+
+test("API and browser search use the same site boundary and multi-word matcher", async () => {
+  await run("add",{url, note:"quick guide"});
+  expect((await run("search",{query:"site:example.org quick guide"})).total).toBe(1);
+  expect((await run("search",{query:"site:ample.org quick"})).total).toBe(0);
+});
+
+test("a lost HTML response returns the exact recoverable revision", async () => {
+  const original = bucket.put.bind(bucket);
+  vi.spyOn(bucket, "put").mockImplementation(async (...args) => {
+    const saved = await original(...args);
+    if (args[0] === "bookmarks/bookmarks.html") throw Error("lost response");
+    return saved;
+  });
+  const response = await request("add", {url, note: "lost response"});
+  expect(response.status).toBe(503);
+  const {revision} = await response.json() as {revision:string};
+  expect(await (await request("list")).json()).toMatchObject({partial:true, revision});
+  expect(await run("repair", {revision})).toMatchObject({repaired:true});
+  expect((await run("list")).items[0].note).toBe("lost response");
+});

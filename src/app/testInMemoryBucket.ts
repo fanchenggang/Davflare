@@ -419,6 +419,8 @@ export class InMemoryBucket {
     let lastEmitted = "";
 
     for (const key of allKeys) {
+      // A rolled-up prefix is one result; resuming its cursor skips its descendants.
+      if (delimiter && after.endsWith(delimiter) && key.startsWith(after)) continue;
       if (objects.length + delimitedPrefixes.length >= maxResults) {
         truncated = true;
         break;

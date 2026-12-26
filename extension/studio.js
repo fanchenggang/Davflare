@@ -107,9 +107,7 @@ var Studio = (() => {
       pinned,
       now: Date.now(),
     };
-    const result = items.filter((i) =>
-      LibraryTools.matches(i, opts, PINYIN, BookmarksView),
-    );
+    const result = items.filter(LibraryTools.createMatcher(opts, PINYIN, BookmarksView));
     const metric =
       group === "visited" ? "time" : group === "frequent" ? "count" : "";
     if (metric)
@@ -158,7 +156,7 @@ var Studio = (() => {
       items.length;
     $("resultCount").textContent = String(items.length);
     $("laterCount").textContent = String(
-      liveBookmarks().filter((item) => item.reading === "later").length,
+      LibraryActions.summary(state.model, Bookmarks, BookmarksView).later,
     );
     $("navLater").classList.toggle(
       "active",

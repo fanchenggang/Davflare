@@ -10,6 +10,18 @@
  */
 
 var Bookmarks = (function () {
+  // Both WebDAV clients and the Pages API use the same paired-file wire format.
+  function revisionOf(html) {
+    return /<!-- Davflare revision ([\w-]+) paired -->\s*$/.exec(html || "")?.[1];
+  }
+  function encodePair(html, json) {
+    const revision = crypto.randomUUID();
+    return {
+      revision,
+      html: html + "\n<!-- Davflare revision " + revision + " paired -->",
+      json: JSON.stringify({ ...JSON.parse(json), davflareRevision: revision }),
+    };
+  }
   var MODEL_VERSION = 1;
   var idCounter = 0;
 
@@ -1364,6 +1376,7 @@ var Bookmarks = (function () {
     restoreBookmarks: restoreBookmarks,
     restoreFromTrash: restoreFromTrash,
     searchBookmarks: searchBookmarks,
+    revisionOf, encodePair,
     serializeHtml: serializeHtml,
     setBookmarkUrl: setBookmarkUrl,
     setPinned: setPinned,

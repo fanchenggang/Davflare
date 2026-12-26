@@ -639,6 +639,7 @@ const entries: Record<string, DictionaryEntry> = {
   restoreFailedPartial: { zh: "部分项目恢复失败", en: "Some items failed to restore" },
   permanentDeletedToast: { zh: "已彻底删除所选项目", en: "Selected items deleted permanently" },
   trashClearedToast: { zh: "回收站已清空", en: "Trash emptied" },
+  trashMore: { zh: "加载更多", en: "Load more" },
   clearTrash: { zh: "清空回收站", en: "Empty trash" },
   clearTrashConfirm: { zh: "清空后所有内容将无法恢复，确定继续吗？", en: "Everything in the trash will be lost forever. Continue?" },
   permanentDeleteCountConfirm: { zh: "将彻底删除 {count} 项，此操作无法恢复。", en: "{count} item(s) will be deleted permanently. This cannot be undone." },

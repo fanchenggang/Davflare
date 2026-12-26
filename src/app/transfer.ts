@@ -70,9 +70,48 @@ function firstTag(parent: Element, localName: string): Element | undefined {
   return parent.getElementsByTagNameNS("*", localName)[0];
 }
 
-export async function fetchPath(path: string) {
+type DirectoryRead = {
+  owner: ReturnType<typeof getCredentials>;
+  controller: AbortController;
+  promise: Promise<FileItem[]>;
+  readers: number;
+};
+const directories = new Map<string, DirectoryRead>();
+
+// Share only in-flight requests for the same authenticated session. Each caller
+// can abandon its own read without cancelling another view's request.
+export async function fetchPath(path: string, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const key = JSON.stringify([getApiBase(), path]);
+  const owner = getCredentials();
+  let read = directories.get(key);
+  if (!read || read.owner !== owner || read.controller.signal.aborted) {
+    const controller = new AbortController();
+    const next: DirectoryRead = { owner, controller, readers: 0,
+      promise: readDirectory(path, controller.signal).finally(() => {
+        if (directories.get(key) === next) directories.delete(key);
+      }),
+    };
+    directories.set(key, next);
+    read = next;
+  }
+  const current = read;
+  current.readers++;
+  if (!signal) return current.promise;
+  return new Promise<FileItem[]>((resolve, reject) => {
+    const abort = () => {
+      if (--current.readers === 0) current.controller.abort();
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    current.promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
+}
+
+async function readDirectory(path: string, signal: AbortSignal) {
   const res = await authFetch(`${WEBDAV_ENDPOINT}${encodeKey(path)}`, {
     method: "PROPFIND",
+    signal,
     headers: { Depth: "1" },
   });
 
@@ -82,6 +121,7 @@ export async function fetchPath(path: string) {
 
   const parser = new DOMParser();
   const text = await res.text();
+  signal.throwIfAborted();
   const document = parser.parseFromString(text, "application/xml");
   const cwdKey = path.replace(/\/$/, "");
   const items: FileItem[] = [];
