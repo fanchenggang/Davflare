@@ -1,7 +1,7 @@
 "use strict";
 // Fixed-height window only for long lists. Retain real anchors, keyboard
 // order and drag targets; the selection model always contains library ids.
-var VirtualRows = (() => {
+function createVirtualRows({ $, rowNode, finish, canScroll }) {
   let items = null,
     first = -1,
     scheduled = false;
@@ -34,7 +34,7 @@ var VirtualRows = (() => {
     host.style.paddingBlockStart = start * height() + "px";
     host.style.paddingBlockEnd = (items.length - end) * height() + "px";
     host.replaceChildren(nodes);
-    Studio.finishItems();
+    finish();
     if (focused !== null)
       host
         .querySelector('[data-idx="' + focused + '"] a')
@@ -55,12 +55,12 @@ var VirtualRows = (() => {
     draw(windowStart());
   }
   function schedule() {
-    if (!items || scheduled || dragMoveIds || appState.view !== "bookmarks")
+    if (!items || scheduled || !canScroll())
       return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      if (!items || appState.view !== "bookmarks") return;
+      if (!items || !canScroll()) return;
       const next = windowStart();
       if (Math.abs(next - first) >= 8 || first < 0) draw(next);
     });
@@ -80,10 +80,16 @@ var VirtualRows = (() => {
     link?.scrollIntoView({ block: "nearest" });
     return true;
   }
-  window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", () => {
+  function resize() {
     first = -1;
     schedule();
-  });
-  return { render, move };
-})();
+  }
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", resize);
+  return { render, move, dispose() {
+    items = null;
+    window.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", resize);
+  }};
+}
+if (typeof module !== "undefined") module.exports = createVirtualRows;

@@ -1,6 +1,7 @@
 // The same classic scripts run in the browser, MV3 service worker and Pages.
 import "../extension/bookmarks.js";
 import "../extension/hamhome.js";
+import "../extension/libraryTools.js";
 
 export type Entry = {
   id: string;
@@ -17,6 +18,8 @@ export type Model = { version: number; bookmarks: Entry[]; folders: string[] };
 type Patch = Partial<Pick<Entry, "title" | "folder" | "note" | "tags">>;
 type Body = Record<string, unknown>;
 type Codec = {
+  revisionOf(html: string): string | undefined;
+  encodePair(html: string, json: string): {html: string; json: string; revision: string};
   parseRemoteLibrary(input: { html: string; jsonText: string }): Model;
   serializeHtml(model: Model): string;
   modelToJsonText(model: Model): string;
@@ -51,9 +54,10 @@ type Codec = {
   ): { ok: boolean; model: Model; failed: number; skipped: number };
   mergeModels(model: Model, incoming: Model, stats: Record<string, number>): Model;
 };
-const { DavflareBookmarks: codec, DavflareHamHome } = globalThis as unknown as {
+const { DavflareBookmarks: codec, DavflareHamHome, DavflareLibraryTools } = globalThis as unknown as {
   DavflareBookmarks: Codec;
   DavflareHamHome: unknown;
+  DavflareLibraryTools: { createMatcher(options: {query:string}): (item: Entry) => boolean };
 };
 export { codec };
 export class BookmarkError extends Error {
@@ -139,9 +143,9 @@ export function operate(model: Model, b: Body): { next?: Model; data: Body } {
     case "list":
     case "search":
     case "trash": {
-      const words = field(b.query ?? "", "query", action !== "search")
-        .toLowerCase()
-        .split(/\s+/);
+      const matches = DavflareLibraryTools.createMatcher({
+        query: field(b.query ?? "", "query", action !== "search"),
+      });
       const path = b.folder === undefined ? undefined : folder(b.folder, true);
       const tag = b.tag === undefined ? undefined : field(b.tag, "tag");
       const found = model.bookmarks.filter((item) => {
@@ -151,10 +155,7 @@ export function operate(model: Model, b: Body): { next?: Model; data: Body } {
           (tag && !item.tags.includes(tag))
         )
           return false;
-        const text = [item.title, item.url, item.folder, item.note, ...item.tags]
-          .join("\n")
-          .toLowerCase();
-        return words.every((word) => text.includes(word));
+        return matches(item);
       });
       return { data: page(found, b) };
     }

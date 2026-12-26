@@ -243,3 +243,9 @@ test("repair refuses an independently edited sidecar", async () => {
   bucket.seed([{ key:"bookmarks/bookmarks.json",body:'{"bookmarks":[]}' }]);
   expect((await request("repair",{revision})).status).toBe(409);
 });
+
+test("API and browser search use the same site boundary and multi-word matcher", async () => {
+  await run("add",{url, note:"quick guide"});
+  expect((await run("search",{query:"site:example.org quick guide"})).total).toBe(1);
+  expect((await run("search",{query:"site:ample.org quick"})).total).toBe(0);
+});

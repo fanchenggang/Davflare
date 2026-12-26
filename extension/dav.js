@@ -16,6 +16,7 @@
  */
 
 var DavflareDav = (function () {
+  const codec = globalThis.DavflareBookmarks || require("./bookmarks.js");
   var HTML_PATH = "bookmarks.html";
   var JSON_PATH = "bookmarks.json";
   // Large libraries (900+ bookmarks) can take a while over WebDAV; keep a
@@ -306,20 +307,20 @@ var DavflareDav = (function () {
         return { ok: false, kind: jres.kind || "network" };
       }
       var jsonText = jres && jres.status === 200 ? jres.text : null;
-      const marker = /<!-- Davflare revision ([\w-]+) paired -->\s*$/.exec(html.text || "");
+      const marker = codec.revisionOf(html.text);
       if (marker && !jsonText) return { ok: false, kind: "conflict" };
       if (jsonText !== null) {
         try {
           const metadata = JSON.parse(jsonText);
           if (!Array.isArray(metadata.bookmarks)) throw Error();
-          if (marker && marker[1] !== metadata.davflareRevision)
+          if (marker && marker !== metadata.davflareRevision)
             return { ok: false, kind: "conflict" };
         } catch {
           return { ok: false, kind: "invalidMetadata" };
         }
       }
       const pair = {
-        html: html.etag, revision: marker?.[1],
+        html: html.etag, revision: marker,
         metadata: jres.status === 404 ? null : etagForIfMatch(jres.etag) || undefined,
       };
       return {
@@ -365,8 +366,8 @@ var DavflareDav = (function () {
       if (!meta.ok && meta.status !== 404) return { ok: false, kind: meta.kind };
       const html = await getFile(HTML_PATH, { headers: { Range: "bytes=0-" } });
       if (!html.ok) return html;
-      const marker = /<!-- Davflare revision ([\w-]+) paired -->\s*$/.exec(html.text || "");
-      if (!marker || marker[1] !== saved.revision || !html.etag ||
+      const marker = codec.revisionOf(html.text);
+      if (!marker || marker !== saved.revision || !html.etag ||
           (saved.etag && saved.etag !== html.etag) ||
           JSON.parse(saved.json).davflareRevision !== saved.revision)
         return { ok: false, kind: "conflict" };
@@ -415,9 +416,9 @@ var DavflareDav = (function () {
       var body = String(payload.html || "");
       let json = payload.json;
       if (body.startsWith("<!DOCTYPE NETSCAPE-Bookmark-file-1>") && json) {
-        const revision = crypto.randomUUID();
-        json = JSON.stringify({ ...JSON.parse(json), davflareRevision: revision });
-        body += "\n<!-- Davflare revision " + revision + " paired -->";
+        const encoded = codec.encodePair(body, json);
+        json = encoded.json;
+        body = encoded.html;
       }
       var res = await request("PUT", dir + HTML_PATH, {
         body: body,

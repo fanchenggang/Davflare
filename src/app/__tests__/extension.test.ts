@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+import { librarySource } from "./librarySource";
 /// <reference types="node" />
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -151,7 +153,7 @@ describe("Davflare Chrome extension / unpacked source", () => {
     expect(shell).toContain('id="viewSettings"');
     expect(shell).toContain('id="switchSettings"');
     expect(shell).toContain('id="settingsForm"');
-    const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+    const app = librarySource(extDir);
     expect(app).not.toContain("openOptionsPage");
   });
 
@@ -334,7 +336,7 @@ describe("Davflare Chrome extension / release zip", () => {
 });
 
 describe("Davflare Chrome extension / library live refresh (#77)", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const app = librarySource(extDir);
   const shell = fs.readFileSync(path.join(extDir, "bookmarks.html"), "utf8");
   const css = fs.readFileSync(path.join(extDir, "bookmarks.css"), "utf8");
 
@@ -366,23 +368,21 @@ describe("Davflare Chrome extension / library live refresh (#77)", () => {
 });
 
 describe("Davflare Chrome extension / #109 PM hotfix", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const app = librarySource(extDir);
 
-  test("importChromeBookmarks uses ensureBookmarksPermission (same as write-back)", () => {
-    // PM 验收 #108 FAIL：导入曾直调 chrome.permissions.request，跳过 confirm 预提示。
-    expect(app).toMatch(
-      /async function importChromeBookmarks\(\)[\s\S]*?ensureBookmarksPermission\(\)/
-    );
-    const importFn = app.match(
-      /async function importChromeBookmarks\(\)[\s\S]*?(?=\nasync function |\nfunction )/
-    );
-    expect(importFn?.[0]).toBeTruthy();
-    expect(importFn![0]).not.toMatch(
-      /chrome\.permissions\.request\(\s*\{\s*permissions:\s*\[\"bookmarks\"\]/
-    );
-    expect(app).toMatch(
-      /async function exportChromeWrite\(\)[\s\S]*?ensureBookmarksPermission\(\)/
-    );
+  test.each(["importChromeBookmarks", "exportChromeWrite"])("%s requests permission in the click turn", async (action) => {
+    const request = vi.fn().mockResolvedValue(false);
+    const confirm = vi.fn().mockReturnValue(true);
+    const contains = vi.fn();
+    const load = (name: string) => fs.readFileSync(path.join(extDir, "library", name + ".js"), "utf8");
+    const task = runInNewContext(load("transfer") + "\n" + load("editor") + "\n" + action + "()", {
+      chrome: { permissions: { request, contains } }, window: { confirm },
+      t: {}, $: () => ({}), showBanner: vi.fn(),
+    });
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(contains).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledWith({ permissions: ["bookmarks"] });
+    await task;
   });
 
   test("navButton omits count badge when count is null/undefined", () => {
@@ -395,7 +395,7 @@ describe("Davflare Chrome extension / #109 PM hotfix", () => {
 });
 
 describe("Davflare Chrome extension / #107 snapshot capture + bookmarks perm", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const app = librarySource(extDir);
 
 
   test("capture requests page host permission before tabs.create / executeScript", () => {
@@ -433,29 +433,11 @@ describe("Davflare Chrome extension / #107 snapshot capture + bookmarks perm", (
     expect(loadFn![0]).toMatch(/status === 404/);
   });
 
-  test("ensureBookmarksPermission preserves user gesture (no contains before request)", () => {
-    const ensureFn = app.match(
-      /async function ensureBookmarksPermission\(\)[\s\S]*?(?=\nfunction collectSubtreeUrls)/
-    );
-    expect(ensureFn?.[0]).toBeTruthy();
-    // Must not await contains() before request — that burns the click gesture.
-    expect(ensureFn![0]).not.toMatch(
-      /await chrome\.permissions\.contains[\s\S]*?permissions\.request/
-    );
-    expect(ensureFn![0]).toMatch(
-      /chrome\.permissions\.request\(\s*\{\s*permissions:\s*\[\"bookmarks\"\]/
-    );
-    // Gate availability on permissions API, not chrome.bookmarks (undefined until granted).
-    expect(app).toMatch(
-      /function chromeBookmarksAvailable\(\)[\s\S]*?!!chrome\.permissions/
-    );
-    expect(app).toContain("exportChromeDeniedHint");
-    expect(app).toContain("warmBookmarksPermissionCache");
-  });
+
 });
 
 describe("Davflare Chrome extension / #112 snapshot index first-create 412", () => {
-  const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const app = librarySource(extDir);
   const dav = fs.readFileSync(path.join(extDir, "dav.js"), "utf8");
 
 
@@ -482,7 +464,7 @@ describe("Davflare Chrome extension / #112 snapshot index first-create 412", () 
 });
 
 describe("Davflare Chrome extension / round-2 library UX (undo, keyboard, menus)", () => {
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const html = fs.readFileSync(path.join(extDir, "bookmarks.html"), "utf8");
   const css = fs.readFileSync(path.join(extDir, "bookmarks.css"), "utf8");
   const popupHtml = fs.readFileSync(path.join(extDir, "popup.html"), "utf8");
@@ -565,7 +547,7 @@ describe("Davflare Chrome extension / round-2 library UX (undo, keyboard, menus)
 });
 
 describe("Davflare Chrome extension / #126 folder delete count + ⋯ menu arrows + 1.3.12", () => {
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const Bookmarks = nodeRequire("../../../extension/bookmarks.js");
 
   /** Slice `start` … its matching close brace out of appJs (skips strings). */
@@ -718,7 +700,7 @@ describe("Davflare Chrome extension / #126 folder delete count + ⋯ menu arrows
 });
 
 describe("Davflare Chrome extension / #130 re-saving a trashed URL keeps the original entry", () => {
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const popupJs = fs.readFileSync(path.join(extDir, "popup.js"), "utf8");
   const quickJs = fs.readFileSync(path.join(extDir, "quickSave.js"), "utf8");
 
@@ -765,7 +747,7 @@ describe("Davflare Chrome extension / round 4: edge panel + save link + polish",
   const popupHtml = fs.readFileSync(path.join(extDir, "popup.html"), "utf8");
   const popupJs = fs.readFileSync(path.join(extDir, "popup.js"), "utf8");
   const popupCss = fs.readFileSync(path.join(extDir, "popup.css"), "utf8");
-  const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
+  const appJs = librarySource(extDir);
   const css = fs.readFileSync(path.join(extDir, "bookmarks.css"), "utf8");
   const edgePanelJs = fs.readFileSync(path.join(extDir, "edgePanel.js"), "utf8");
 

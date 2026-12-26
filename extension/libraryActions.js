@@ -2,6 +2,23 @@
 
 // Keep the write transaction independent of Chrome and the library's global UI state.
 var LibraryActions = (() => {
+  // Models are immutable across edits. UI-only operations reuse the derived navigation.
+  const summaries = new WeakMap();
+  function summary(model, codec, view) {
+    if (summaries.has(model)) return summaries.get(model);
+    const result = { live: 0, pinned: 0, trash: 0, later: 0,
+      tags: view.tagList(model), tree: view.folderTree(model),
+      duplicates: codec.duplicateGroups(model).length };
+    for (const item of model.bookmarks) {
+      if (item.deleted) { result.trash++; continue; }
+      result.live++;
+      if (item.pinned) result.pinned++;
+      if (item.reading === "later") result.later++;
+    }
+    summaries.set(model, result);
+    return result;
+  }
+
   function requestedView(params, manifest) {
     return params?.get("view") || (manifest.chrome_url_overrides?.newtab === "bookmarks.html" ? "bookmarks" : null);
   }
@@ -75,6 +92,6 @@ var LibraryActions = (() => {
     return result === "saved";
   }
 
-  return { commit, saveLibraryDialog, requestedView };
+  return { commit, saveLibraryDialog, requestedView, summary };
 })();
 if (typeof module !== "undefined") module.exports = LibraryActions;

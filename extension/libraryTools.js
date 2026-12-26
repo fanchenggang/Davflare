@@ -18,7 +18,12 @@ var LibraryTools = (() => {
     } catch { return ""; }
   }
   const index = new WeakMap();
-  function matches(item, options, pinyin, view) {
+  function createMatcher(options, pinyin, view) {
+    const words = (options.query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const fixed = { now: Date.now(), ...options };
+    return item => matches(item, fixed, pinyin, view, words);
+  }
+  function matches(item, options, pinyin, view, words) {
     const {
       tags = [],
       pinned,
@@ -77,11 +82,7 @@ var LibraryTools = (() => {
       };
       index.set(item, doc);
     }
-    return query
-      .toLowerCase()
-      .trim()
-      .split(/\s+/)
-      .every((word) => {
+    return (words || query.toLowerCase().trim().split(/\s+/)).every((word) => {
         if (word.startsWith("site:"))
           return (
             doc.host === word.slice(5) || doc.host.endsWith("." + word.slice(5))
@@ -168,8 +169,8 @@ var LibraryTools = (() => {
       ? storage.getKeys()
       : Object.keys(await storage.get(null));
   }
-  return { domainOf, split, scope, matches, merge, suggest, change, localKeys };
+  return { createMatcher, domainOf, split, scope, matches, merge, suggest, change, localKeys };
 })();
 if (typeof module !== "undefined" && module.exports)
   module.exports = LibraryTools;
-if (typeof window !== "undefined") window.DavflareLibraryTools = LibraryTools;
+globalThis.DavflareLibraryTools = LibraryTools;

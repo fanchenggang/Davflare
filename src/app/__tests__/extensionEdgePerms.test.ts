@@ -377,7 +377,7 @@ describe("#137 UI wiring (popup / edgePanel / settings)", () => {
     expect(popup).toMatch(/\$\("edgeShortcutSet"\)\.addEventListener\("click"[\s\S]{0,120}chrome:\/\/extensions\/shortcuts/);
     expect(read("bookmarks.html")).toContain('id="shortcutsOpen"');
     expect(read("bookmarks.html")).toContain('id="shortcutsUpgradeHint"');
-    expect(read("bookmarksApp.js")).toMatch(/\$\("shortcutsOpen"\)[\s\S]{0,200}chrome:\/\/extensions\/shortcuts/);
+    expect(read("library/events.js")).toMatch(/\$\("shortcutsOpen"\)[\s\S]{0,200}chrome:\/\/extensions\/shortcuts/);
   });
 
   test("link text scraping needs no new persistent host permissions", () => {

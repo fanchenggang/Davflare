@@ -79,7 +79,7 @@ declare global {
   interface Window {
     DavflareBookmarks: Codec;
     DavflareLibraryTools: {
-      matches(item: Entry, options: { query: string; group: string }): boolean;
+      createMatcher(options: { query: string; group: string }): (item: Entry) => boolean;
       domainOf(url: string): string;
     };
     DavflareDav: {
@@ -396,13 +396,14 @@ export default function BookmarkLibrary({
     }
   }
   const shown = useMemo(() => {
+    const matches = tools.createMatcher({ query, group });
     const result =
       model?.bookmarks.filter(
         (b) =>
           !!b.deleted === trash &&
           (!tag || b.tags.includes(tag)) &&
           (!folder || b.folder === folder) &&
-          tools.matches(b, { query, group }),
+          matches(b),
       ) || [];
     return result.sort((a, b) =>
       group === "recent"

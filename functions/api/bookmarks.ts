@@ -49,7 +49,7 @@ async function discard(bucket: R2Bucket, key: string) {
 function readLibrary(html: string, jsonText: string, etag: string) {
   // Older exports may only have HTML. Give those rows repeatable ids until
   // the first successful write persists them in the sidecar.
-  const marker = /<!-- Davflare revision ([\w-]+) paired -->\s*$/.exec(html);
+  const marker = codec.revisionOf(html);
   const ids = new Set<string>();
   if (jsonText) {
     let sidecar;
@@ -59,7 +59,7 @@ function readLibrary(html: string, jsonText: string, etag: string) {
       throw new BookmarkError("Invalid bookmarks.json", 409);
     }
     if (!Array.isArray(sidecar?.bookmarks)) throw new BookmarkError("Invalid bookmarks.json", 409);
-    if (marker && marker[1] !== sidecar.davflareRevision)
+    if (marker && marker !== sidecar.davflareRevision)
       throw new BookmarkError("Inconsistent bookmark files. Reload or repair the sidecar.", 409);
     for (const row of sidecar.bookmarks) {
       if (typeof row?.url !== "string" || !row.url) throw new BookmarkError("Invalid bookmark row", 409);
@@ -100,7 +100,7 @@ export const onRequestPost: PagesFunction<{ BUCKET: R2Bucket }> = async (context
     if (body.version !== undefined && body.version !== version) return conflict();
     const [text, sidecar] = await Promise.all([html?.text(), json?.text()]);
     if ((json && !sidecar) || (html && !text)) throw new BookmarkError("Empty bookmark file", 409);
-    const marker = /<!-- Davflare revision ([\w-]+) paired -->\s*$/.exec(text ?? "")?.[1];
+    const marker = codec.revisionOf(text ?? "");
     if (body.action === "repair") {
       if (typeof body.revision !== "string" || !body.revision) throw new BookmarkError("Missing revision");
       if (!marker || marker !== body.revision || !html || !text) return conflict();
@@ -156,9 +156,8 @@ export const onRequestPost: PagesFunction<{ BUCKET: R2Bucket }> = async (context
     await ensureFolderMarkers(bucket, library);
     // HTML is the compare-and-swap gate even for changes confined to JSON.
     // The paired marker prevents readers accepting mixed generations.
-    const revision = crypto.randomUUID();
-    const htmlText = codec.serializeHtml(next) + "\n<!-- Davflare revision " + revision + " paired -->";
-    const jsonText = JSON.stringify({ ...next, davflareRevision: revision });
+    const {revision, html: htmlText, json: jsonText} =
+      codec.encodePair(codec.serializeHtml(next), JSON.stringify(next));
     // Stage recovery before either public file changes. Use the quota wrapper;
     // concurrent writers have independent journals and still compete on HTML.
     const key = recoveryKey(revision);

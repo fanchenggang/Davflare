@@ -105,9 +105,8 @@
     for (const id of groups)
       $(id).setAttribute("aria-pressed", String(!query && active === id));
     if (!syncedAt) return;
-    const items = rows.filter((item) =>
-      LibraryTools.matches(
-        item,
+    const items = rows.filter(
+      LibraryTools.createMatcher(
         query
           ? { query }
           : { group: active, pinned: active === "pinned", visits },
