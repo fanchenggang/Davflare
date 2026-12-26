@@ -1,4 +1,4 @@
-button[data-sponsor] {
+:is(a, button)[data-sponsor] {
   background: none;
   border: 0;
   color: var(--orange-dark, var(--accent));
@@ -11,15 +11,15 @@ button[data-sponsor] {
   gap: 4px;
   box-shadow: none;
 }
-button[data-sponsor].is-sponsor {
+:is(a, button)[data-sponsor].is-sponsor {
   background: var(--orange-soft, var(--tint));
   border-radius: 12px;
 }
-.popFoot button[data-sponsor] {
+.popFoot :is(a, button)[data-sponsor] {
   font-size: 12px;
   flex: 0 0 auto;
 }
-.sidebar button[data-sponsor] {
+.sidebar :is(a, button)[data-sponsor] {
   font-size: 13px;
   width: 100%;
   margin-top: 4px;

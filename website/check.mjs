@@ -41,6 +41,7 @@ for (const [url, doc] of pages) {
   }
   assert.equal(get("header a[hreflang]").href, zh ? en : cn);
   assert.equal(get("header .guide-nav").href, (zh ? root + "zh/" : root) + "guides/");
+  assert.equal(get("header a[data-sponsor]").href, root + "sponsor/?lang=" + lang);
   assert.equal(get("footer a[href*='/sponsor/']").href, root + "sponsor/?lang=" + lang);
   const description = get('meta[name="description"]').content;
   assert.ok(doc.title && !titles.has(doc.title), doc.title);

@@ -173,7 +173,7 @@ npm run deploy -- --dry-run</code></pre></div>
   ${slug === "demo" ? "" : `<script src="${base}site.js" defer></script>`}</head>
   <body><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
   <nav><a class="wide" href="${home}#features">${t("Features", "功能")}</a><a class="guide-nav" href="${hub}"${slug === "guides" ? ' aria-current="page"' : ""}>${t("Guides", "教程")}</a>
-  <button type="button" data-sponsor>${t("❤️ Sponsor", "❤️ 赞助作者")}</button>
+  <a data-sponsor href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("❤️ Sponsor", "❤️ 赞助作者")}</a>
   <a href="${deploy}">${t("Deploy", "部署")}</a>
   <a hreflang="${t("zh-CN", "en")}" href="${base}${zh ? "" : "zh/"}${suffix}">${t("中文", "EN")}</a>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>

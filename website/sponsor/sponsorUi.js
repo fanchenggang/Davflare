@@ -43,10 +43,13 @@ async function update() {
     : t("离线激活", "Activate offline");
 }
 for (const button of buttons)
-  button.addEventListener("click", () => {
+  button.addEventListener("click", (event) => {
+    // Keep the registration link usable before hydration and for new-tab clicks.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !dialog.showModal) return;
     field.value = "";
     statusLine.textContent = "";
     dialog.showModal();
+    event.preventDefault();
   });
 dialog.querySelector(".sp-close").onclick = () => dialog.close();
 dialog.addEventListener("close", () => {
