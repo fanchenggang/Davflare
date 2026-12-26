@@ -497,3 +497,14 @@ describe("#153 scope helpers", () => {
     expect(isPageNameShortened({ name: "short.md" })).toBe(false);
   });
 });
+
+test("Obsidian graph and backlinks stay inside the explicit note selection",()=>{
+ const options={lang:"en" as const,title:"Vault",docs:[doc("vault/a.md","# A\n[[b]] [[b]] [[private]]"),doc("vault/b.md","# B\n[[a]]")],byRef:new Map(),imageRels:new Map(),pageNames:["a.html","b.html"],theme:"ink" as const};
+ const result=renderDocsSite(md,options);
+ expect(result.index).toContain("Georgia");
+ expect(result.index).toContain("Note graph");
+ expect(result.index.match(/<line x1=/g)).toHaveLength(2);
+ expect(result.index).not.toContain("private");
+ expect(result.pages[1].html).toContain('Backlinks</h2><ul><li><a href="a.html">A</a>');
+ expect(renderDocsSite(md,{...options,lang:"zh"}).index).toContain("笔记关系图");
+});

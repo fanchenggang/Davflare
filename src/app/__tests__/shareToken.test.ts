@@ -784,6 +784,9 @@ it("validates themes and atomically counts limited raw and download requests", a
   );
   const html = await (await callShareGet(bucket, "tok1")).text();
   expect(html).toContain("&lt;b&gt;");
+  expect(html).toContain('referrerpolicy="no-referrer"');
+  expect((await patch({limit:2,accent:"#012abc",hideAttribution:true})).status).toBe(204);
+  expect(await (await callShareGet(bucket,"tok1")).text()).not.toContain("github.com/fanchenggang");
   expect(html).not.toContain("Hello World");
   expect((await callShareGet(bucket, "tok1", "?raw=1")).status).toBe(200);
   expect((await callShareGet(bucket, "tok1", "?download=1")).status).toBe(200);
@@ -791,7 +794,7 @@ it("validates themes and atomically counts limited raw and download requests", a
   const meta = (await (await bucket
     .asBucket()
     .get(SHARES_PREFIX + "tok1.json"))!.json()) as any;
-  expect(Number(meta.views)).toBe(1);
+  expect(Number(meta.views)).toBe(2);
   expect(Number(meta.downloads)).toBe(2);
   expect(Date.parse(meta.expiresAt)).toBeGreaterThan(Date.now());
 });

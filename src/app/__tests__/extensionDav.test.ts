@@ -673,3 +673,9 @@ test("a successful empty metadata response is not an absent sidecar", async () =
   const {client} = clientWith({}, url => ({status:url.endsWith(".json") ? 204 : 200, etag:'"1"'}));
   expect(await client.getBookmarks()).toMatchObject({ok:false,kind:"invalidMetadata"});
 });
+
+test("standalone WebDAV uses the supplied path, never adding /webdav or following redirects",async()=>{
+ const {client,calls}=clientWith({instanceUrl:"webdav+https://dav.example/root/"},()=>({status:207}));
+ await client.probe();
+ expect(calls[0]).toMatchObject({url:"https://dav.example/root/",init:{redirect:"error",credentials:"omit"}});
+});

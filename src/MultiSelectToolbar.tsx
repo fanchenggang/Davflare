@@ -53,6 +53,7 @@ function MultiSelectToolbar({
   selectedKeys,
   onClose,
   onSelectAll,
+  onOrganize,
   onDownload,
   onRename,
   onDelete,
@@ -77,6 +78,7 @@ function MultiSelectToolbar({
   selectedKeys: string[];
   onClose: () => void;
   onSelectAll: () => void;
+  onOrganize?: () => void;
   onDownload: () => void;
   onRename: () => void;
   onDelete: () => void;
@@ -150,6 +152,7 @@ function MultiSelectToolbar({
           disabled={count === 0}
           onClick={onMove}
         />
+        {onOrganize && <Button color="inherit" size="small" onClick={onOrganize}>{strings.aiOrganize}</Button>}
         <ActionButton
           icon={<DownloadIcon />}
           label={strings.download}

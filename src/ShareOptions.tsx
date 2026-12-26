@@ -11,7 +11,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { strings } from "./app/strings";
+import { strings, getLang } from "./app/strings";
 import { ShareInfo } from "./app/types";
 import { authFetch } from "./app/auth";
 
@@ -35,6 +35,7 @@ export default function ShareOptions({
   onSaved: () => void;
   onError: () => void;
 }) {
+  const [hidden, setHidden] = useState(!!share.hideAttribution);
   const [brand, setBrand] = useState(share.brand || "");
   const [logo, setLogo] = useState(share.logo || "");
   const [accent, setAccent] = useState(share.accent || "#f38020");
@@ -83,6 +84,8 @@ export default function ShareOptions({
             }
             label={strings.trackVisits}
           />
+          <FormControlLabel control={<Checkbox checked={!hidden} onChange={e => setHidden(!e.target.checked)} />}
+            label={getLang() === "zh" ? "显示 Davflare 项目链接" : "Show Davflare project link"} />
           <Typography variant="caption">{strings.limitHint}</Typography>
         </Stack>
       </DialogContent>
@@ -95,6 +98,7 @@ export default function ShareOptions({
             setSaving(true);
             try {
               await updateShare(share.token, {
+                hideAttribution: hidden,
                 brand,
                 logo,
                 accent,

@@ -59,6 +59,7 @@ function PublishDocsDialog({
   onClose: () => void;
   onNotify: NotifyFn;
 }) {
+  const [theme, setTheme] = useState<"default" | "ink">("default");
   const [slug, setSlug] = useState("docs");
   const [loading, setLoading] = useState(false);
   const [prepared, setPrepared] = useState<DocsPrepared | null>(null);
@@ -152,6 +153,7 @@ function PublishDocsDialog({
       const result = await publishDocsSite(trimmed, prepared, {
         lang: getLang(),
         title,
+        theme,
         onProgress: setProgress,
       });
       setPublishedSlug(result.slug);
@@ -250,6 +252,19 @@ function PublishDocsDialog({
                     })}
                   </Typography>
                 ) : null}
+                {prepared && <>
+                  <details><summary>{getLang()==="zh"?"公开内容清单":"Public files"}</summary>
+                    <Box component="ul" sx={{maxHeight:200,overflow:"auto",overflowWrap:"anywhere"}}>
+                      {[...prepared.docs,...prepared.images].map(f=><li key={f.key}>{f.key}</li>)}
+                    </Box>
+                  </details>
+                  <label>{getLang()==="zh"?"阅读主题":"Reading theme"}{" "}
+                    <select value={theme} onChange={e=>setTheme(e.target.value==="ink"?"ink":"default")}>
+                      <option value="default">{getLang()==="zh"?"默认":"Default"}</option>
+                      <option value="ink">{getLang()==="zh"?"墨色衬线":"Ink & serif"}</option>
+                    </select>
+                  </label>
+                </>}
                 {source?.kind === "folder" ? (
                   <Typography variant="body2" color="text.secondary">
                     {strings.publishDocsFolderNote}

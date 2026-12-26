@@ -206,6 +206,7 @@ function SetupView({ onNotify }: { onNotify: NotifyFn }) {
             >
               <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                 {strings.setupReady}
+                <Button size="small" target="_blank" rel="noreferrer" href="https://github.com/fanchenggang/Davflare">☆ Star Davflare</Button>
               </Typography>
               <Box
                 component="pre"
@@ -225,7 +226,12 @@ function SetupView({ onNotify }: { onNotify: NotifyFn }) {
               </Box>
             </Alert>
           ) : (
-            <Alert severity="warning">{strings.setupNotReady}</Alert>
+            <Alert severity="warning">
+              {data.checks.some(c => c.id === "sitesHost" && c.status === "red") &&
+               data.checks.every(c => c.id === "sitesHost" || c.status !== "red")
+                ? (getLang()==="zh" ? "网盘可用。公开站点与图床仍需配置独立域名。" : "Drive ready. Configure a separate host for public sites and images.")
+                : strings.setupNotReady}
+            </Alert>
           )}
         </Stack>
       )}

@@ -2,9 +2,25 @@
 
 [English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [使用教程](docs/guides.zh-CN.md) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest)
 
-Davflare 是一款基于 **Cloudflare Pages 和 R2 的自托管网盘**。在浏览器里管理文件、分享文件夹，通过 WebDAV 同步多台设备。还可以用书签库收藏网页，或让 AI 助手帮你整理资料。
+**自己的文件，自己的云盘。** 可以在 Cloudflare Pages + R2 上自建，或用 Docker 连接 S3 兼容存储。通过 WebDAV 同步 Obsidian 和浏览器书签，选择笔记发布为知识库。
+
+[**体验本地 Demo**](docs/self-host.md) · [**引导部署**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**同步发布与 AI 整理**](docs/workflows.md) · [**存储插件**](adapters/README.md)
+
+![上传、预览、分享和恢复文件的演示](docs/screenshots/demo.gif)
+
+| 使用方式 | 需要的账号 | 数据位置 |
+| --- | --- | --- |
+| 交互演示 | 无 | 浏览器内存，刷新重置 |
+| 独立 WebDAV | 已有 WebDAV 账号 | 自选服务端 |
+| Cloudflare Pages | 已开通 R2 的 Cloudflare 账号 | R2 |
+| Docker | 有专用桶的 S3 兼容服务账号 | S3 兼容存储 |
+
+<details><summary>查看网盘界面</summary>
+
 
 ![Davflare 网盘的文件夹、文件预览缩略图和全盘搜索](docs/screenshots/drive-home.png)
+
+</details>
 
 ## 网盘
 
@@ -32,7 +48,7 @@ Davflare 是一款基于 **Cloudflare Pages 和 R2 的自托管网盘**。在浏
 
 1. 从 [GitHub Releases](https://github.com/fanchenggang/Davflare/releases/latest) 下载并解压 `davflare-extension.zip`。希望新标签页直接打开书签库，可改用 `davflare-bookmark-newtab.zip`。
 2. 在 Chrome 打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。
-3. 填写 Davflare 实例地址和 WebDAV 用户名、密码。网页和插件选用同一个书签目录，默认为 `bookmarks`。
+3. 选择 Davflare 或独立 WebDAV，填写实例地址或完整的 WebDAV 根地址及凭据。网页和插件选用同一个书签目录，默认为 `bookmarks`。
 
 [插件使用指南](extension/README.zh-CN.md)还介绍了离线收藏、书签体检和标签页分组。
 
@@ -82,6 +98,8 @@ davflare bm search "部署" --tag "生产"
 ```
 
 [文件 API](docs/API.zh-CN.md) · [书签 API](docs/API.zh-CN.md#书签库) · [测试指南](TESTING.md)
+
+[参与开发与路线图](CONTRIBUTING.md) · [升级说明](docs/self-host.md#upgrade) · [☆ 在 GitHub 支持 Davflare](https://github.com/fanchenggang/Davflare)
 
 ## 致谢与许可
 

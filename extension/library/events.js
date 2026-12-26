@@ -33,7 +33,7 @@ const { wireEvents } = (() => {
     });
     $("driveExternal").addEventListener("click", async function () {
       var cfg = await loadConfig();
-      if (cfg.instanceUrl) chrome.tabs.create({ url: cfg.instanceUrl });
+      if (cfg.instanceUrl && storageMode(cfg.instanceUrl) === "davflare") chrome.tabs.create({ url: cfg.instanceUrl });
       else openSettings();
     });
     $("switchWorkspaces").addEventListener("click", function () {

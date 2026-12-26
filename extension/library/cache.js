@@ -5,7 +5,7 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes } = (()
 
   async function loadConfig() {
     var sync = await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]);
-    var local = await chrome.storage.local.get(["davUsername", "davPassword"]);
+    var local = await libraryCredentials(sync.instanceUrl);
     var merged = mergeSettings(sync);
     return {
       instanceUrl: merged.instanceUrl,

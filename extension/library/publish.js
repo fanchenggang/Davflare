@@ -90,7 +90,7 @@ const { openNavDialog, submitNavPublish, copyNavUrl } = (() => {
       return;
     }
     var made = await makeClient();
-    if (!made.cfg.instanceUrl || !made.cfg.username || !made.cfg.password) {
+    if (storageMode(made.cfg.instanceUrl) !== "davflare" || !made.cfg.instanceUrl || !made.cfg.username || !made.cfg.password) {
       $("navError").textContent = t.navNeedInstance;
       return;
     }

@@ -51,6 +51,7 @@ export interface TransferTask {
 }
 
 export interface ShareInfo {
+  hideAttribution?: boolean;
   brand?: string;
   logo?: string;
   accent?: string;

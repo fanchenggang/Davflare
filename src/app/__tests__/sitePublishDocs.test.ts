@@ -468,3 +468,15 @@ describe("docs publish: publish scope (#153)", () => {
     expect(plan.images[0].length).toBeLessThanOrEqual("assets/".length + 200);
   });
 });
+
+test("republishing identical generated note bodies leaves their object untouched",async()=>{
+ const bucket=new InMemoryBucket();
+ const result=await publish(bucket,"repeat",{"a.html":"<p>A</p>"});
+ expect(result.finish.status).toBe(200);
+ const raw=bucket.asBucket();
+ const put=vi.spyOn(raw,"put");
+ await publish({raw},"repeat",{"a.html":"<p>A</p>"});
+ expect(put.mock.calls.some(c=>c[0]==="sites/repeat/a.html")).toBe(false);
+ await publish({raw},"repeat",{"a.html":"<p>B</p>"});
+ expect(bucket.rawText("sites/repeat/a.html")).toBe("<p>B</p>");
+});

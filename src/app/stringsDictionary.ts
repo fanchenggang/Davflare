@@ -2,6 +2,8 @@
 export type DictionaryEntry = { zh: string; en: string };
 
 const entries: Record<string, DictionaryEntry> = {
+  aiOrganize: {zh:"AI 整理", en:"AI sort"},
+  aiFilesLimit: {zh:"请选择 1 至 50 个普通文件，不含文件夹和已发布站点。",en:"Select 1–50 files outside published sites. Exclude folders."},
   sessionOnly: { zh: "仅本次会话（12 小时内有效）", en: "Session only (up to 12 hours)" },
   rememberWarning: { zh: "长期登录将在此设备上保存密码。只在可信设备上使用。", en: "Persistent login stores the password on this device. Use only on trusted devices." },
   favoriteFile: { zh: "收藏", en: "Favorite" },

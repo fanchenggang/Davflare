@@ -1,4 +1,5 @@
 import { useBookmarkSync, empty } from "./useBookmarkSync";
+import OrganizeDialog from "./OrganizeDialog";
 import BookmarkGrid from "./BookmarkGrid";
 import { useState, useMemo, useLayoutEffect, useRef } from "react";
 import {
@@ -62,6 +63,7 @@ export default function BookmarkLibrary({
     save,
     discardPending,
   } = useBookmarkSync(user, path);
+  const [organizing, setOrganizing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draftPath, setDraftPath] = useState(path);
   const [query, setQuery] = useState("");
@@ -495,7 +497,19 @@ export default function BookmarkLibrary({
             </Stack>
           ) : (
             <>
+              {organizing && model && <OrganizeDialog
+                items={shown.filter(b=>b.title.trim() && !/^https?:/i.test(b.title.trim()) && b.title!==b.url).slice(0,50).map(b=>({id:b.id,label:b.title}))}
+                onClose={()=>setOrganizing(false)}
+                onApply={async changes=>{
+                  if(locked) throw Error();
+                  const folders=new Map(changes.map(c=>[c.id,c.folder]));
+                  const next={...model,bookmarks:model.bookmarks.map(b=>folders.has(b.id)?{...b,folder:folders.get(b.id)!}:b)};
+                  await save(next,l("已应用分类","Categories applied"),true);
+                  return [];
+                }}
+              />}
               <Stack direction="row" gap={1}>
+                {!trash && <Button disabled={locked || !shown.length} onClick={()=>setOrganizing(true)} sx={{flexShrink:0}}>{l("AI 整理","AI sort")}</Button>}
                 <TextField
                   fullWidth
                   size="small"

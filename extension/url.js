@@ -43,6 +43,16 @@ function mergeSettings(stored) {
   };
 }
 
+// Never reuse a Davflare account with a third-party WebDAV host. Sync stores
+// only the selected endpoint, while each device owns its credentials.
+async function libraryCredentials(instanceUrl) {
+  if (instanceUrl?.startsWith("webdav+")) {
+    const { standaloneDav } = await chrome.storage.local.get(["standaloneDav"]);
+    return standaloneDav?.endpoint === instanceUrl ? standaloneDav : {};
+  }
+  return chrome.storage.local.get(["davUsername", "davPassword"]);
+}
+
 function normalizeInstanceUrl(raw) {
   if (typeof raw !== "string") return "";
   var trimmed = raw.trim();

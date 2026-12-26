@@ -345,17 +345,17 @@ export async function downloadSelectionArchive(keys: string[], cwd: string) {
   return downloadArchive(keys, archiveNameFor(base), base || undefined);
 }
 
-export async function copyPaste(source: string, target: string, move = false) {
+export async function copyPaste(source: string, target: string, move = false, overwrite = true) {
   const owner = move ? getCredentials() : null;
   const ownerScope = owner ? shortcutScope(getApiBase(), owner.username) : null;
   const uploadUrl = `${WEBDAV_ENDPOINT}${encodeKey(source)}`;
   const destinationUrl = new URL(
     `${WEBDAV_ENDPOINT}${encodeKey(target)}`,
-    window.location.href
+    getApiBase()
   );
   const response = await authFetch(uploadUrl, {
     method: move ? "MOVE" : "COPY",
-    headers: { Destination: destinationUrl.href },
+    headers: { Destination: destinationUrl.href, ...(!overwrite ? { Overwrite: "F" } : {}) },
   });
   if (!response.ok) {
     throw new Error(move ? translate("moveFailed") : translate("copyFailed2"));

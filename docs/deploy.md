@@ -2,6 +2,8 @@
 
 [English](deploy.md) | [中文](deploy.zh-CN.md)
 
+[Guided deployment, Docker, S3 and upgrades](self-host.md) · [Storage adapters](../adapters/README.md)
+
 ← [README](../README.md)
 
 For optional read-only mounts, see [external storage and the MOUNTS_KEY secret](mounts.md). Skip this for R2 alone.

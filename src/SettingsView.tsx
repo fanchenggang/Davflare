@@ -25,6 +25,7 @@ import ImageHostExportCard from "./ImageHostExportCard";
 import McpExportCard from "./McpExportCard";
 import AgentsSkillCard from "./AgentsSkillCard";
 import MobileUploadCard from "./MobileUploadCard";
+import ProjectLinks from "./ProjectLinks";
 import StorageCard from "./StorageCard";
 
 const SWITCHES: Array<{
@@ -165,6 +166,7 @@ function SettingsView({
         <BackupCronCard onNotify={onNotify} />
         <ImageHostExportCard onNotify={onNotify} />
         <MobileUploadCard onNotify={onNotify} />
+        <ProjectLinks />
       </Stack>
     </Box>
   );

@@ -41,7 +41,8 @@ var DavflareDav = (function () {
   function createDavClient(options) {
     var opts = options || {};
     var base = String(opts.instanceUrl || "").replace(/\/+$/, "");
-    var root = base + "/webdav";
+    const standalone = base.startsWith("webdav+");
+    var root = standalone ? base.slice(7) : base + "/webdav";
     // Relative directory under /webdav holding all bookmark data (issue #54):
     // configurable so test instances and multi-library setups stay isolated.
     var basePath = String(opts.basePath || "").trim().replace(/^\/+|\/+$/g, "");
@@ -99,6 +100,7 @@ var DavflareDav = (function () {
           // Avoid HTTP-cache serving a stale ETag after a 412 (#71). Extension
           // SW fetch can otherwise re-GET an old body+etag and fail If-Match again.
           cache: "no-store",
+          ...(standalone ? {redirect:"error", credentials:"omit"} : {}),
         };
         if (
           timeoutMs > 0 &&

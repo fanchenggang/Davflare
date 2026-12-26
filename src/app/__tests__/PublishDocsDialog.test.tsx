@@ -30,7 +30,7 @@ function file(key: string, size = 100, isDir = false): FileItem {
 function fakePrepared(docs: number, images: number, missing = 0, bytes = 4096, outOfScope = 0, shortened = 0, shortenedImages = 0): DocsPrepared {
   return {
     md: {} as DocsPrepared["md"],
-    docs: Array.from({ length: docs }, (_, i) => ({ name: `${i}.md` }) as DocsPrepared["docs"][number]),
+    docs: Array.from({ length: docs }, (_, i) => ({ name: `${i}.md`, key: `Vault/${i}.md` }) as DocsPrepared["docs"][number]),
     images: Array.from({ length: images }, (_, i) => file(`img/${i}.png`)),
     byRef: new Map(),
     missing,

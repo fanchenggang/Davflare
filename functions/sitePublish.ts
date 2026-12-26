@@ -702,6 +702,14 @@ export async function putDocsPages(
       await ensureEarlyManifestLists(bucket, prefix, "index.html");
       continue;
     }
+    // Compare only previously generated pages. Never infer ownership from a
+    // matching file name or skip the recovery flow for a user-supplied index.
+    if (plan.owned?.includes(page.name)) {
+      const existing = await bucket.get(prefix + page.name);
+      if (existing && existing.size === page.bytes &&
+          existing.httpMetadata?.contentType === "text/html; charset=utf-8" &&
+          await existing.text() === page.html) continue;
+    }
     await bucket.put(`${prefix}${page.name}`, page.html, {
       httpMetadata: { contentType: "text/html; charset=utf-8" },
     });

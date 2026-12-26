@@ -352,6 +352,7 @@ function renderLandingPage(options: LandingPage) {
     ${previewMarkup}
     ${options.directory || ""}
     ${actions}
+    ${options.theme && !options.theme.hideAttribution ? '<footer style="margin-top:24px;font-size:13px"><a style="color:inherit" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://github.com/fanchenggang/Davflare">' + (options.lang === "zh" ? "用 Davflare 搭建自己的网盘 ↗" : "Host your own drive with Davflare ↗") + '</a></footer>' : ""}
   </main>
 </body>
 </html>`;
@@ -386,6 +387,7 @@ function extractForm(error: string | undefined, action: string, lang: Lang) {
 }
 
 type ShareMeta = {
+  hideAttribution?: boolean;
   brand?: string;
   logo?: string;
   accent?: string;

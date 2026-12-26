@@ -42,3 +42,10 @@ dist-extension/
 
 /cli/coverage/
 /coverage-extension/
+/dist-site/
+/deployment/runtime/
+/deployment/.env
+/adapters/node_modules/
+/adapters/.wrangler/
+/deployment/node_modules/
+/.davflare-*

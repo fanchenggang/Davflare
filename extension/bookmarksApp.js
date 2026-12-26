@@ -49,6 +49,8 @@ void (async function () {
     renderAll();
   }
   var cfg = await loadConfig();
+  driveControls(cfg.instanceUrl);
+  if (appState.view === "drive" && storageMode(cfg.instanceUrl) !== "davflare") switchView("bookmarks");
   if (cfg.instanceUrl || appState.view === "settings") return;
   // Don't steal focus from an omnibox search deep-link.
   if (query && String(query).trim()) return;
