@@ -191,7 +191,7 @@ describe("Main", () => {
   test("loads folder listing", async () => {
     renderMain();
     await waitFor(() => expect(screen.getByText("a.txt")).toBeInTheDocument());
-    expect(mockFetchPath).toHaveBeenCalledWith("");
+    expect(mockFetchPath).toHaveBeenCalledWith("", expect.any(AbortSignal));
   });
 
   test("R2-only navigation and settings omit external storage", async () => {

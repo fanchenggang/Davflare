@@ -1,3 +1,4 @@
+import { transferBatch } from "./transferBatch";
 import { storageContext } from "../_storage";
 // WebDAV 方法实现与请求分发；工具层在 davUtil/davXml/davLock，类型在 davTypes。
 import { utf8ToBase64 } from "../api/_apikey";
@@ -824,12 +825,11 @@ async function handleCopy({
       }
       case "infinity": {
         const prefix = `${path}/`;
-        const promises = [putObject(path, destination)];
-        for await (const object of listAll(bucket, prefix, true)) {
-          const target = `${destination}/${object.key.slice(prefix.length)}`;
-          promises.push(putObject(object.key, target.replace(/\/$/, "")));
-        }
-        await Promise.all(promises);
+        await putObject(path, destination);
+        await transferBatch(listAll(bucket, prefix, true), async object => {
+          const target = destination + "/" + object.key.slice(prefix.length);
+          await putObject(object.key, target.replace(/\/$/, ""));
+        });
         break;
       }
       default:
@@ -974,11 +974,9 @@ async function handleMove({
     if (depth !== "infinity") {
       return new Response("Bad Request", { status: 400 });
     }
-    const promises = [moveObject({ ...resource, isCollection: true } as DavObject)];
-    for await (const object of listAll(bucket, `${path}/`, true)) {
-      promises.push(moveObject(object));
-    }
-    await Promise.all(promises);
+    // Preserve the source directory marker if a descendant fails.
+    await transferBatch(listAll(bucket, path + "/", true), moveObject);
+    await moveObject({ ...resource, isCollection: true } as DavObject);
   } else {
     await moveObject(resource as R2Object | DavObject);
   }

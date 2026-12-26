@@ -2,10 +2,14 @@ import { authFetch } from "./auth";
 import { translate } from "./strings";
 import { TrashItem } from "./types";
 
-export async function listTrash(): Promise<TrashItem[]> {
-  const response = await authFetch("/api/trash");
+export async function listTrash(page?: { cursor?: string; next: (cursor?: string) => void }): Promise<TrashItem[]> {
+  const params = new URLSearchParams({ limit: "100" });
+  if (page?.cursor) params.set("cursor", page.cursor);
+  const response = await authFetch(page ? "/api/trash?" + params : "/api/trash");
   if (!response.ok) throw new Error(translate("getTrashFailed"));
-  return response.json();
+  const items = await response.json() as TrashItem[];
+  page?.next(response.headers.get("X-Next-Cursor") || undefined);
+  return items;
 }
 
 export async function moveToTrash(keys: string[]) {

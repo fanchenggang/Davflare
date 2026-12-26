@@ -78,7 +78,7 @@ export function useFolderListing(options: {
         setSearchHasMore(result.hasMore);
         setSearchCursor(result.nextCursor);
       } else {
-        const items = await fetchPath(cwd);
+        const items = await fetchPath(cwd, request.signal);
         if (request.signal.aborted) return;
         setFiles(items);
         options.onListingLoaded(cwd.replace(/\/$/, ""), items.length);

@@ -91,3 +91,11 @@ describe("trash / 错误路径", () => {
     await expect(permanentDeleteTrash(["t"])).rejects.toThrow("彻底删除失败");
   });
 });
+
+test("paged requests encode opaque cursors", async () => {
+  mockAuthFetch.mockResolvedValueOnce(new Response("[]", { headers: { "X-Next-Cursor": "c" } }));
+  const next = vi.fn();
+  await listTrash({cursor: "a+b=", next});
+  expect(next).toHaveBeenCalledWith("c");
+  expect(mockAuthFetch).toHaveBeenCalledWith("/api/trash?limit=100&cursor=a%2Bb%3D");
+});
