@@ -22,6 +22,7 @@ import { moveToTrash, restoreTrash } from "../trash";
 import { setLang, strings, translate } from "../strings";
 
 vi.mock("../auth", () => ({
+  getApiBase: () => window.location.origin,
   useAuth: vi.fn(),
   authFetch: vi.fn(),
 }));

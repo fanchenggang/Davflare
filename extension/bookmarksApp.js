@@ -752,6 +752,8 @@ function writeLocalPref(key, value) {
 
 var state = {
   model: Bookmarks.emptyModel(),
+  unavailable: false,
+  pending: null,
   etag: null,
   filter: { kind: "all", value: "" },
   query: "",
@@ -879,7 +881,7 @@ function renderFromCache() {
   chrome.storage.local.get([CACHE_KEY], async function (stored) {
     var cache = stored && stored[CACHE_KEY];
     const scope=LibraryTools.scope(await loadConfig());
-    if (cache && cache.model && cache.scope===scope && !state.syncedAt) {
+    if (cache && cache.model && cache.scope===scope && !state.syncedAt && !state.pending) {
       Studio.setScope(scope);
       state.scope=scope;
       state.model = Bookmarks.normalizeModel(cache.model);
@@ -909,7 +911,7 @@ function applyExternalCache(cache) {
   if (cache.syncedAt && cache.syncedAt === state.syncedAt) return;
   // 本页有 PUT/GET 在途：等它收敛（成功写回或 412→refresh），避免中途
   // 换掉内存 model/etag 导致写入丢失或条件请求失效。
-  if (inflightSync > 0) return;
+  if (inflightSync > 0 || state.pending) return;
   state.model = Bookmarks.normalizeModel(cache.model);
   state.etag = cache.etag || null;
   state.syncedAt = cache.syncedAt || 0;
@@ -922,6 +924,11 @@ function computeBytes() {
 }
 
 function showLibraryError(kind) {
+  state.unavailable = true;
+  if (kind === "conflict") {
+    showBanner(lang==="zh"?"书签文件版本不一致，请在原设备重试同步。":"Bookmark files are out of sync. Retry on the original device.", t.retry, refresh);
+    return;
+  }
   if(kind==="invalidMetadata"){showBanner(lang==="zh"?"书签 JSON 无法解析，请检查远端文件":"Invalid bookmarks.json. Check the remote file.");return;}
   // Auth/config problems → settings; everything else → retry (#69).
   if (
@@ -935,6 +942,58 @@ function showLibraryError(kind) {
     showBanner(errorText(kind), t.retry, function () {
       refresh();
     });
+  }
+}
+
+function showRecovery(saved, stored = true, conflict = false) {
+  state.pending = saved;
+  state.unavailable = true;
+  const warning = stored ? "" : (lang === "zh" ? " 本机空间不足，请保留此页。" : " Storage full. Keep this page open.");
+  const scope = state.scope;
+  const retry = async () => {
+    if (inflightSync || state.scope !== scope || state.pending !== saved) return;
+    inflightSync++;
+    try {
+      const {cfg, client} = await makeClient();
+      if (scope !== LibraryTools.scope(cfg)) return;
+      const result = await client.retryMetadata(saved);
+      if (scope !== state.scope) return;
+      if (!result.ok) {
+        showRecovery(saved, stored, result.kind === "conflict");
+        return;
+      }
+      state.pending = null;
+      state.etag = null;
+      await refresh();
+    } finally {
+      inflightSync--;
+    }
+  };
+  showBanner(conflict ? t.errConflict : Studio.partial()+warning, t.retry, retry);
+  if (conflict) {
+    const exportDraft = document.createElement("button");
+    exportDraft.textContent = lang === "zh" ? "导出待同步版本" : "Export pending copy";
+    exportDraft.onclick = () => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([saved.json], {type:"application/json"}));
+      link.download = "bookmarks-pending.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    const useRemote = document.createElement("button");
+    useRemote.textContent = lang === "zh" ? "使用远端版本" : "Use remote copy";
+    useRemote.onclick = async () => {
+      if (!confirm(lang==="zh"?"放弃本机待同步版本？":"Discard the pending local version?")) return;
+      const {cfg, client}=await makeClient();
+      if (scope !== LibraryTools.scope(cfg) || state.scope !== scope) return;
+      const latest=await client.getBookmarks();
+      if (!latest.ok || !latest.etag) return showRecovery(saved, stored, true);
+      await client.forgetPending(saved);
+      state.pending=null;
+      state.etag=null;
+      await refresh();
+    };
+    $("banner").append(exportDraft, useRemote);
   }
 }
 
@@ -952,7 +1011,15 @@ async function refresh() {
     const scope=LibraryTools.scope(made.cfg);
     if(scope!==state.scope){
       Studio.setScope(scope);
-      state.scope=scope;state.etag=null;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
+      state.scope=scope;state.pending=null;state.etag=null;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
+    }
+    const pending = state.pending || await made.client.pendingWrite();
+    if (scope !== state.scope) return;
+    if (pending) {
+      state.model = Bookmarks.normalizeModel(JSON.parse(pending.json));
+      showRecovery(pending);
+      renderAll();
+      return;
     }
     var getOpts = state.etag ? { ifNoneMatch: state.etag } : {};
     var res = await made.client.getBookmarks(getOpts);
@@ -962,6 +1029,7 @@ async function refresh() {
       renderAll();
       return;
     }
+    state.unavailable = false;
     if (res.notModified) {
       hideBanner();
       renderAll();
@@ -996,6 +1064,8 @@ async function persist(onPartial) {
       return false;
     }
     if(state.scope!==LibraryTools.scope(made.cfg)){showBanner(t.errConflict);return false;}
+    const pending = state.pending || await made.client.pendingWrite();
+    if (pending) { showRecovery(pending); return false; }
     var put = await made.client.putBookmarks({
       html: Bookmarks.serializeHtml(state.model),
       json: Bookmarks.modelToJsonText(state.model),
@@ -1004,7 +1074,7 @@ async function persist(onPartial) {
     if (put.ok && put.jsonSaved===false) {
       state.etag=put.etag||null;
       if (typeof onPartial === "function") onPartial();
-      showBanner(Studio.partial(), t.retry || "Retry", () => persist());
+      showRecovery(put.pending, put.stored);
       return false;
     }
     if (put.ok) {
@@ -2768,7 +2838,9 @@ function renderItems() {
   rows.classList.toggle("selecting", selecting);
 
   var empty = $("emptyState");
-  if (!items.length) {
+  if (!items.length && state.unavailable) {
+    empty.classList.add("hidden");
+  } else if (!items.length) {
     if (liveBookmarks().length === 0) {
       renderEmptyState(empty, {
         art: "library",
@@ -6189,7 +6261,7 @@ void (async function () {
   } catch (err) {
     params = null;
   }
-  var requested = params ? params.get("view") : null;
+  var requested = LibraryActions.requestedView(params, chrome.runtime.getManifest?.() || {});
   var query = params ? params.get("q") : null;
   if (requested && VALID_VIEWS.indexOf(requested) !== -1) {
     switchView(requested);

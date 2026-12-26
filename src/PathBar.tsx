@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import {
   Box,
+  Button,
+  useMediaQuery,
   Breadcrumbs,
   IconButton,
   Link,
@@ -12,6 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import {
+  MoreHoriz,
   ArrowBack as ArrowBackIcon,
   ContentCopy as ContentCopyIcon,
   ExpandMore as ExpandMoreIcon,
@@ -33,6 +36,7 @@ function PathBar({
   cwd,
   onNavigate,
   stats,
+  itemCount,
   searchScope,
   onSearchScopeChange,
   searchQuery,
@@ -41,13 +45,19 @@ function PathBar({
   cwd: string;
   onNavigate: (path: string) => void;
   stats: string;
+  itemCount: number;
   searchScope: SearchScope;
   onSearchScopeChange: (scope: SearchScope) => void;
   searchQuery: string;
   onNotify: NotifyFn;
 }) {
+  const phone = useMediaQuery("(max-width:599.95px)");
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [showStats, setShowStats] = useState(false);
   const shortcuts = useFolderShortcuts();
   const pinned = shortcuts.items.some((item) => item.path === normalizeFolderPath(cwd));
+  const togglePin = () =>
+    shortcuts.toggle(cwd, cwd.split("/").filter(Boolean).pop() || strings.allFiles);
   const parts = cwd.replace(/\/$/, "").split("/").filter(Boolean);
   const atRoot = parts.length === 0;
   const pathText = atRoot ? "/" : `/${parts.join("/")}/`;
@@ -109,7 +119,7 @@ function PathBar({
         </IconButton>
         <Breadcrumbs
           separator="›"
-          maxItems={4}
+          maxItems={phone ? 2 : 4}
           sx={{
             minWidth: 0,
             "& .MuiBreadcrumbs-ol": { flexWrap: { xs: "nowrap", sm: "wrap" } },
@@ -153,6 +163,28 @@ function PathBar({
             )
           )}
         </Breadcrumbs>
+        {phone ? (
+          <>
+            <Button size="small" color="inherit" aria-expanded={showStats}
+              onClick={() => setShowStats(!showStats)}
+              sx={{ minWidth: "auto", px: 1, flexShrink: 0, bgcolor: "background.default",
+                color: "text.secondary", fontSize: 12, borderRadius: 2 }}>
+              {translate("pathCount", { n: itemCount })}
+              <ExpandMoreIcon sx={{ fontSize: 16, transform: showStats ? "rotate(180deg)" : undefined }} />
+            </Button>
+            <IconButton sx={{ ml: "auto" }} aria-label={strings.pathActions}
+              aria-haspopup="menu" aria-expanded={!!menu} onClick={(e) => setMenu(e.currentTarget)}>
+              <MoreHoriz />
+            </IconButton>
+            <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
+              <MenuItem onClick={() => { setMenu(null); togglePin(); }}>
+                {pinned ? strings.removeShortcut : strings.addShortcut}
+              </MenuItem>
+              <MenuItem onClick={() => { setMenu(null); void copyPath(); }}>{strings.copyPath}</MenuItem>
+            </Menu>
+          </>
+        ) : (
+        <>
         <Typography
           variant="caption"
           color="text.secondary"
@@ -174,9 +206,7 @@ function PathBar({
           <IconButton
             size="small"
             aria-label={pinned ? strings.removeShortcut : strings.addShortcut}
-            onClick={() =>
-              shortcuts.toggle(cwd, cwd.split("/").filter(Boolean).pop() || strings.allFiles)
-            }
+            onClick={togglePin}
             color={pinned ? "primary" : "default"}
           >
             {pinned ? <PushPin fontSize="small" /> : <PushPinOutlined fontSize="small" />}
@@ -190,6 +220,8 @@ function PathBar({
         >
           <ContentCopyIcon fontSize="small" />
         </IconButton>
+        </>
+        )}
         {!atRoot && (
           <Tooltip title={strings.siblingFolders}>
             <IconButton
@@ -226,8 +258,9 @@ function PathBar({
               </MenuItem>
             ))}
         </Menu>
-        <Box sx={{ flexGrow: 1 }} />
+        {!phone && <Box sx={{ flexGrow: 1 }} />}
       </Box>
+      {phone && showStats && <Typography variant="caption" color="text.secondary" sx={{ width: "100%", pb: 1 }}>{stats}</Typography>}
       <ToggleButtonGroup
         exclusive
         size="small"
@@ -256,7 +289,7 @@ function PathBar({
         <ToggleButton value="folder">{strings.searchHere}</ToggleButton>
         <ToggleButton value="global">{strings.searchAll}</ToggleButton>
       </ToggleButtonGroup>
-      {searchQuery ? (
+      {searchQuery && !phone ? (
         <Typography
           variant="body2"
           color="text.secondary"

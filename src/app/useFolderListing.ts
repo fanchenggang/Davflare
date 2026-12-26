@@ -36,6 +36,8 @@ export function useFolderListing(options: {
   const loadedListingKey = useRef<string | null>(null);
 
   const isGlobalSearch = Boolean(debouncedSearch) && searchScope === "global";
+  // Local filtering must not invalidate the WebDAV listing.
+  const remoteQuery = isGlobalSearch ? debouncedSearch : "";
   const listingKey =
     route.kind === "folder"
       ? isGlobalSearch
@@ -68,7 +70,7 @@ export function useFolderListing(options: {
     if (!silent) setLoading(true);
     try {
       if (isGlobalSearch) {
-        const result = await searchFiles(debouncedSearch, undefined, 100, undefined, {
+        const result = await searchFiles(remoteQuery, undefined, 100, undefined, {
           signal: request.signal,
         });
         if (request.signal.aborted) return;
@@ -99,7 +101,7 @@ export function useFolderListing(options: {
       if (!request.signal.aborted) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cwd, debouncedSearch, isGlobalSearch, listingKey, onNotify, route.kind, username]);
+  }, [cwd, remoteQuery, isGlobalSearch, listingKey, onNotify, route.kind, username]);
 
   useEffect(() => {
     loadListing();
@@ -121,7 +123,7 @@ export function useFolderListing(options: {
     paging.current = true;
     setLoadingMore(true);
     try {
-      const result = await searchFiles(debouncedSearch, searchCursor, 100, undefined, {
+      const result = await searchFiles(remoteQuery, searchCursor, 100, undefined, {
         signal,
       });
       if (signal.aborted) return;
@@ -145,7 +147,7 @@ export function useFolderListing(options: {
         setLoadingMore(false);
       }
     }
-  }, [loading, debouncedSearch, isGlobalSearch, loadingMore, onNotify, searchCursor]);
+  }, [loading, remoteQuery, isGlobalSearch, loadingMore, onNotify, searchCursor]);
 
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 

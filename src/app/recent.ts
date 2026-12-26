@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "flaredrive.recent";
+// Legacy unscoped paths cannot safely be attributed to the current account.
+export function recentKey(instance: string, username: string) {
+  return (
+    "davflare.recent:" +
+    JSON.stringify([instance.replace(/\/+$/, ""), username])
+  );
+}
 const MAX_RECENT = 20;
 const EVENT = "flaredrive-recent";
 
@@ -11,18 +17,16 @@ export interface RecentEntry {
   at: number;
 }
 
-export function loadRecent(): RecentEntry[] {
+export function loadRecent(scope: string): RecentEntry[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(scope);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as RecentEntry[];
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter(
         (item) =>
-          item &&
-          typeof item.key === "string" &&
-          typeof item.name === "string"
+          item && typeof item.key === "string" && typeof item.name === "string",
       )
       .slice(0, MAX_RECENT);
   } catch {
@@ -30,17 +34,20 @@ export function loadRecent(): RecentEntry[] {
   }
 }
 
-export function pushRecent(entry: {
-  key: string;
-  name: string;
-  isDir: boolean;
-}): RecentEntry[] {
+export function pushRecent(
+  scope: string,
+  entry: {
+    key: string;
+    name: string;
+    isDir: boolean;
+  },
+): RecentEntry[] {
   const next = [
     { ...entry, at: Date.now() },
-    ...loadRecent().filter((item) => item.key !== entry.key),
+    ...loadRecent(scope).filter((item) => item.key !== entry.key),
   ].slice(0, MAX_RECENT);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(scope, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
   } catch {
     // ignore quota
@@ -48,16 +55,29 @@ export function pushRecent(entry: {
   return next;
 }
 
-export function useRecent(): RecentEntry[] {
-  const [items, setItems] = useState<RecentEntry[]>(() => loadRecent());
+export function clearRecent(scope: string) {
+  try {
+    localStorage.removeItem(scope);
+  } catch {
+    return;
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export function useRecent(scope: string): RecentEntry[] {
+  const [snapshot, setSnapshot] = useState(() => ({
+    scope,
+    items: loadRecent(scope),
+  }));
   useEffect(() => {
-    const sync = () => setItems(loadRecent());
+    const sync = () => setSnapshot({ scope, items: loadRecent(scope) });
+    sync();
     window.addEventListener("storage", sync);
     window.addEventListener(EVENT, sync);
     return () => {
       window.removeEventListener("storage", sync);
       window.removeEventListener(EVENT, sync);
     };
-  }, []);
-  return items;
+  }, [scope]);
+  return snapshot.scope === scope ? snapshot.items : loadRecent(scope);
 }

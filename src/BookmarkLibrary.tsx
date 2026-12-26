@@ -9,15 +9,27 @@ import {
   DialogActions,
   DialogTitle,
   IconButton,
+  MenuItem,
+  Avatar,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import { Close, EditOutlined, Add, Refresh } from "@mui/icons-material";
+import {
+  Close,
+  EditOutlined,
+  Add,
+  Refresh,
+  SettingsOutlined,
+  DeleteOutline,
+  ArrowBack,
+  FolderOutlined,
+} from "@mui/icons-material";
 import { authFetch } from "./app/auth";
 import { useLang } from "./app/strings";
 import "../extension/bookmarks.js";
 import "../extension/dav.js";
+import "../extension/libraryTools.js";
 
 type Entry = {
   id: string;
@@ -28,9 +40,14 @@ type Entry = {
   note: string;
   deleted: boolean;
   pinned: boolean;
+  added: number;
+  reading?: string;
 };
 type Model = { bookmarks: Entry[]; folders: string[] };
+type Pending = { revision: string; etag?: string; json: string };
 type Result = {
+  pending?: Pending;
+  stored?: boolean;
   ok: boolean;
   kind?: string;
   etag?: string;
@@ -38,6 +55,7 @@ type Result = {
   jsonSaved?: boolean;
 };
 interface Codec {
+  normalizeModel(raw: unknown): Model;
   parseRemoteLibrary(r: Result): Model;
   duplicateGroups(model: Model): { items: Entry[] }[];
   deduplicate(model: Model): {
@@ -58,12 +76,20 @@ interface Codec {
 declare global {
   interface Window {
     DavflareBookmarks: Codec;
+    DavflareLibraryTools: {
+      matches(item: Entry, options: { query: string; group: string }): boolean;
+      domainOf(url: string): string;
+    };
     DavflareDav: {
       createDavClient(cfg: {
         instanceUrl: string;
+        recoveryUser: string;
         basePath: string;
         fetchImpl: typeof fetch;
       }): {
+        pendingWrite(): Promise<Pending | null>;
+        forgetPending(saved: Pending): Promise<void>;
+        retryMetadata(saved: Pending): Promise<Result>;
         getBookmarks(): Promise<Result>;
         putBookmarks(body: {
           html: string;
@@ -74,7 +100,15 @@ declare global {
     };
   }
 }
-const empty = { title: "", url: "", folder: "", tags: "", note: "", id: "" };
+const empty = {
+  reading: "",
+  title: "",
+  url: "",
+  folder: "",
+  tags: "",
+  note: "",
+  id: "",
+};
 export default function BookmarkLibrary({
   user,
   close,
@@ -89,10 +123,19 @@ export default function BookmarkLibrary({
   const [path, setPath] = useState(
     () => localStorage.getItem(key) || "bookmarks",
   );
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [draftPath, setDraftPath] = useState(path);
   const [model, setModel] = useState<Model>();
   const [etag, setEtag] = useState<string>();
   const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("");
+  const [tag, setTag] = useState("");
+  const [folder, setFolder] = useState("");
+  const [persisted, setPersisted] = useState(true);
+  const [pending, setPending] = useState<Pending>();
+  const [remote, setRemote] = useState<{ model: Model; etag?: string }>();
+  const [undo, setUndo] = useState<Model>();
+  const tools = window.DavflareLibraryTools;
   const [trash, setTrash] = useState(false);
   const [draft, setDraft] = useState<typeof empty>();
   const [busy, setBusy] = useState(false);
@@ -100,6 +143,22 @@ export default function BookmarkLibrary({
   const editorField = useRef<HTMLInputElement>(null);
   const returnTo = useRef<{ id: string; scroll: number }>();
   const draftId = draft?.id;
+  const locked = busy || !!pending || !!remote;
+  const remoteEntry = remote?.model.bookmarks.find(
+    (b) => b.id === draftId && b.url === draft?.url && !b.deleted,
+  );
+  const statuses = [
+    ["later", l("稍后阅读", "Read later")],
+    ["read", l("已读", "Read")],
+    ["archive", l("已归档", "Archived")],
+  ];
+  function resetFilters() {
+    setQuery("");
+    setTag("");
+    setFolder("");
+    setGroup("");
+    setLimit(100);
+  }
   useLayoutEffect(() => {
     const panel = content.current;
     if (!panel) return;
@@ -111,7 +170,9 @@ export default function BookmarkLibrary({
       returnTo.current = undefined;
       panel.scrollTop = scroll;
       const target = Array.from(
-        panel.querySelectorAll<HTMLElement>("[data-editor]"),
+        panel
+          .closest('[role="dialog"]')!
+          .querySelectorAll<HTMLElement>("[data-editor]"),
       ).find((el) => el.dataset.editor === id);
       (
         target || panel.querySelector<HTMLInputElement>('input[type="search"]')
@@ -123,13 +184,27 @@ export default function BookmarkLibrary({
       id: value.id,
       scroll: content.current?.scrollTop || 0,
     };
+    setSettingsOpen(false);
     setDraft(value);
   }
   function dismiss() {
     if (busy) return;
+    if (
+      !draft &&
+      pending &&
+      !persisted &&
+      !window.confirm(
+        l(
+          "本机未能保存待同步版本。关闭后将无法重试。仍然关闭？",
+          "This pending copy could not be stored. Close and lose the retry option?",
+        ),
+      )
+    )
+      return;
     if (!draft) return close();
     setDraft(undefined);
-    setError("");
+    if (remote && !pending) acceptRemote();
+    if (!pending) setError("");
   }
 
   const [error, setError] = useState("");
@@ -146,35 +221,61 @@ export default function BookmarkLibrary({
     () =>
       window.DavflareDav.createDavClient({
         instanceUrl: location.origin,
+        recoveryUser: user,
         basePath: path.split("/").map(encodeURIComponent).join("/"),
         fetchImpl: (url, init) =>
           authFetch(url, { ...init, redirect: "error" }),
       }),
-    [path],
+    [path, user],
   );
   const [revision, reload] = useState(0);
+  const partialText = l(
+    "网页地址已保存，标签、备注和阅读状态待同步。以下为本机待保存版本，暂时只读。",
+    "HTML saved. Retry to sync metadata. The local draft is read-only.",
+  );
   useEffect(() => {
     let ignore = false;
     setBusy(true);
     setError("");
     setNotice("");
+    setUndo(undefined);
+    setRemote(undefined);
     setModel(undefined);
     setDraft(undefined);
-    client
-      .getBookmarks()
-      .then((r) => {
-        if (ignore) return;
-        if (!r.ok || (!r.etag && !r.missing)) throw Error();
-        setModel(codec.parseRemoteLibrary(r));
-        setEtag(r.etag);
-      })
+    setPending(undefined);
+    setEtag(undefined);
+    async function read() {
+      const saved = await client.pendingWrite();
+      if (ignore) return;
+      if (saved) {
+        setPending(saved);
+        setModel(codec.normalizeModel(JSON.parse(saved.json)));
+        setError(partialText);
+        return;
+      }
+      const result = await client.getBookmarks();
+      if (ignore) return;
+      if (!result.ok || (!result.etag && !result.missing)) {
+        setError(
+          result.kind === "conflict"
+            ? l(
+                "书签和备注版本不一致，请在原设备重试同步。",
+                "The bookmark files do not match. Retry on the original device.",
+              )
+            : l(
+                "读取失败，请检查 WebDAV 目录和登录状态",
+                "Check WebDAV folder and sign-in.",
+              ),
+        );
+        return;
+      }
+      setModel(codec.parseRemoteLibrary(result));
+      setEtag(result.etag);
+    }
+    read()
       .catch(() => {
         if (!ignore)
-          setError(
-            zh
-              ? "读取失败，请检查 WebDAV 目录和登录状态"
-              : "Check WebDAV folder and sign-in.",
-          );
+          setError(l("读取失败，请重试", "Cannot read bookmarks. Retry."));
       })
       .finally(() => {
         if (!ignore) setBusy(false);
@@ -183,8 +284,77 @@ export default function BookmarkLibrary({
       ignore = true;
     };
   }, [client, revision, codec, zh]);
-  async function save(next: Model, message = "") {
+
+  async function checkConflict() {
+    setError(
+      l(
+        "远端已变化，本机修改未覆盖远端。请核对后再保存。",
+        "Remote changed. Review the changes before saving.",
+      ),
+    );
+    const latest = await client.getBookmarks();
+    if (latest.ok && latest.etag)
+      setRemote({ model: codec.parseRemoteLibrary(latest), etag: latest.etag });
+  }
+  function acceptRemote() {
+    if (!remote) return;
+    setModel(remote.model);
+    setEtag(remote.etag);
+    setRemote(undefined);
+    setError("");
+    setDraft(undefined);
+  }
+  function mergeDraft() {
+    if (!draft || !remoteEntry || !remote) return;
+    const old = model?.bookmarks.find((b) => b.id === draft.id);
+    if (!old) return;
+    const merged = { ...draft };
+    for (const k of ["title", "folder", "reading", "note"] as const)
+      if (draft[k] === (old[k] || "")) merged[k] = remoteEntry[k] || "";
+    if (
+      draft.note !== old.note &&
+      remoteEntry.note !== old.note &&
+      remoteEntry.note !== draft.note
+    )
+      merged.note = [remoteEntry.note, draft.note].filter(Boolean).join("\n\n");
+    const tags = draft.tags
+      .split(/[,，]/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    merged.tags = (
+      JSON.stringify(tags) === JSON.stringify(old.tags)
+        ? remoteEntry.tags
+        : JSON.stringify(remoteEntry.tags) === JSON.stringify(old.tags)
+          ? tags
+          : [...new Set([...remoteEntry.tags, ...tags])]
+    ).join(", ");
+    acceptRemote();
+    setDraft(merged);
+  }
+  async function retry() {
+    if (!pending || busy) return;
+    setBusy(true);
+    try {
+      const result = await client.retryMetadata(pending);
+      if (!result.ok) {
+        if (result.kind === "conflict") await checkConflict();
+        else setError(partialText);
+        return;
+      }
+      setModel(codec.normalizeModel(JSON.parse(pending.json)));
+      setEtag(result.etag);
+      setError("");
+      setPending(undefined);
+      setDraft(undefined);
+      setNotice(l("同步完成", "Sync complete"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function save(next: Model, message = "", reversible = false) {
+    if (locked) return;
     setNotice("");
+    setUndo(undefined);
     setBusy(true);
     setError("");
     try {
@@ -194,26 +364,27 @@ export default function BookmarkLibrary({
         etag,
       });
       if (!r.ok) {
-        setError(
-          r.kind === "conflict"
-            ? l(
-                "远端已变化。请复制要保留的内容，取消编辑后刷新书签库。",
-                "Remote changed. Copy your changes, cancel editing, then reload.",
-              )
-            : l("写入失败，请重试", "Save failed. Retry."),
-        );
+        if (r.kind === "conflict") await checkConflict();
+        else setError(l("写入失败，请重试", "Save failed. Retry."));
         return;
       }
       setEtag(r.etag);
-      if (!r.jsonSaved) {
+      if (r.pending) {
+        setPersisted(!!r.stored);
+        setPending(r.pending);
+        setModel(next);
         setError(
-          l(
-            "HTML 已保存，备注与标签写入失败，请重试。",
-            "HTML saved. Retry to sync metadata.",
-          ),
+          partialText +
+            (r.stored
+              ? ""
+              : l(
+                  "本机空间不足，请保留此页面。",
+                  " Keep this page open. Local storage is full.",
+                )),
         );
         return;
       }
+      if (reversible) setUndo(model);
       setModel(next);
       setNotice(message);
       setDraft(undefined);
@@ -222,28 +393,27 @@ export default function BookmarkLibrary({
     }
   }
   const shown = useMemo(() => {
-    const words = query.trim().toLowerCase().split(/\s+/);
-    return (
-      model?.bookmarks
-        .filter(
-          (b) =>
-            !!b.deleted === trash &&
-            words.every((w) =>
-              [b.title, b.url, b.folder, b.note, ...b.tags]
-                .join(" ")
-                .toLowerCase()
-                .includes(w),
-            ),
-        )
-        .sort((a, b) => Number(b.pinned) - Number(a.pinned)) || []
+    const result =
+      model?.bookmarks.filter(
+        (b) =>
+          !!b.deleted === trash &&
+          (!tag || b.tags.includes(tag)) &&
+          (!folder || b.folder === folder) &&
+          tools.matches(b, { query, group }),
+      ) || [];
+    return result.sort((a, b) =>
+      group === "recent"
+        ? b.added - a.added
+        : Number(b.pinned) - Number(a.pinned),
     );
-  }, [model, trash, query]);
+  }, [model, trash, query, tag, folder, group, tools]);
   function submit() {
     if (!draft || !model || busy) return;
     const patch = {
       title: draft.title.trim() || draft.url.trim(),
       folder: draft.folder.trim(),
       note: draft.note.trim(),
+      reading: draft.reading,
       tags: draft.tags
         .split(/[,，]/)
         .map((s) => s.trim())
@@ -318,17 +488,72 @@ export default function BookmarkLibrary({
       onClose={dismiss}
       aria-labelledby="webBookmarksTitle"
     >
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      <DialogTitle
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: { xs: 0, sm: 1 },
+          px: { xs: 1.5, sm: 3 },
+          py: 1.5,
+          borderBottom: 1,
+          borderColor: "divider",
+        }}
+      >
         <Typography
           component="span"
           id="webBookmarksTitle"
           variant="h6"
           sx={{ flex: 1 }}
         >
-          {l("书签库", "Bookmarks")}
+          {trash ? l("回收站", "Trash") : l("书签库", "Bookmarks")}
         </Typography>
+        {!draft && (
+          <>
+            {!trash && (
+              <Button
+                variant="contained"
+                disabled={!model || locked}
+                aria-label={l("添加书签", "Add bookmark")}
+                title={l("添加书签", "Add bookmark")}
+                data-editor=""
+                onClick={() => openEditor(empty)}
+                sx={{ minWidth: 40, px: { xs: 1, sm: 1.5 }, mr: 0.75 }}
+              >
+                <Add fontSize="small" />
+                <Box
+                  component="span"
+                  sx={{ display: { xs: "none", sm: "inline" }, ml: 0.5 }}
+                >
+                  {l("添加书签", "Add bookmark")}
+                </Box>
+              </Button>
+            )}
+            <IconButton
+              aria-label={
+                trash ? l("返回书签", "All bookmarks") : l("回收站", "Trash")
+              }
+              title={
+                trash ? l("返回书签", "All bookmarks") : l("回收站", "Trash")
+              }
+              onClick={() => {
+                resetFilters();
+                setTrash(!trash);
+              }}
+            >
+              {trash ? <ArrowBack /> : <DeleteOutline />}
+            </IconButton>
+            <IconButton
+              aria-label={l("书签目录设置", "Library settings")}
+              title={"WebDAV · " + path}
+              aria-expanded={settingsOpen}
+              onClick={() => setSettingsOpen(!settingsOpen)}
+            >
+              <SettingsOutlined />
+            </IconButton>
+          </>
+        )}
         <IconButton
-          disabled={busy || !!draft}
+          disabled={locked || !!draft}
           aria-label={l("刷新", "Reload")}
           onClick={() => reload((x) => x + 1)}
         >
@@ -344,38 +569,127 @@ export default function BookmarkLibrary({
       </DialogTitle>
       <DialogContent
         ref={content}
-        sx={{ bgcolor: "background.default", pt: "20px !important" }}
+        sx={{
+          bgcolor: "background.default",
+          px: { xs: 1.75, sm: 3 },
+          pt: "14px !important",
+        }}
       >
-        <Stack spacing={2} sx={{ maxWidth: 1150, mx: "auto" }}>
-          <details>
-            <summary style={{ overflowWrap: "anywhere" }}>
-              WebDAV · {path}
-            </summary>
-            <Stack direction="row" gap={1} mt={2}>
-              <TextField
-                size="small"
-                label={l("书签目录", "Folder path")}
-                value={draftPath}
-                onChange={(e) => setDraftPath(e.target.value)}
-              />
-              <Button
-                disabled={busy || !!draft}
-                onClick={() => {
-                  const value = draftPath.trim().replace(/^\/+|\/+$/g, "");
-                  if (
-                    !value ||
-                    value.split("/").some((x) => !x || x === "." || x === "..")
-                  )
-                    return setError(l("目录无效", "Invalid path"));
-                  localStorage.setItem(key, value);
-                  setPath(value);
-                }}
-              >
-                {l("切换", "Switch")}
-              </Button>
-            </Stack>
-          </details>
-          {error && <Alert severity="error">{error}</Alert>}
+        <Stack spacing={1.5} sx={{ maxWidth: 1150, mx: "auto" }}>
+          {settingsOpen && (
+            <Box>
+              <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                WebDAV · {path}
+              </Typography>
+              <Stack direction="row" gap={1} mt={2}>
+                <TextField
+                  size="small"
+                  label={l("书签目录", "Folder path")}
+                  value={draftPath}
+                  onChange={(e) => setDraftPath(e.target.value)}
+                />
+                <Button
+                  disabled={locked || !!draft}
+                  onClick={() => {
+                    const value = draftPath.trim().replace(/^\/+|\/+$/g, "");
+                    if (
+                      !value ||
+                      value
+                        .split("/")
+                        .some((x) => !x || x === "." || x === "..")
+                    )
+                      return setError(l("目录无效", "Invalid path"));
+                    localStorage.setItem(key, value);
+                    resetFilters();
+                    setSettingsOpen(false);
+                    setPath(value);
+                  }}
+                >
+                  {l("切换", "Switch")}
+                </Button>
+              </Stack>
+            </Box>
+          )}
+          {error && (
+            <Alert
+              severity={pending || remote ? "warning" : "error"}
+              sx={{ overflowWrap: "anywhere" }}
+            >
+              {error}
+              {pending && !remote && (
+                <Button disabled={busy} onClick={retry}>
+                  {l("重试同步", "Retry sync")}
+                </Button>
+              )}
+              {pending && (
+                <Button
+                  onClick={() => {
+                    const url = URL.createObjectURL(
+                      new Blob([pending.json], { type: "application/json" }),
+                    );
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "bookmarks-pending.json";
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                >
+                  {l("导出本机草稿", "Export local draft")}
+                </Button>
+              )}
+              {remote && (
+                <>
+                  {remoteEntry && (
+                    <Box sx={{ my: 1, whiteSpace: "pre-wrap" }}>
+                      {l("远端版本", "Remote version")} · {remoteEntry.title} ·{" "}
+                      {remoteEntry.folder} · {remoteEntry.tags.join(", ")} ·{" "}
+                      {statuses.find(([v]) => v === remoteEntry.reading)?.[1]}
+                      <br />
+                      {remoteEntry.note}
+                    </Box>
+                  )}
+                  {!pending && draft && !draft.id && (
+                    <Button
+                      onClick={() => {
+                        acceptRemote();
+                        setDraft(draft);
+                      }}
+                    >
+                      {l("保留草稿，重新核对", "Keep draft and review")}
+                    </Button>
+                  )}
+                  {!pending && remoteEntry && (
+                    <Button onClick={mergeDraft}>
+                      {l(
+                        "合并备注与标签，继续编辑",
+                        "Merge notes and tags, then edit",
+                      )}
+                    </Button>
+                  )}
+                  <Button
+                    onClick={async () => {
+                      if (pending) {
+                        if (
+                          !window.confirm(
+                            l(
+                              "放弃本机待同步版本并使用远端书签？",
+                              "Discard the local pending version and use remote bookmarks?",
+                            ),
+                          )
+                        )
+                          return;
+                        await client.forgetPending(pending);
+                        setPending(undefined);
+                      }
+                      acceptRemote();
+                    }}
+                  >
+                    {l("使用远端版本", "Use remote version")}
+                  </Button>
+                </>
+              )}
+            </Alert>
+          )}
           {draft ? (
             <Stack
               spacing={2}
@@ -395,21 +709,41 @@ export default function BookmarkLibrary({
                   inputRef={
                     k === (draft.id ? "title" : "url") ? editorField : undefined
                   }
-                  disabled={busy || (k === "url" && !!draft.id)}
+                  disabled={locked || (k === "url" && !!draft.id)}
                   label={label}
                   value={draft[k]}
                   multiline={k === "note"}
                   onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
                 />
               ))}
+              <TextField
+                select
+                label={l("阅读状态", "Reading status")}
+                disabled={locked}
+                value={draft.reading}
+                onChange={(e) =>
+                  setDraft({ ...draft, reading: e.target.value })
+                }
+              >
+                <MenuItem value="">{l("未设置", "None")}</MenuItem>
+                {statuses.map(([value, label]) => (
+                  <MenuItem value={value} key={value}>
+                    {label}
+                  </MenuItem>
+                ))}
+              </TextField>
             </Stack>
           ) : (
             <>
-              <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+              <Stack direction="row" gap={1}>
                 <TextField
                   fullWidth
                   size="small"
                   type="search"
+                  placeholder={l(
+                    "关键词或 site:域名",
+                    "Keywords or site:domain",
+                  )}
                   label={l(
                     "搜索书签、标签和备注",
                     "Search bookmarks, tags and notes",
@@ -420,27 +754,53 @@ export default function BookmarkLibrary({
                     setLimit(100);
                   }}
                 />
-                <Stack direction="row" gap={1} flexShrink={0}>
-                  <Button onClick={() => setTrash(!trash)}>
-                    {trash
-                      ? l("返回书签", "All bookmarks")
-                      : l("回收站", "Trash")}
+              </Stack>
+              <Stack
+                direction="row"
+                gap={0.75}
+                alignItems="center"
+                flexWrap="wrap"
+                useFlexGap
+              >
+                {!trash &&
+                  [
+                    ["", l("全部", "All")],
+                    ...statuses,
+                    ["recent", l("近 7 天", "Last 7 days")],
+                  ].map(([value, label]) => (
+                    <Chip
+                      key={value}
+                      label={label}
+                      variant={group === value ? "filled" : "outlined"}
+                      color={group === value ? "primary" : "default"}
+                      aria-pressed={group === value}
+                      onClick={() => {
+                        setGroup(value);
+                        setLimit(100);
+                      }}
+                    />
+                  ))}
+                {folder && (
+                  <Chip label={folder} onDelete={() => setFolder("")} />
+                )}
+                {tag && <Chip label={"# " + tag} onDelete={() => setTag("")} />}
+                {(tag || folder || query || group) && (
+                  <Button size="small" onClick={resetFilters}>
+                    {l("清除筛选", "Clear filters")}
                   </Button>
-                  {!trash && (
-                    <Button
-                      disabled={!model || busy}
-                      variant="contained"
-                      startIcon={<Add />}
-                      data-editor=""
-                      onClick={() => openEditor(empty)}
-                    >
-                      {l("添加书签", "Add bookmark")}
-                    </Button>
-                  )}
-                </Stack>
+                )}
               </Stack>
               {notice && (
                 <Alert severity="success" onClose={() => setNotice("")}>
+                  {undo && (
+                    <Button
+                      size="small"
+                      disabled={locked}
+                      onClick={() => save(undo)}
+                    >
+                      {l("撤销", "Undo")}
+                    </Button>
+                  )}
                   {notice}
                 </Alert>
               )}
@@ -452,20 +812,37 @@ export default function BookmarkLibrary({
                   )}
                   <Button
                     size="small"
-                    disabled={busy}
+                    disabled={locked}
                     onClick={mergeDuplicates}
                   >
                     {l("合并全库重复项", "Merge duplicates")}
                   </Button>
                 </Alert>
               )}
-              <Typography color="text.secondary">
-                {busy
-                  ? l("同步中…", "Syncing…")
-                  : shown.length +
-                    " " +
-                    l("条书签", shown.length === 1 ? "bookmark" : "bookmarks")}
-              </Typography>
+              {(model || busy) && (
+                <Typography
+                  color="text.secondary"
+                  variant="body2"
+                  role="status"
+                >
+                  {busy
+                    ? l("同步中…", "Syncing…")
+                    : shown.length +
+                      " " +
+                      l(
+                        "条书签",
+                        shown.length === 1 ? "bookmark" : "bookmarks",
+                      )}
+                </Typography>
+              )}
+              {model &&
+                !busy &&
+                !shown.length &&
+                (query || tag || folder || group) && (
+                  <Typography align="center" color="text.secondary" py={4}>
+                    {l("没有匹配的书签", "No matching bookmarks")}
+                  </Typography>
+                )}
               <Box
                 display="grid"
                 gap={1.5}
@@ -484,25 +861,50 @@ export default function BookmarkLibrary({
                       overflowWrap: "anywhere",
                     }}
                   >
-                    <Stack direction="row" alignItems="start">
-                      <Typography
-                        component="a"
-                        color="text.primary"
-                        fontWeight={600}
-                        flex={1}
+                    <Stack direction="row" alignItems="start" gap={1.25}>
+                      <Avatar
                         sx={{
-                          textDecoration: "none",
-                          "&:hover": { color: "primary.main" },
+                          width: 34,
+                          height: 34,
+                          fontSize: 16,
+                          fontWeight: 650,
+                          color: "primary.main",
+                          bgcolor: "action.selected",
                         }}
-                        href={/^https?:\/\//i.test(b.url) ? b.url : undefined}
-                        target="_blank"
-                        rel="noreferrer"
+                        variant="rounded"
                       >
-                        {b.title || b.url}
-                      </Typography>
+                        {(
+                          tools.domainOf(b.url).replace(/^www\./, "")[0] || "•"
+                        ).toUpperCase()}
+                      </Avatar>
+                      <Box flex={1} minWidth={0}>
+                        <Typography
+                          component="a"
+                          color="text.primary"
+                          fontWeight={600}
+                          flex={1}
+                          sx={{
+                            textDecoration: "none",
+                            "&:hover": { color: "primary.main" },
+                          }}
+                          href={/^https?:\/\//i.test(b.url) ? b.url : undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {b.title || b.url}
+                        </Typography>
+                        <Typography
+                          noWrap
+                          variant="body2"
+                          color="text.secondary"
+                          title={b.url}
+                        >
+                          {tools.domainOf(b.url)}
+                        </Typography>
+                      </Box>
                       {trash ? (
                         <Button
-                          disabled={busy}
+                          disabled={locked}
                           onClick={() =>
                             model && save(codec.restoreFromTrash(model, [b.id]))
                           }
@@ -512,19 +914,21 @@ export default function BookmarkLibrary({
                       ) : (
                         <IconButton
                           size="small"
+                          disabled={locked}
                           data-editor={b.id}
                           aria-label={l("编辑", "Edit") + " " + b.title}
                           onClick={() =>
-                            openEditor({ ...b, tags: b.tags.join(", ") })
+                            openEditor({
+                              ...b,
+                              reading: b.reading || "",
+                              tags: b.tags.join(", "),
+                            })
                           }
                         >
                           <EditOutlined fontSize="small" />
                         </IconButton>
                       )}
                     </Stack>
-                    <Typography noWrap variant="body2" color="text.secondary">
-                      {b.url}
-                    </Typography>
                     {b.note && (
                       <Typography variant="body2" my={1}>
                         {b.note}
@@ -537,12 +941,49 @@ export default function BookmarkLibrary({
                       gap={0.5}
                       mt={1}
                     >
-                      {[b.folder, ...b.tags].filter(Boolean).map((s, i) => (
+                      {!trash && b.reading === "later" && (
+                        <Chip
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                          disabled={locked}
+                          label={l("标为已读", "Mark read")}
+                          onClick={() =>
+                            model &&
+                            save(
+                              codec.updateBookmark(model, b.id, {
+                                reading: "read",
+                              }),
+                              l("已标为已读", "Marked as read"),
+                              true,
+                            )
+                          }
+                        />
+                      )}
+                      {b.folder && (
+                        <Chip
+                          size="small"
+                          icon={<FolderOutlined />}
+                          label={b.folder}
+                          onClick={() => {
+                            setFolder(b.folder);
+                            setLimit(100);
+                          }}
+                        />
+                      )}
+                      {b.tags.map((s, i) => (
                         <Chip
                           size="small"
                           key={i}
+                          sx={{
+                            bgcolor: "background.default",
+                            color: "text.secondary",
+                          }}
                           label={s}
-                          onClick={() => setQuery(s)}
+                          onClick={() => {
+                            setTag(s);
+                            setLimit(100);
+                          }}
                         />
                       ))}
                     </Stack>
@@ -569,7 +1010,7 @@ export default function BookmarkLibrary({
             px: 2,
           }}
         >
-          <Button variant="contained" disabled={busy} onClick={submit}>
+          <Button variant="contained" disabled={locked} onClick={submit}>
             {l("保存", "Save")}
           </Button>
           <Button disabled={busy} onClick={dismiss}>
@@ -577,7 +1018,7 @@ export default function BookmarkLibrary({
           </Button>
           {draft.id && model && (
             <Button
-              disabled={busy}
+              disabled={locked}
               color="error"
               onClick={() =>
                 save(codec.softDeleteBookmarks(model, [draft.id], Date.now()))

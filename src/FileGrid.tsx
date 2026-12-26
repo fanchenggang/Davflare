@@ -97,14 +97,18 @@ function highlightName(name: string, query?: string): React.ReactNode {
 
 // Reserve the extension when the basename overflows. Keep one continuous
 // highlight for searches that cross the last dot.
-function displayName(file: FileItem, query?: string) {
+function displayName(file: FileItem, query?: string, wrap = false) {
+  const clamp = { whiteSpace: "normal", overflowWrap: "anywhere", display: "-webkit-box",
+    WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" };
   const { name } = file;
   const dot = name.lastIndexOf(".");
   if (file.isDir || name.length <= 10 || dot < 1 || name.length - dot > 10 ||
-      dot === name.length - 1 || query?.includes(".")) return highlightName(name, query);
+      dot === name.length - 1 || query?.includes(".")) return wrap
+    ? <Box component="span" sx={clamp}>{highlightName(name, query)}</Box>
+    : highlightName(name, query);
   return (
-    <Box component="span" sx={{ display: "flex", justifyContent: "inherit", minWidth: 0 }}>
-      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+    <Box component="span" sx={{ display: "flex", justifyContent: "inherit", alignItems: "end", minWidth: 0 }}>
+      <Box component="span" sx={wrap ? clamp : { overflow: "hidden", textOverflow: "ellipsis" }}>
         {highlightName(name.slice(0, dot), query)}
       </Box>
       <Box component="span" sx={{ flexShrink: 0 }}>{highlightName(name.slice(dot), query)}</Box>
@@ -731,11 +735,12 @@ function FileGrid({
           whiteSpace: "nowrap",
           textOverflow: "ellipsis",
           overflow: "hidden",
-          lineHeight: 1.6,
+          lineHeight: 1.35,
+          flexShrink: 0,
         }}
         title={file.name}
       >
-        {displayName(file, highlight)}
+        {displayName(file, highlight, density !== "compact")}
       </Typography>
       <Tooltip title={formatDateTime(file.uploaded)} enterDelay={400}>
         <Typography

@@ -263,15 +263,37 @@ describe("Davflare Chrome extension / release zip", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "davflare-ext-"));
   const defaultZip = path.join(tmp, "davflare-extension.zip");
 
+  const newTabZip = path.join(tmp, "davflare-bookmark-newtab.zip");
+  const sourceManifest = fs.readFileSync(path.join(extDir, "manifest.json"), "utf8");
+
   beforeAll(() => {
-    execFileSync("bash", [packageScript, tmp], { cwd: repoRoot, stdio: "pipe" });
+    execFileSync("bash", [packageScript, tmp, "both"], { cwd: repoRoot, stdio: "pipe" });
+  }, 120_000);
+
+  test("variants share the same bundle, respect deep links and leave the unpacked manifest alone", () => {
+    const standard = unzipManifest(defaultZip);
+    const newTab = unzipManifest(newTabZip);
+    expect(standard.name).toBe("Davflare");
+    expect(standard.version).toBe(JSON.parse(sourceManifest).version);
+    expect(newTab).toEqual({
+      ...standard, name: "Davflare · Bookmark New Tab",
+      chrome_url_overrides: { newtab: "bookmarks.html" },
+    });
+    expect(unzipList(newTabZip).sort()).toEqual(unzipList(defaultZip).sort());
+    expect(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8")).toBe(sourceManifest);
+    const { requestedView } = nodeRequire("../../../extension/libraryActions.js");
+    expect(requestedView(null, standard)).toBeNull();
+    expect(requestedView(new URLSearchParams(), newTab)).toBe("bookmarks");
+    for (const manifest of [standard, newTab]) {
+      expect(requestedView(new URLSearchParams("view=drive"), manifest)).toBe("drive");
+    }
   });
 
   afterAll(() => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
-  test("single zip ships the shell, drive bundle, and no overrides", () => {
+  test("standard zip ships the shell, drive bundle, and no overrides", () => {
     const manifest = unzipManifest(defaultZip);
     const names = unzipList(defaultZip);
     expect(manifest.chrome_url_overrides).toBeUndefined();
@@ -290,6 +312,7 @@ describe("Davflare Chrome extension / release zip", () => {
     expect(names).toContain("bookmarks.html");
     expect(names).toContain("bookmarks.css");
     expect(names).toContain("bookmarksApp.js");
+    expect(names).toContain("libraryActions.js");
     expect(names).toContain("bookmarksView.js");
     for (const file of ["clips.js", "capture.js", "studio.js", "studio.css", "studioTools.js", "intelligence.js", "assistantDialog.js"]) {
       expect(names).toContain(file);

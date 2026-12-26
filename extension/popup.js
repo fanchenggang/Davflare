@@ -449,6 +449,12 @@ async function writeChange(cfg,next){
   const put=await client.putBookmarks({html:Bookmarks.serializeHtml(next),json:Bookmarks.modelToJsonText(next),etag:state.etag});
   if(!put.ok||put.jsonSaved===false){
     state.lastFailure=put.kind;
+    if (put.pending && put.stored) {
+      setStatus(state.lang==="zh"?"网页地址已保存。打开书签库重试同步标签和备注。":"HTML saved. Open the library to retry metadata sync.","err");
+      setSaveEnabled(false,state.t.retry);
+      $("viewBtn").classList.remove("hidden");
+      return false;
+    }
     if(put.ok)state.etag=put.etag;
     setStatus(put.ok?(state.lang==="zh"?"标签同步失败，请重试":"Retry syncing metadata"):errorText(put.kind),"err");
     state.ready=put.kind!=="conflict";$("removeSave").disabled=!state.ready;

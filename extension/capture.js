@@ -255,6 +255,8 @@ const Capture = (() => {
     $("coverImage").hidden = !state.cover;
     if (state.cover) $("coverImage").src = state.cover;
     $("cover").hidden = !!state.clip && !state.cover;
+    $("captureExtras").hidden = !!state.clip && !state.cover;
+    if (state.cover) $("captureExtras").open = true;
     $("cover").textContent = state.cover
       ? tr("移除封面", "Remove cover")
       : tr("截屏作封面", "Capture cover");
@@ -291,6 +293,7 @@ const Capture = (() => {
       if (confirm(tr("将该书签移至回收站？", "Move this bookmark to trash?")))
         saveCurrent(e, true);
     };
+    $("extrasLabel").textContent = tr("网页工具与封面", "Page tools & cover");
     $("laterLabel").textContent = tr("稍后阅读", "Read later");
     $("extract").textContent = tr("提取标题和描述", "Get page info");
     $("extract").onclick = () => extract(false);

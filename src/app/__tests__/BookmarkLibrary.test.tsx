@@ -76,7 +76,7 @@ test("Web client opens an extension library, edits, adds, searches, trashes and 
   await screen.findByText("Other");
   click("foo");
   expect(screen.queryByText("Other")).toBeNull();
-  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+  click("Clear filters");
   click("Edit Other");
   click("Move to trash");
   await screen.findByText("Guide 2");
@@ -106,6 +106,7 @@ test("scopes nested folder paths and reports conflict without overwriting draft"
   );
   render(<BookmarkLibrary user="demo" close={() => {}} />);
   await screen.findByText("0 bookmarks");
+  fireEvent.click(screen.getByRole("button", { name: "Library settings" }));
   const dir = screen.getByLabelText("Folder path");
   fireEvent.change(dir, { target: { value: "../bad" } });
   fireEvent.click(screen.getByText("Switch"));
@@ -120,12 +121,17 @@ test("scopes nested folder paths and reports conflict without overwriting draft"
     ).toBe(true),
   );
   await screen.findByText("0 bookmarks");
-  fireEvent.click(screen.getByText("Add bookmark"));
+  fireEvent.click(screen.getByRole("button", { name: "Add bookmark" }));
   fireEvent.change(screen.getByLabelText("URL"), {
     target: { value: "https://safe.example.org/" },
   });
   fireEvent.click(screen.getByText("Save"));
   await screen.findByText(/Remote changed/);
+  fireEvent.click(await screen.findByText("Keep draft and review"));
+  expect(screen.queryByText(/Remote changed/)).toBeNull();
+  expect(
+    api.mock.calls.filter(([, init]) => init?.method === "PUT"),
+  ).toHaveLength(1);
   expect(screen.getByDisplayValue("https://safe.example.org/")).toBeTruthy();
 });
 test("Web bookmark visibility can be toggled locally", () => {
@@ -177,7 +183,7 @@ test("merges repeated saves and all duplicates while keeping separate anchors", 
     tags: ["a", "b"],
     note: "one\n\ntwo",
   });
-  fireEvent.click(screen.getByText("Add bookmark"));
+  fireEvent.click(screen.getByRole("button", { name: "Add bookmark" }));
   fireEvent.change(screen.getByLabelText("URL"), { target: { value: url } });
   fireEvent.change(screen.getByLabelText("Note"), {
     target: { value: "three" },
@@ -212,7 +218,7 @@ test("rejects oversized tags and leaves a duplicate group intact on overflow", a
   fireEvent.click(await screen.findByText("Merge duplicates"));
   expect(screen.getByText(/Skipped 1 groups/)).toBeTruthy();
   expect(screen.getByText("2 bookmarks")).toBeTruthy();
-  fireEvent.click(screen.getByText("Add bookmark"));
+  fireEvent.click(screen.getByRole("button", { name: "Add bookmark" }));
   fireEvent.change(screen.getByLabelText("URL"), { target: { value: url } });
   const field = screen.getByLabelText("Comma-separated tags");
   fireEvent.change(field, { target: { value: "a".repeat(65) } });
@@ -249,22 +255,24 @@ test("a damaged JSON file blocks editing until the user reloads", async () => {
 
 test("preserves notes on a failed HTML write and retries after a partial metadata write", async () => {
   let step = 0;
+  let html = "";
   api.mockImplementation(async (path, init) => {
     const side = String(path).endsWith(".json");
     if (init?.method === "PUT") {
       if (step === 0 || (side && step === 1))
         return new Response("", { status: 500 });
+      if (!side) html = String(init.body);
       return new Response(null, { status: 204, headers: { etag: '"new"' } });
     }
-    return new Response(side ? '{"bookmarks":[]}' : "", {
-      headers: { etag: '"1"' },
+    return new Response(side ? '{"bookmarks":[]}' : html, {
+      headers: { etag: !side && html ? '"new"' : '"1"' },
     });
   });
   render(<BookmarkLibrary user="demo" close={() => {}} />);
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Add bookmark" })).toBeEnabled(),
   );
-  fireEvent.click(screen.getByText("Add bookmark"));
+  fireEvent.click(screen.getByRole("button", { name: "Add bookmark" }));
   fireEvent.change(screen.getByLabelText("URL"), {
     target: { value: "https://example.org/" },
   });
@@ -277,8 +285,191 @@ test("preserves notes on a failed HTML write and retries after a partial metadat
   fireEvent.click(screen.getByText("Save"));
   await screen.findByText(/Retry to sync metadata/);
   expect(screen.getByLabelText("Note")).toHaveValue("Keep me");
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.getByText("Add bookmark").closest("button")).toBeDisabled();
   step = 2;
-  fireEvent.click(screen.getByText("Save"));
+  fireEvent.click(screen.getByText("Retry sync"));
   await screen.findByText("1 bookmark");
   expect(screen.getByText("Keep me")).toBeTruthy();
+});
+
+test("site filter respects domain boundaries and read-later can be undone", async () => {
+  let json = JSON.stringify({
+    bookmarks: [
+      {
+        id: "a",
+        url: "https://docs.example.org/a",
+        title: "Guide",
+        reading: "later",
+      },
+      {
+        id: "b",
+        url: "https://notexample.org/b",
+        title: "Another",
+        reading: "later",
+      },
+    ],
+  });
+  api.mockImplementation(async (path, init) => {
+    const side = String(path).endsWith(".json");
+    if (side && init?.method === "PUT") json = String(init.body);
+    return new Response(side ? json : "", { headers: { etag: '"1"' } });
+  });
+  render(<BookmarkLibrary user="demo" close={() => {}} />);
+  await screen.findByText("Guide");
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "site:example.org" },
+  });
+  fireEvent.click(screen.getByText("Read later"));
+  expect(screen.queryByText("Another")).toBeNull();
+  fireEvent.click(screen.getByText("Mark read"));
+  await screen.findByText("Marked as read");
+  expect(JSON.parse(json).bookmarks[0].reading).toBe("read");
+  fireEvent.click(screen.getByText("Undo"));
+  await screen.findByText("Guide");
+  expect(JSON.parse(json).bookmarks[0].reading).toBe("later");
+});
+
+test("412 shows latest fields, merging requires confirmation and uses the new ETag", async () => {
+  let writes = 0,
+    saved = "";
+  api.mockImplementation(async (path, init) => {
+    const side = String(path).endsWith(".json");
+    if (init?.method === "PUT") {
+      if (!side && !writes++) return new Response("", { status: 412 });
+      if (!side)
+        expect(new Headers(init.headers).get("If-Match")).toBe('"remote"');
+      else saved = String(init.body);
+    }
+    return new Response(
+      side
+        ? JSON.stringify({
+            bookmarks: [
+              {
+                id: "b",
+                url: "https://example.org/",
+                title: writes ? "New title" : "Guide",
+                note: writes ? "Other" : "Before",
+                tags: ["tag"],
+              },
+            ],
+          })
+        : "",
+      { headers: { etag: writes ? '"remote"' : '"old"' } },
+    );
+  });
+  render(<BookmarkLibrary user="demo" close={() => {}} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Guide" }));
+  fireEvent.change(screen.getByLabelText("Note"), {
+    target: { value: "Mine" },
+  });
+  fireEvent.click(screen.getByText("Save"));
+  fireEvent.click(await screen.findByText("Merge notes and tags, then edit"));
+  expect(writes).toBe(1);
+  expect(screen.getByLabelText("Note")).toHaveValue("Other\n\nMine");
+  fireEvent.click(screen.getByText("Save"));
+  await screen.findByText("New title");
+  expect(JSON.parse(saved).bookmarks[0].note).toBe("Other\n\nMine");
+});
+
+test("reopened partial save stays read-only and requires confirmation to discard after another device saves", async () => {
+  const key =
+    "davflare.pending." +
+    JSON.stringify([location.origin, "bookmarks", "demo"]);
+  const saved = {
+    revision: "old",
+    etag: '"old"',
+    json: JSON.stringify({
+      davflareRevision: "old",
+      bookmarks: [{ id: "b", title: "Local", url: "https://example.org/" }],
+    }),
+  };
+  sessionStorage.setItem(key, JSON.stringify(saved));
+  const confirm = vi
+    .spyOn(window, "confirm")
+    .mockReturnValueOnce(false)
+    .mockReturnValueOnce(true);
+  const download = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => {});
+  const url = globalThis.URL;
+  vi.stubGlobal(
+    "URL",
+    class extends url {
+      static override createObjectURL = () => "blob:test";
+      static override revokeObjectURL = () => {};
+    },
+  );
+  try {
+    api.mockImplementation(
+      async (path) =>
+        new Response(
+          String(path).endsWith(".json")
+            ? JSON.stringify({
+                bookmarks: [
+                  { id: "b", title: "Remote", url: "https://example.org/" },
+                ],
+              })
+            : "",
+          { headers: { etag: '"new"' } },
+        ),
+    );
+    render(<BookmarkLibrary user="demo" close={() => {}} />);
+    await screen.findByText("Local");
+    expect(screen.getByRole("button", { name: "Add bookmark" })).toBeDisabled();
+    fireEvent.click(screen.getByText("Export local draft"));
+    expect(download).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText("Retry sync"));
+    fireEvent.click(await screen.findByText("Use remote version"));
+    expect(sessionStorage.getItem(key)).toBeTruthy();
+    fireEvent.click(screen.getByText("Use remote version"));
+    await screen.findByText("Remote");
+    expect(sessionStorage.getItem(key)).toBeNull();
+    expect(api.mock.calls.every(([, init]) => init?.method === "GET")).toBe(
+      true,
+    );
+  } finally {
+    vi.unstubAllGlobals();
+    download.mockRestore();
+    confirm.mockRestore();
+    sessionStorage.removeItem(key);
+  }
+});
+
+test("storage failure warns before closing the only pending copy", async () => {
+  api.mockImplementation(async (path, init) => {
+    const side = String(path).endsWith(".json");
+    return new Response(side ? '{"bookmarks":[]}' : "", {
+      status: side && init?.method === "PUT" ? 503 : 200,
+      headers: { etag: '"1"' },
+    });
+  });
+  const close = vi.fn();
+  render(<BookmarkLibrary user="demo" close={close} />);
+  await screen.findByText("0 bookmarks");
+  fireEvent.click(screen.getByRole("button", { name: "Add bookmark" }));
+  fireEvent.change(screen.getByLabelText("URL"), {
+    target: { value: "https://example.org" },
+  });
+  const write = vi
+    .spyOn(Storage.prototype, "setItem")
+    .mockImplementation(() => {
+      throw new Error("full");
+    });
+  const confirm = vi
+    .spyOn(window, "confirm")
+    .mockReturnValueOnce(false)
+    .mockReturnValueOnce(true);
+  try {
+    fireEvent.click(screen.getByText("Save"));
+    await screen.findByText(/Keep this page open/);
+    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(close).toHaveBeenCalledOnce();
+  } finally {
+    write.mockRestore();
+    confirm.mockRestore();
+  }
 });
