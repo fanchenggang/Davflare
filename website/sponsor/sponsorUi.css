@@ -1,0 +1,115 @@
+button[data-sponsor] {
+  background: none;
+  border: 0;
+  color: var(--orange-dark, var(--accent));
+  cursor: pointer;
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 600;
+  justify-content: center;
+  padding: 6px 4px;
+  gap: 4px;
+  box-shadow: none;
+}
+button[data-sponsor].is-sponsor {
+  background: var(--orange-soft, var(--tint));
+  border-radius: 12px;
+}
+.popFoot button[data-sponsor] {
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+.sidebar button[data-sponsor] {
+  font-size: 13px;
+  width: 100%;
+  margin-top: 4px;
+}
+dialog.sponsor-dialog {
+  padding: 0;
+  border: 1px solid var(--line, var(--edge));
+  border-radius: 18px;
+  width: min(410px, 94vw);
+  max-height: 94vh;
+  background: var(--paper, var(--surface));
+  color: var(--text, var(--fg));
+  margin: auto;
+  box-shadow: 0 14px 46px #18171426;
+  font:
+    14px/1.6 system-ui,
+    sans-serif;
+  overflow: auto;
+}
+dialog.sponsor-dialog:not([open]),
+dialog.sponsor-dialog [hidden] {
+  display: none !important;
+}
+.sponsor-dialog::backdrop {
+  background: #191b2055;
+}
+.sponsor-dialog .sp-box {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  text-align: left;
+}
+.sponsor-dialog .sp-heading,
+.sponsor-dialog .sp-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sponsor-dialog strong {
+  font-size: 18px;
+}
+.sponsor-dialog p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 14px;
+}
+.sponsor-dialog a {
+  color: var(--orange-dark, var(--accent));
+  text-decoration: none;
+  font-weight: 600;
+}
+.sponsor-dialog textarea {
+  font: 13px/1.5 monospace;
+  box-sizing: border-box;
+  width: 100%;
+  color: inherit;
+  background: var(--bg);
+  padding: 10px;
+  border: 1px solid var(--line-strong, var(--edge));
+  border-radius: 10px;
+  resize: vertical;
+}
+.sponsor-dialog .sp-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 0 6px;
+}
+.sponsor-dialog .sp-submit {
+  border: 0;
+  background: #a63f09;
+  color: white;
+  justify-content: center;
+  font: 600 14px system-ui;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.sponsor-dialog [role="status"]:empty {
+  display: none;
+}
+.sponsor-dialog [role="status"] {
+  color: var(--err, var(--accent));
+}
+@media (max-width: 405px) {
+  header nav:has([data-sponsor]) .github {
+    display: none;
+  }
+}

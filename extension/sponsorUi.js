@@ -17,9 +17,9 @@ dialog.className = "sponsor-dialog";
 dialog.setAttribute("aria-labelledby", "sponsor-title");
 dialog.innerHTML = `<div class="sp-box">
   <div class="sp-heading"><strong id="sponsor-title"></strong><button type="button" aria-label="${t("关闭", "Close")}" class="sp-close">×</button></div>
-  <p>${t("全部功能永久免费。赞助后可在任意设备离线激活永久徽章。", "All features stay free. Activate a permanent badge offline on any device.")}</p>
-  <div class="sp-links"><a href="${sponsorLink(zh)}" target="_blank" rel="noreferrer">${t("赞助作者", "Sponsor")} ↗</a>
-  <a href="${sponsorLink(zh, true)}" target="_blank" rel="noreferrer">${t("赞助者中心", "Sponsor center")} ↗</a></div>
+  <p>${t("全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。你可以在此离线激活徽章。", "All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key. Activate it offline here.")}</p>
+  <div class="sp-links"><a href="${sponsorLink(zh)}" target="_blank" rel="noreferrer">${t("申请赞助", "Sponsor the author")} ↗</a>
+  <a href="${sponsorLink(zh, true)}" target="_blank" rel="noreferrer">${t("赞助者服务", "Sponsor support")} ↗</a></div>
   <textarea aria-label="Sponsor Key" placeholder="Sponsor Key · DFSP1.…" rows="3" spellcheck="false" autocomplete="off"></textarea>
   <div role="status"></div><button type="button" class="sp-submit"></button></div>`;
 document.body.append(dialog);

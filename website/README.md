@@ -6,6 +6,8 @@
 
 [English](https://davflare.com/) · [中文](https://davflare.com/zh/) · [Demo](https://davflare.com/zh/demo/)
 
+The Sponsor registration form is served by a separate Worker under `https://davflare.com/sponsor/`. Keep the page and center links under that path.
+
 The official site uses the `davflare-site` Worker with static assets only. Cloudflare Workers Builds watches the GitHub repository’s `main` branch. Changes to `website/*` (except this README), `docs/screenshots/*` or `public/logo144.png` trigger a production build. Branch previews are disabled. The Git connection and watch paths live in the Worker’s **Settings → Build**.
 
 | Setting | Value |
@@ -14,7 +16,7 @@ The official site uses the `davflare-site` Worker with static assets only. Cloud
 | Build | `cd .. && node website/build.mjs` |
 | Deploy | `npx --yes wrangler@4.152.0 deploy --config wrangler.toml` |
 
-The site build also copies the offline badge UI and verifier from `extension/sponsor*`. Include those files in the Worker build watch paths when enabling sponsorship.
+The site build copies the offline badge UI and verifier from `website/sponsor/`. Keep the extension copies in sync when changing the public key or registration links.
 
 Keep the Wrangler version in the dashboard aligned with the repository when upgrading. If a new asset comes from outside the watched paths, update the watch paths too.
 
