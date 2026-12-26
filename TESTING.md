@@ -1,5 +1,32 @@
 # FlareDrive 回归测试清单
 
+## 自动回归入口
+
+建议使用与 CI 一致的 Node.js 24。在仓库根目录运行 `npm ci` 和 `npm ci --prefix cli`。Wrangler 使用根目录锁定的版本，无需全局安装。
+
+| 命令 | 检查范围 |
+| --- | --- |
+| `npm test` | Web、Pages 和扩展单测。可用 `npm test -- fileOperations.test.ts` 定向运行 |
+| `npm run test:coverage` | 分别运行 Web 与 Pages、扩展两组测试，检查全局和分组阈值，报告在 `coverage/` 和 `coverage-extension/` |
+| `npm run test:coverage --prefix cli` | CLI 单测和覆盖率阈值 |
+| `npm test --prefix picgo-plugin-davflare` | PicGo 插件 |
+| `npm run build` | TypeScript 检查和 Web 生产构建 |
+| `npm run test:e2e` | 本地 Pages、R2、API、分享、书签跨端读写与版本冲突、WebDAV 协议测试 |
+| `npm run test:litmus` | 单独运行 WebDAV 的 basic、copymove 和 props |
+| `npm run test:mounts` | 启动独立 Worker 和 Pages，检查 Service Binding、挂载分享、隔离和撤销 |
+| `npm run test:ego` | 通过已连接的 Ego Lite 回归登录、文件操作、书签写入失败与恢复、万条列表、窄屏和跨端数据一致性，仅本地运行 |
+
+### 运行条件和结果解读
+
+- E2E 使用本机回环地址、临时目录和独立存储，退出时清理。已有最新 Web 构建可加 `SKIP_BUILD=1`。默认 Pages 端口为 8788，挂载测试使用 8876 和 8875，可用 `PORT`、`MOUNT_PORT` 调整。Ego 默认自动选端口。
+- `test:e2e` 会预置一把无关密钥和一条回收站记录，核对 API 套件清理后两者仍在。套件还会写入站点和 MCP 配置，请勿单独在共享环境运行 `scripts/api-e2e.sh`。
+- `test:e2e` 和 `test:litmus` 要求 PATH 中有 `litmus`，Ubuntu 可用 `sudo apt-get install litmus`。分别用 `LITMUS_TESTS` 和 `TESTS` 指定测试组。
+- 扩展测试需要 `zip` 和 `unzip`。可运行 `bash scripts/package-extension.sh dist-extension both` 同时生成标准版和新标签页版。打包在临时目录进行。开发时如果直接加载 `extension/`，使用 `npm run build:extension` 更新本地网盘脚本，再重新加载扩展。
+- Ego 运行打包后的扩展页面，在临时副本中模拟 Chrome 扩展 API，使用实际的本地 Pages 和 WebDAV。浏览器原生快捷键、右键菜单、权限弹窗仍需用安装后的扩展手动验收。万条列表检查挂载行数和末项可达性，耗时仅作观察。
+- 扩展 V8 报告包含页面脚本，排除拼音数据和已在主项目统计的构建产物。通过 VM 或浏览器执行的路径不会自动计入单测覆盖率。CI 配置使用覆盖率套件，无需重复执行 `npm test`。
+
+## 历史回归记录
+
 > 最近一轮：2026-09-06 0a-16（筛选预设选中后 ✕ 同步，issue #84）
 > 前几轮：2026-09-06 0a-15（筛选预设 + 可移植性文档，issue #63 #64 P2 收尾）、2026-09-06 0a-14（书签库批量操作 + 置顶/文件夹管理 + 写回浏览器书签栏 + HamHome 往返，issue #63 #64）、2026-09-06 0a-13（库页面实时同步外部收藏写入 + 显式刷新入口，issue #77）、2026-09-06 0a-12（工具栏收藏弹窗 + 快捷键 + omnibox，issue #62）、2026-09-06 0a-11（扩展书签导入导出改为文件 + 收编 HamHome 一级入口，issue #65）、2026-09-06 0a-10（扩展设置并入主页 + 首次使用强制配置 + 删除 newtab 变体；书签库 UI 打磨 #57）、2026-09-05 0a-8（扩展网盘视图去 iframe，原生挂载 Web 端 React App）、2026-08-30 第三轮四批（Sites 管理面板 + MCP 深化 + davflare-cli）、2026-08-29 第六批（缺陷修复 + B5/B9/C9 收尾 + i18n 第二阶段收编 + 界面美化 + 单测/e2e 落地）、第五批（A9 i18n 第一阶段 + scripts/api-e2e.sh 回归套件沉淀）、第四批（多选拖拽/面包屑下拉/图标扩展）、第三批（目录分享/回收站清理/搜索高亮/动效 11 项）、第二批（目录级 API 等）、首批（暗色模式等）
 > 约束：所有测试数据操作仅在自己创建的目录内进行，测试后清理。

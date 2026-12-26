@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 
 import ImagesView from "../../ImagesView";
 import SettingsView from "../../SettingsView";
+// The quota request and its state transitions have a dedicated StorageCard suite.
+vi.mock("../../StorageCard", () => ({ default: () => null }));
 import SitesView from "../../SitesView";
 import { DEFAULT_FEATURE_FLAGS, useFeatures } from "../features";
 import { listImages } from "../images";

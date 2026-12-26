@@ -1,5 +1,5 @@
 import { vi, type Mock } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import TrashView from "../../TrashView";
 import { listTrash, permanentDeleteTrash, restoreTrash } from "../trash";
@@ -66,7 +66,7 @@ describe("TrashView", () => {
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith("trash-fail", "error"));
   });
 
-  test("renders loading skeleton before list resolves", () => {
+  test("renders loading skeleton before list resolves", async () => {
     let resolveList!: (v: TrashItem[]) => void;
     mockListTrash.mockReturnValue(
       new Promise<TrashItem[]>((resolve) => { resolveList = resolve; })
@@ -74,6 +74,7 @@ describe("TrashView", () => {
     const { container } = render(<TrashView onNotify={vi.fn()} />);
     expect(container.querySelector(".MuiSkeleton-root")).toBeTruthy();
     resolveList([]);
+    await waitFor(() => expect(container.querySelector(".MuiSkeleton-root")).toBeNull());
   });
 
   test("permanent delete selected item through confirm dialog", async () => {
@@ -182,6 +183,7 @@ describe("TrashView", () => {
     fireEvent.click(await screen.findByText("a.txt"));
     fireEvent.click(screen.getByText(strings.permanentDelete));
     fireEvent.click(screen.getByText(strings.cancel));
+    await act(async () => {});
     expect(mockPermanent).not.toHaveBeenCalled();
     expect(screen.getByText("a.txt")).toBeInTheDocument();
   });

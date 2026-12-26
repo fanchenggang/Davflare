@@ -59,12 +59,12 @@ function unzipList(zipPath: string): string[] {
     .filter(Boolean);
 }
 
-describe("Davflare Chrome extension / default package", () => {
+describe("Davflare Chrome extension / unpacked source", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(extDir, "manifest.json"), "utf8")
   ) as Record<string, unknown>;
 
-  test("is Manifest V3 with action and bookmarks permissions — no NTP override, no options page", () => {
+  test("is Manifest V3 with optional bookmarks, known variants and no options page", () => {
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.action).toBeTruthy();
     // 工具栏左键点击打开收藏弹窗（HamHome 式），主页入口在弹窗 footer。
@@ -84,10 +84,11 @@ describe("Davflare Chrome extension / default package", () => {
     expect(manifest.optional_permissions).toEqual(["bookmarks"]);
     expect(manifest.host_permissions).toBeUndefined();
     expect(manifest.optional_host_permissions).toEqual(["http://*/*", "https://*/*"]);
-    expect(manifest.chrome_url_overrides).toBeUndefined();
-    expect(Object.prototype.hasOwnProperty.call(manifest, "chrome_url_overrides")).toBe(
-      false
-    );
+    expect(manifest.version).toMatch(/^\d+(?:\.\d+){1,3}$/);
+    if ("chrome_url_overrides" in manifest) {
+      expect(manifest.chrome_url_overrides).toEqual({ newtab: "bookmarks.html" });
+      expect(manifest.name).toMatch(/ · Bookmark New Tab$/);
+    }
     expect(manifest.background).toEqual({ service_worker: "background.js" });
     // #62 P1：快捷键快藏 + omnibox 检索已藏书签。
     // Round 4: toggle-edge-panel drives the in-page save panel.
@@ -395,13 +396,7 @@ describe("Davflare Chrome extension / #109 PM hotfix", () => {
 
 describe("Davflare Chrome extension / #107 snapshot capture + bookmarks perm", () => {
   const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(extDir, "manifest.json"), "utf8")
-  ) as { version: string };
 
-  test("manifest bumped for snapshot/perm hotfix", () => {
-    expect(manifest.version).toBe("2.1.2");
-  });
 
   test("capture requests page host permission before tabs.create / executeScript", () => {
     // Root cause of PM 404-noise + "Could not capture": executeScript needs
@@ -462,13 +457,7 @@ describe("Davflare Chrome extension / #107 snapshot capture + bookmarks perm", (
 describe("Davflare Chrome extension / #112 snapshot index first-create 412", () => {
   const app = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
   const dav = fs.readFileSync(path.join(extDir, "dav.js"), "utf8");
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(extDir, "manifest.json"), "utf8")
-  ) as { version: string };
 
-  test("manifest bumped for snapshot index create hotfix", () => {
-    expect(manifest.version).toBe("2.1.2");
-  });
 
   test("putFile refuses If-Match * / junk (would 412 on missing object)", () => {
     expect(dav).toContain("function etagForIfMatch");
@@ -577,7 +566,6 @@ describe("Davflare Chrome extension / round-2 library UX (undo, keyboard, menus)
 
 describe("Davflare Chrome extension / #126 folder delete count + ⋯ menu arrows + 1.3.12", () => {
   const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
-  const manifest = JSON.parse(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8"));
   const Bookmarks = nodeRequire("../../../extension/bookmarks.js");
 
   /** Slice `start` … its matching close brace out of appJs (skips strings). */
@@ -727,16 +715,12 @@ describe("Davflare Chrome extension / #126 folder delete count + ⋯ menu arrows
     document.body.innerHTML = "";
   });
 
-  test("manifest version is current (2.1.2, bumped by #141 menu clip fix)", () => {
-    expect(manifest.version).toBe("2.1.2");
-  });
 });
 
 describe("Davflare Chrome extension / #130 re-saving a trashed URL keeps the original entry", () => {
   const appJs = fs.readFileSync(path.join(extDir, "bookmarksApp.js"), "utf8");
   const popupJs = fs.readFileSync(path.join(extDir, "popup.js"), "utf8");
   const quickJs = fs.readFileSync(path.join(extDir, "quickSave.js"), "utf8");
-  const manifest = JSON.parse(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8"));
 
   test("library add dialog only overwrites the title when one was typed", () => {
     expect(appJs).toContain('var typedTitle = $("addTitleInput").value.trim();');
@@ -760,9 +744,6 @@ describe("Davflare Chrome extension / #130 re-saving a trashed URL keeps the ori
     expect(quickJs).not.toContain("overwriteTitle");
   });
 
-  test("manifest version is current (2.1.2 after #141)", () => {
-    expect(manifest.version).toBe("2.1.2");
-  });
 });
 
 describe("Davflare Chrome extension / #134 + quick-save restored notification", () => {

@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 
 describe("ConfirmDialog", () => {
-  test("渲染标题与内容并触发回调", () => {
+  test("渲染标题与内容并触发回调", async () => {
     const onClose = vi.fn();
     const onConfirm = vi.fn();
     render(
@@ -26,6 +26,7 @@ describe("ConfirmDialog", () => {
     expect(screen.getByText("删除确认")).toBeInTheDocument();
     expect(screen.getByText("确定删除吗？")).toBeInTheDocument();
     fireEvent.click(screen.getByText(strings.cancel));
+    await act(async () => {});
     expect(onClose).toHaveBeenCalled();
     fireEvent.click(screen.getByText(strings.ok));
     expect(onConfirm).toHaveBeenCalled();

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 // main.tsx 静态 import 了整棵 <App/>；在 bridge 单测里 mock 掉，
@@ -75,7 +76,7 @@ describe("DavflareDrive bridge", () => {
     await import("../main");
     const target = document.createElement("div");
     document.body.appendChild(target);
-    window.DavflareDrive!.mount(target, "https://drive.example.com");
+    await act(async () => { window.DavflareDrive!.mount(target, "https://drive.example.com"); });
     await vi.waitFor(() => {
       expect(target.querySelector("button")).not.toBeNull();
     });
@@ -90,7 +91,7 @@ describe("DavflareDrive bridge", () => {
     await import("../main");
     const target = document.createElement("div");
     document.body.appendChild(target);
-    window.DavflareDrive!.mount(target, "https://drive.example.com");
+    await act(async () => { window.DavflareDrive!.mount(target, "https://drive.example.com"); });
     await vi.waitFor(() => {
       expect(window.localStorage.getItem("flaredrive.auth")).toContain("alice");
     });
@@ -103,11 +104,11 @@ it("embedded drive follows extension theme changes and writes selections back", 
   window.DavflareTheme = {getPreference:()=>"dark",setPreference:write,subscribe:fn=>{callback=fn;return dispose;}};
   await import("../main");
   const target=document.createElement("div");document.body.appendChild(target);
-  window.DavflareDrive!.mount(target,"https://drive.example.com");
+  await act(async () => { window.DavflareDrive!.mount(target,"https://drive.example.com"); });
   await vi.waitFor(()=>expect(target.textContent).toBe("embedded:dark"));
-  callback!("system");await vi.waitFor(()=>expect(target.textContent).toBe("embedded:system"));
-  target.querySelector("button")!.click();expect(write).toHaveBeenCalledWith("light");
-  window.DavflareDrive!.reload();await vi.waitFor(()=>expect(dispose).toHaveBeenCalled());
+  act(() => callback!("system"));await vi.waitFor(()=>expect(target.textContent).toBe("embedded:system"));
+  act(() => target.querySelector("button")!.click());expect(write).toHaveBeenCalledWith("light");
+  await act(async () => { window.DavflareDrive!.reload(); });await vi.waitFor(()=>expect(dispose).toHaveBeenCalled());
 });
 
 });

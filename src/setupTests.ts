@@ -1,11 +1,14 @@
-import "@testing-library/jest-dom/vitest";
-import { configure } from "@testing-library/react";
 import { webcrypto } from "crypto";
 import { TextDecoder, TextEncoder } from "util";
 
-// RTL waitFor/find* 默认 1s 超时；coverage 全量插桩 + 并行 worker 时偶发超时。
-// 只放宽等待上限，不改任何断言语义。
-configure({ asyncUtilTimeout: 3000 });
+if (typeof window !== "undefined") {
+  await import("@testing-library/jest-dom/vitest");
+  const { configure } = await import("@testing-library/react");
+  configure({ asyncUtilTimeout: 3000 });
+  // jsdom 没有媒体解码器，组件卸载时仍需允许释放媒体资源。
+  HTMLMediaElement.prototype.pause = vi.fn();
+  HTMLMediaElement.prototype.load = vi.fn();
+}
 
 // jsdom 不提供 TextEncoder/TextDecoder（Node 20+ 有，这里兜底旧环境）。
 if (typeof global.TextEncoder === "undefined") {
@@ -24,3 +27,19 @@ if (typeof (global.crypto as any)?.subtle === "undefined") {
     // 某些环境下 global.crypto 是只读访问器，忽略（Node 20+ 的 jsdom env 通常已可用）
   }
 }
+
+// Surface unexpected console errors as test failures, including asynchronous React errors.
+// Preserve the original output and do not let one test's diagnostics leak into the next.
+const errors: string[] = [];
+const report = console.error;
+beforeEach(({ onTestFinished }) => {
+  errors.length = 0;
+  console.error = (...args: unknown[]) => {
+    report(...args);
+    errors.push(String(args[0]).slice(0, 240));
+  };
+  onTestFinished(() => {
+    console.error = report;
+    if (errors.length) throw new Error("Unexpected console.error: " + errors.join("\n"));
+  });
+});

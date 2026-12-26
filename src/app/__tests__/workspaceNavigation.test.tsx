@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -47,6 +48,7 @@ beforeEach(() => {
   vi.mocked(fetchPath).mockResolvedValue([]);
 });
 afterEach(() => {
+  cleanup();
   clearCredentials();
 });
 test("drawer navigates, clears search, and opens a validated shortcut", async () => {
@@ -58,7 +60,6 @@ test("drawer navigates, clears search, and opens a validated shortcut", async ()
   fireEvent.click(
     await screen.findByRole("button", {
       name: strings.navigation,
-      exact: true,
     }),
   );
   fireEvent.click(
@@ -71,7 +72,6 @@ test("drawer navigates, clears search, and opens a validated shortcut", async ()
   fireEvent.click(
     await screen.findByRole("button", {
       name: strings.navigation,
-      exact: true,
     }),
   );
   fireEvent.click(within(screen.getByRole("navigation")).getByText("Docs"));
@@ -87,7 +87,6 @@ test("failed shortcut keeps the current route and offers removal", async () => {
   fireEvent.click(
     await screen.findByRole("button", {
       name: strings.navigation,
-      exact: true,
     }),
   );
   fireEvent.click(within(screen.getByRole("navigation")).getByText("Missing"));
@@ -97,7 +96,6 @@ test("failed shortcut keeps the current route and offers removal", async () => {
   fireEvent.click(
     await screen.findByRole("button", {
       name: strings.removeShortcut,
-      exact: true,
     }),
   );
   expect(loadShortcuts(scope())).toEqual([]);

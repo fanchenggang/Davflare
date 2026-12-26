@@ -1,8 +1,10 @@
 import { vi, type Mock } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import ImagesView from "../../ImagesView";
 import SettingsView from "../../SettingsView";
+// The quota request and its state transitions have a dedicated StorageCard suite.
+vi.mock("../../StorageCard", () => ({ default: () => null }));
 import SitesView from "../../SitesView";
 import { DEFAULT_FEATURE_FLAGS, useFeatures } from "../features";
 import { deleteImage, listImages, uploadImage } from "../images";
@@ -155,13 +157,13 @@ describe("SettingsView leftovers", () => {
 });
 
 describe("ImagesView leftovers", () => {
-  test("returns null when image host is off", () => {
+  test("returns null when image host is off", async () => {
     mockUseFeatures.mockReturnValue({
       flags: { ...DEFAULT_FEATURE_FLAGS, imageHost: false },
       sitesHost: null,
     });
     const { container } = render(<ImagesView onNotify={vi.fn()} />);
-    expect(container).toBeEmptyDOMElement();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   test("list error notifies", async () => {
@@ -302,6 +304,7 @@ describe("ImagesView leftovers", () => {
     await waitFor(() => expect(screen.getByText("photo.png")).toBeInTheDocument());
     fireEvent.click(screen.getAllByRole("button", { name: strings.deleteImage })[0]);
     fireEvent.click(screen.getAllByText(strings.cancel)[0]);
+    await act(async () => {});
     expect(mockDeleteImage).not.toHaveBeenCalled();
     expect(screen.getByText("photo.png")).toBeInTheDocument();
   });
@@ -562,6 +565,7 @@ describe("SitesView leftovers", () => {
     fireEvent.click(screen.getByText(strings.deployZip));
     fireEvent.click(screen.getByLabelText(strings.deployZipClear));
     fireEvent.click(screen.getAllByText(strings.cancel)[0]);
+    await act(async () => {});
     // Dialog close 已触发（MUI 关闭后可能仍保留隐藏节点，因此不断言 DOM 移除）
   });
 
@@ -600,6 +604,7 @@ describe("SitesView leftovers", () => {
 
     fireEvent.click(screen.getByText(strings.deleteSite));
     fireEvent.click(screen.getAllByText(strings.cancel)[0]);
+    await act(async () => {});
     expect(mockDeleteSite).not.toHaveBeenCalled();
     expect(screen.getByText("blog")).toBeInTheDocument();
   });

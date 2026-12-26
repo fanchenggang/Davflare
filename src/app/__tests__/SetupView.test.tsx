@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import SetupView from "../../SetupView";
 import SettingsView from "../../SettingsView";
+// The quota request and its state transitions have a dedicated StorageCard suite.
+vi.mock("../../StorageCard", () => ({ default: () => null }));
 import { authFetch } from "../auth";
 import { DEFAULT_FEATURE_FLAGS, useFeatures } from "../features";
 import { fetchSetup, setupDocsUrl, type SetupResult } from "../setup";

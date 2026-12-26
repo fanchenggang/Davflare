@@ -1,5 +1,5 @@
 import { vi, type Mock } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import PreviewDialog from "../../PreviewDialog";
 import { authFetch } from "../auth";
@@ -257,8 +257,17 @@ describe("PreviewDialog leftovers", () => {
     expect(onSibling).toHaveBeenCalledWith(img2);
     fireEvent.click(screen.getByText(strings.nextFile));
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    fireEvent.click(screen.getByText(strings.download));
-    expect(mockDownload).toHaveBeenCalled();
+    // 等待预览就绪，验证复用已加载的 blob，避免下载行为与异步渲染抢跑。
+    await waitFor(() => expect(document.querySelector('img[src="blob:preview"]')).toBeTruthy());
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      fireEvent.click(screen.getByText(strings.download));
+      expect(click).toHaveBeenCalledOnce();
+      expect(click.mock.contexts[0]).toMatchObject({ download: img.name, href: "blob:preview" });
+      expect(mockDownload).not.toHaveBeenCalled();
+    } finally {
+      click.mockRestore();
+    }
   });
 
   test("too-large text skips fetch", async () => {
@@ -524,7 +533,7 @@ describe("PDF preview stays covered until the viewer settles (#190)", () => {
       // 刚挂上时仍盖着（大文件按体积会有解析缓冲）
       expect(frame.style.visibility).toBe("hidden");
       fireEvent.load(frame);
-      await vi.advanceTimersByTimeAsync(1600);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
       expect(frame.style.visibility).toBe("visible");
     } finally {
       vi.useRealTimers();

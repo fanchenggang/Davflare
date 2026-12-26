@@ -39,3 +39,6 @@ dist-extension/
 # Local redesign verification outputs
 /redesign-artifacts/
 /.playwright-mcp/
+
+/cli/coverage/
+/coverage-extension/
