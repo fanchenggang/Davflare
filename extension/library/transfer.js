@@ -382,10 +382,7 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
       return;
     }
     var hh = DavflareDav.createDavClient({
-      instanceUrl: made.cfg.instanceUrl,
-      username: made.cfg.username,
-      password: made.cfg.password,
-      basePath: "HamHomeSync",
+      ...made.cfg, basePath: "HamHomeSync",
     });
     // Read the current remote tree first: our entries merge into it so
     // HamHome's own sync never loses data (#64).
@@ -441,7 +438,7 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     $("importFile").value = "";
     const trialButton = $("importTrialBtn");
     trialButton.hidden = true;
-    if (state.scope && state.scope !== LibraryTools.scope(DavflareLocal.config)) {
+    if (!globalThis.driveLibrary && state.scope && state.scope !== LibraryTools.scope(DavflareLocal.config)) {
       trialButton.textContent = lang === "zh" ? "从本地体验导入" : "Import from local trial";
       trialButton.onclick = () => runImport(importTrial);
       chrome.storage.local.get(["localTrial", "trialRevision"]).then(({ localTrial, trialRevision }) => {

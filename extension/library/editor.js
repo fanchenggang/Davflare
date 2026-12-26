@@ -8,6 +8,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
   }
 
   function openAddDialog() {
+    fillFolderDatalist();
     $("addError").textContent = "";
     $("addDialog").showModal();
     $("addUrl").focus();
@@ -74,6 +75,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
     $("tagTarget").textContent = item.title || BookmarksView.domainOf(item.url) || item.url;
     $("tagTitleInput").value = item.title || "";
     $("tagUrlInput").value = item.url || "";
+    $("mergeChanges").hidden = true;
     $("tagError").textContent = "";
     $("tagError").classList.add("hidden");
     $("tagInput").value = (Array.isArray(item.tags) ? item.tags : []).join(", ");
@@ -82,9 +84,49 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
     $("detailFolder").value=item.folder;
     $("reading").value=item.reading||"";
     $("tagTitleLabel").textContent=lang==="zh"?"标题":"Title";
+    if (globalThis.driveLibrary) $("snapSection").hidden = true;
     $("tagDialog").showModal();
     $("tagTitleInput").focus();
     loadSnapshots().then(renderSnapSection);
+  }
+
+  function readTags(input, error) {
+    const tags = $(input).value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    if (!Bookmarks.invalidTags(tags)) return tags;
+    $(error).textContent = lang === "zh" ? "最多 32 个标签，每个最多 64 个字符。" : "Use up to 32 tags of at most 64 characters each.";
+    $(error).classList.remove("hidden");
+    $(error).scrollIntoView({ block: "nearest" });
+    $(input).focus();
+    return null;
+  }
+
+  // After a 412 keep the inputs intact. Merge against the fresh model only
+  // on request, and require a second Save with the new pair of validators.
+  function offerMerge(latest) {
+    const merge = $("mergeChanges");
+    const old = tagDialogBookmark;
+    merge.hidden = !latest || latest.deleted || latest.url !== old.url;
+    if (merge.hidden) return;
+    merge.textContent = lang === "zh" ? "合并远端更改并检查" : "Merge remote changes and review";
+    $("tagError").textContent = [t.errConflict, latest.title, latest.folder, latest.reading,
+      latest.tags.join(", "), latest.note].filter(Boolean).join(" · ");
+    merge.onclick = () => {
+      const tags = readTags("tagInput", "tagError");
+      if (!tags) return;
+      for (const [key, id] of [["title", "tagTitleInput"], ["folder", "detailFolder"], ["reading", "reading"], ["note", "noteInput"]]) {
+        const field = $(id);
+        if (field.value === (old[key] || "")) field.value = latest[key] || "";
+        else if (key === "note" && latest.note !== old.note && latest.note !== field.value)
+          field.value = [latest.note, field.value].filter(Boolean).join("\n\n");
+      }
+      if (JSON.stringify(tags) === JSON.stringify(old.tags)) $("tagInput").value = latest.tags.join(", ");
+      else if (JSON.stringify(latest.tags) !== JSON.stringify(old.tags))
+        $("tagInput").value = [...new Set([...latest.tags, ...tags])].join(", ");
+      tagDialogBookmark = latest;
+      merge.hidden = true;
+      $("tagError").classList.add("hidden");
+      $("tagTitleInput").focus();
+    };
   }
 
   async function submitTagForm(event) {
@@ -103,6 +145,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
         ? "原书签已更改或移除。请复制要保留的内容，取消后重新打开。"
         : "Bookmark changed or removed. Copy your edits, cancel and reopen.";
 
+      offerMerge(item);
       $("tagError").classList.remove("hidden");
       $("tagError").scrollIntoView({ block: "nearest" });
       return;
@@ -120,15 +163,21 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
       }
       next = moved.model;
     }
+    const tags = readTags("tagInput", "tagError");
+    if (!tags) return;
     var nextTitle = $("tagTitleInput").value.trim();
     next = Bookmarks.updateBookmark(next, editingBookmarkId, {
       title: nextTitle || item.title,
       folder: $("detailFolder").value.trim(),
       reading: $("reading").value,
-      tags: $("tagInput").value.split(","),
+      tags,
       note: $("noteInput").value,
     });
     var ok = await saveLibraryDialog("tagDialog", next);
+    if (!ok && $("tagDialog").open) {
+      const latest = state.model.bookmarks.find(entry => entry.id === editingBookmarkId);
+      if (JSON.stringify(latest) !== JSON.stringify(item)) offerMerge(latest);
+    }
     if (ok) flashStatus(t.added);
   }
 
@@ -141,23 +190,25 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
       $("addError").textContent = t.invalidUrl;
       return;
     }
+    const tags = readTags("addTags", "addError");
+    if (!tags) return;
     var typedTitle = $("addTitleInput").value.trim();
     var title = typedTitle || BookmarksView.domainOf(url) || url;
     // #130: re-adding a trashed URL revives the original entry (folder, tags,
     // note, added time kept); a title only replaces the old one when typed.
     var add = Bookmarks.addBookmark(
       state.model,
-      { title: title, url: url, added: Date.now() },
+      { title, url, added: Date.now(), tags, folder: $("addFolder").value.trim(),
+        reading: $("addReading").value, note: $("addNote").value },
       { overwriteTitle: Boolean(typedTitle) }
     );
     if (!add.added && !add.merged) {
-      $("addError").textContent = t.exists;
+      $("addError").textContent = add.overflow ? t.mergeOverflow : t.exists;
       return;
     }
     const saved = await saveLibraryDialog("addDialog", add.model);
     if (!$("addDialog").open) {
-      $("addUrl").value = "";
-      $("addTitleInput").value = "";
+      $("addForm").reset();
     }
     if (saved) flashStatus(add.restored ? fmt(t.trashRestored, { n: 1 }) : t.added);
   }
@@ -222,10 +273,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
       return;
     }
     var hh = DavflareDav.createDavClient({
-      instanceUrl: made.cfg.instanceUrl,
-      username: made.cfg.username,
-      password: made.cfg.password,
-      basePath: "HamHomeSync",
+      ...made.cfg, basePath: "HamHomeSync",
     });
     var meta = await hh.getFile("bookmarks/meta.json");
     if (!meta.ok) {

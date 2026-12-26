@@ -30,8 +30,10 @@ function createLibraryMenus(document, window, BookmarksView) {
           if (
             BookmarksView.popMenuFlipNeeded(
               toggle.getBoundingClientRect().top,
-              menu.getBoundingClientRect().height,
-              window.innerHeight
+              // The entrance animation scales the bounding rect. Measure the final layout.
+              menu.offsetHeight || menu.getBoundingClientRect().height,
+              window.innerHeight,
+              18
             )
           ) {
             menu.classList.add("flip");

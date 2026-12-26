@@ -88,6 +88,7 @@ function wireFolderDropTarget(wrap, folder) {
 }
 
 async function moveBookmarksToFolder(ids, folder) {
+  if (state.readOnly) return;
   // Dropping onto the folder the bookmarks already live in is a no-op:
   // skip the PUT (and the misleading "Moved" toast).
   var target = String(folder || "");
@@ -151,6 +152,7 @@ function showUndoToast(action, message) {
 }
 
 async function undoDelete() {
+  if (state.readOnly) return;
   var undo = pendingUndo;
   cancelPendingUndo();
   if (!undo) return;
@@ -167,6 +169,7 @@ async function undoDelete() {
  * data safety — undo just restores instantly.
  */
 async function deleteBookmarksWithUndo(ids, doneMessage) {
+  if (state.readOnly) return;
   if (!ids || !ids.length) return;
   cancelPendingUndo();
   state.model = Bookmarks.softDeleteBookmarks(state.model, ids, Date.now());

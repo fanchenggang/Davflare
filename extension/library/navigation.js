@@ -305,6 +305,7 @@ const { renderFilterSummary, renderAll, setCurrentAttr, navButton, liveBookmarks
    * folders (restoreFolderTree).
    */
   function deleteFolderWithUndo(name) {
+    if (state.readOnly) return;
     cancelPendingUndo();
     var res = Bookmarks.deleteFolderTree(state.model, name);
     state.model = res.model;
@@ -459,6 +460,8 @@ const { renderFilterSummary, renderAll, setCurrentAttr, navButton, liveBookmarks
     letter.className = "letter";
     letter.textContent = BookmarksView.fallbackLetter(item);
     wrap.appendChild(letter);
+    // Never send the user's library to a third-party favicon service.
+    if (globalThis.driveLibrary) return wrap;
     var img = document.createElement("img");
     img.alt = "";
     img.width = 20;

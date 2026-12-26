@@ -1,9 +1,10 @@
 import { coverageConfigDefaults, defineConfig } from "vitest/config";
+import { libraryDocument } from "./scripts/library-document";
 import react from "@vitejs/plugin-react";
 
 // Workers serves build/ via ASSETS. The Pages build overrides outDir.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), libraryDocument()],
   worker: { format: "es" },
   build: {
     outDir: "build",

@@ -341,6 +341,14 @@
           <input id="addUrl" type="url" spellcheck="false" placeholder="https://…" />
           <label for="addTitleInput" id="addTitleLabel">Title</label>
           <input id="addTitleInput" type="text" spellcheck="false" />
+          <label id="addFolderLabel" for="addFolder"></label>
+          <input type="text" id="addFolder" list="folderOptionsList" />
+          <label id="addReadingLabel" for="addReading"></label>
+          <select id="addReading"></select>
+          <label id="addTagsLabel" for="addTags"></label>
+          <input type="text" id="addTags" spellcheck="false" placeholder="dev, docs" />
+          <label id="addNoteLabel" for="addNote"></label>
+          <textarea id="addNote" rows="2"></textarea>
           <p id="addError" class="status err" role="alert"></p>
         </div>
         <menu>
@@ -426,6 +434,7 @@
           <label for="tagUrlInput" id="tagUrlLabel">URL</label>
           <input id="tagUrlInput" type="url" spellcheck="false" />
           <p id="tagError" class="status err hidden" role="alert"></p>
+          <button id="mergeChanges" class="ghost" type="button" hidden></button>
           <label id="detailFolderLabel" for="detailFolder"></label>
           <input type="text" id="detailFolder" list="folderOptionsList" />
           <label id="readingLabel" for="reading"></label><select id="reading"></select>

@@ -94,8 +94,9 @@ async function main() {
         getTree: async () => [{ title: "Browser", children: [{title: "Native import", url: "https://example.org/browser"}] }],
       }});
       window.confirm = () => true;
-      await importChromeBookmarks();
+      void importChromeBookmarks();
     });
+    await page.click(".importReview .primary");
     await page.getByText("Native import", {exact: true}).first().waitFor();
     const checks = await page.evaluate(async () => {
       const client = DavflareLocal.createClient();
@@ -134,13 +135,12 @@ async function main() {
     await page.getByText("Server title", { exact: true }).first().waitFor();
     await page.click("#moreBtn");
     await page.click("#importBtn");
-    const response = page.waitForEvent("dialog").then(d => d.dismiss());
     await page.click("#importTrialBtn");
-    await response;
+    await page.click(".importReview .ghost");
     await page.waitForSelector("#importTrialBtn:enabled");
     assert.equal(writes, 0);
-    page.once("dialog", d => d.accept());
     await page.click("#importTrialBtn");
+    await page.click(".importReview .primary");
     await page.waitForSelector("#importStatus.ok");
     assert.equal(writes, 2);
     const rows = JSON.parse(files["bookmarks.json"]).bookmarks;

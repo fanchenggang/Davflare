@@ -113,12 +113,14 @@ if (typeof module !== "undefined" && module.exports) {
 // The trial selection belongs to this profile only. Never derive it from a
 // synced URL or overwrite another device's server and toolbar preferences.
 async function librarySettings() {
+  if (globalThis.driveLibrary) return driveLibrary.settings;
   const { localTrial } = await chrome.storage.local.get(["localTrial"]);
   if (localTrial === true) return { ...DEFAULT_SETTINGS, instanceUrl: DavflareLocal.url, toolbarMode: "bookmarks" };
   return mergeSettings(await chrome.storage.sync.get(["instanceUrl", "bookmarkPath", "toolbarMode"]));
 }
 
 async function readLibraryConfig() {
+  if (globalThis.driveLibrary) return driveLibrary.config;
   const settings = await librarySettings();
   if (settings.instanceUrl === "local:") return { ...DavflareLocal.config };
   const account = await libraryCredentials(settings.instanceUrl);

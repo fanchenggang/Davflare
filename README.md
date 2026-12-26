@@ -47,6 +47,8 @@ If Davflare helps you find files or organize your library, give it a **Star** on
 
 Press `Alt+Shift+S` to save the current page or `Alt+Shift+F` to search bookmarks. Save links from the context menu, clip selected text or mark pages for later reading. Open the same library from your drive on desktop or mobile.
 
+The drive and extension share four views, search, folders, tags, bulk actions, duplicate cleanup, trash and file import/export. Connect the extension to the same drive, account and bookmark directory (default `bookmarks`). Refresh the other client to see your changes. View preferences stay in the current browser. Reading and writing browser favorites, managing tabs and capturing new snapshots require extension permissions. You can view and download existing snapshots in the drive.
+
 <p>
   <img src="docs/screenshots/bookmark-library.png" width="72%" alt="Bookmark library with folders, tags and saved pages">
   <img src="docs/screenshots/bookmark-extension.png" width="26%" alt="Browser extension for editing the folder, tags and notes on a bookmark">

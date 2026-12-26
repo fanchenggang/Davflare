@@ -440,6 +440,10 @@ var Studio = (() => {
         !confirm(tr("打开标签页数量", "Open tabs") + " · " + urls.length + "?")
       )
         return;
+      if (globalThis.driveLibrary) {
+        for (const url of urls) window.open(url, "_blank", "noopener,noreferrer");
+        return;
+      }
       const tabs = [];
       for (const url of urls)
         tabs.push((await chrome.tabs.create({ url, active: false })).id);
@@ -525,6 +529,11 @@ var Studio = (() => {
       $("reading").add(
         new Option(key ? tr(...groups[key]) : tr("未设置", "None"), key),
       );
+    $("addReading").replaceChildren(...Array.from($("reading").options, option => option.cloneNode(true)));
+    $("addReadingLabel").textContent = $("readingLabel").textContent;
+    $("addFolderLabel").textContent = $("detailFolderLabel").textContent;
+    $("addTagsLabel").textContent = t.tagInputLabel;
+    $("addNoteLabel").textContent = t.noteInputLabel;
     $("viewGallery").onclick = () => setView("gallery");
     $("viewTiles").onclick = () => setView("tiles");
     for (const [id, key, title] of [
@@ -566,7 +575,7 @@ var Studio = (() => {
       ["domain", tr("按域名", "Domain")],
     ].forEach(([k, label]) => $("navOrder").add(new Option(label, k)));
     const sync = () =>
-      chrome.runtime.sendMessage({ type: "flush-bookmarks" }).catch(() => {});
+      !globalThis.driveLibrary && chrome.runtime.sendMessage({ type: "flush-bookmarks" }).catch(() => {});
     window.addEventListener("online", sync);
     if (navigator.onLine) sync();
     loadConfig().then((cfg) => {
