@@ -536,3 +536,91 @@ test("web snapshot previews use an isolated document with scripts and remote res
   expect(preview.srcdoc).toContain("Archived");
   click(".driveSnapshot button");
 });
+
+test("workspace cache paints before revalidation, checks both ETags and never crosses a new login", async () => {
+  const { readForSearch, libraryCache } = await import("../../useBookmarkSync");
+  server();
+  await readForSearch("demo", "bookmarks");
+  expect(libraryCache("demo", "other").read()).toBeUndefined();
+  api.mockClear();
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.mockImplementation(async (url) => {
+    if (/bookmarks\.(html|json)$/.test(String(url))) {
+      await hold;
+      return new Response(null, { status: 304 });
+    }
+    return new Response(null, { status: 404 });
+  });
+  const { $, count } = mount();
+  await count(1);
+  expect($("#cards h3").textContent).toBe("Guide");
+  expect($("#createBtn")).toHaveProperty("disabled", true);
+  const requests = api.mock.calls.filter(([url]) =>
+    /bookmarks\.(html|json)$/.test(String(url)),
+  );
+  expect(
+    requests.map(([, init]) => new Headers(init?.headers).get("If-None-Match")),
+  ).toEqual(['"1"', '"1"']);
+  release();
+  await waitFor(() =>
+    expect($("#createBtn")).toHaveProperty("disabled", false),
+  );
+  expect(
+    api.mock.calls.filter(([url]) => String(url).endsWith("snapshots.json")),
+  ).toHaveLength(1);
+  expect(
+    libraryCache("demo", "bookmarks").read()?.model.bookmarks,
+  ).toHaveLength(1);
+  cleanup();
+  clearCredentials();
+  setCredentials({ username: "demo", password: "new password" });
+  expect(libraryCache("demo", "bookmarks").read()).toBeUndefined();
+});
+
+test.each([true, false])(
+  "web loads only verified local PNGs and tolerates an invalid icon index (valid=%s)",
+  async (valid) => {
+    server();
+    const original = api.getMockImplementation()!;
+    const png = readFileSync("extension/icons/icon32.png").toString("base64");
+    api.mockImplementation(async (url, init) => {
+      if (String(url).endsWith("davflare-favicons.json"))
+        return Response.json(
+          {
+            version: 1,
+            images: [valid ? png : "https://external.test/icon.svg"],
+            sites: [["https://example.org", 0]],
+          },
+          { headers: { etag: '"icons"' } },
+        );
+      return original(url, init);
+    });
+    const { doc, $, count, click } = mount();
+    await count(1);
+    await waitFor(() =>
+      expect(
+        api.mock.calls.some(([url]) =>
+          String(url).endsWith("davflare-favicons.json"),
+        ),
+      ).toBe(true),
+    );
+    for (const view of ["#viewList", "#viewGrid"]) {
+      click(view);
+      const img = doc.querySelector(".favicon img");
+      if (valid)
+        expect(img?.getAttribute("src")).toBe("data:image/png;base64," + png);
+      else expect(img).toBeNull();
+      expect($(".favicon .letter").textContent).toBe("G");
+    }
+    expect(
+      api.mock.calls.every(
+        ([url, init]) =>
+          String(url).startsWith("http://localhost/webdav/") &&
+          init?.method === "GET",
+      ),
+    ).toBe(true);
+  },
+);

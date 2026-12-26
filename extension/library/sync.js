@@ -82,7 +82,10 @@ const { refresh, persist } = (() => {
     for (const id of ["createBtn", "addBtn", "folderAddBtn", "importBtn", "undoBtn"]) $(id).disabled = locked;
   }
 
-  async function refresh() {
+  let firstRefresh = true;
+  async function refresh(forceIcons = false) {
+    const opening = firstRefresh;
+    firstRefresh = false;
     if (writingLibrary) return;
     lockEdits(true);
     hideBanner();
@@ -100,6 +103,7 @@ const { refresh, persist } = (() => {
         Studio.setScope(scope);
         state.scope=scope;state.pending=null;state.etag=null;state.pair=undefined;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
       }
+      const initial = globalThis.driveLibrary?.takeInitial();
       const pending = state.pending || await made.client.pendingWrite();
       if (scope !== state.scope) return;
       if (pending) {
@@ -108,8 +112,29 @@ const { refresh, persist } = (() => {
         renderAll();
         return;
       }
+      // Pending writes take precedence. Only prime an unopened library, never
+      // reapply old validators during conflict recovery or an explicit refresh.
+      if (opening && globalThis.driveLibrary && !state.syncedAt && !state.etag) {
+        const cached = driveLibrary.cache.read();
+        if (cached) {
+          state.model = Bookmarks.normalizeModel(cached.model);
+          state.etag = cached.etag;
+          state.pair = cached.pair;
+          state.syncedAt = cached.syncedAt;
+          state.bytes = cached.bytes;
+          renderAll();
+        }
+      }
       var getOpts = state.etag ? { ifNoneMatch: state.etag, pair: state.pair } : {};
-      var res = await made.client.getBookmarks(getOpts);
+      const request = initial && !state.etag
+        ? initial.then(result => result || made.client.getBookmarks(getOpts))
+        : made.client.getBookmarks(getOpts);
+      // Fetch the snapshot index once per refresh, off the critical path.
+      const hadSnapshots = appState.snapshots.snapshots.length;
+      loadSnapshots(made).then(ok => {
+        if (ok && state.scope === scope && state.syncedAt && (hadSnapshots || appState.snapshots.snapshots.length)) renderItems();
+      }).catch(() => {});
+      var res = await request;
       if(scope!==state.scope)return;
       if (!res.ok) {
         showLibraryError(res.kind);
@@ -124,21 +149,20 @@ const { refresh, persist } = (() => {
       state.unavailable = false;
       if (res.notModified) {
         hideBanner();
-        renderAll();
+        SiteIcons.sync(made, forceIcons === true);
+        if (globalThis.driveLibrary && !document.querySelector("#cards .skel, #rows .skel")) renderSyncInfo();
+        else renderAll();
         return;
       }
       // Loading a library must never permanently delete trashed bookmarks.
       state.model = Bookmarks.parseRemoteLibrary(res);
       state.etag = res.etag; state.pair = res.pair;
-      state.bytes = computeBytes();
+      state.bytes = (res.html || "").length + (res.jsonText || "").length;
       state.syncedAt = Date.now();
       saveCache();
       hideBanner();
       renderAll();
-      // Phase 2: keep snapshot badges visible without opening the editor.
-      loadSnapshots().then(function () {
-        renderItems();
-      });
+      SiteIcons.sync(made, forceIcons === true);
     } catch (err) {
       showLibraryError("network");
       renderAll();
@@ -179,6 +203,7 @@ const { refresh, persist } = (() => {
         state.bytes = computeBytes();
         state.syncedAt = Date.now();
         saveCache();
+        SiteIcons.sync(made);
         hideBanner();
         renderAll();
         return true;

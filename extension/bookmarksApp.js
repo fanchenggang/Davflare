@@ -16,7 +16,6 @@ loadFavorites().then(function () {
   renderFavoritesNav();
 });
 warmBookmarksPermissionCache();
-loadSnapshots();
 if (!globalThis.driveLibrary) renderShortcuts();
 initTheme();
 Studio.init();

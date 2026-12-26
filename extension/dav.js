@@ -242,6 +242,7 @@ var DavflareDav = (function () {
         };
       }
       if (res.status === 404) {
+        if (options.optional) return { ok: true, missing: true, text: null, etag: null };
         var probeRes = await probe();
         if (!probeRes.ok) return probeRes;
         return { ok: true, missing: true, text: null, etag: null };
