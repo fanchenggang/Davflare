@@ -6,6 +6,8 @@ const origin = "https://davflare.com/";
 const dest = "dist-site/";
 const urls = [];
 mkdirSync(dest, { recursive: true });
+for (const file of ["sponsorPublic.js", "sponsorVerify.js", "sponsorStore.js", "sponsorUi.js", "sponsorUi.css"])
+  copyFileSync("website/sponsor/" + file, dest + file);
 for (const file of ["style.css", "demo.js", "site.js", "guide.pdf", "orbit.webm"])
   copyFileSync("website/" + file, dest + file);
 for (const file of ["drive-home", "bookmark-library", "grid-dark", "social"])
@@ -95,6 +97,7 @@ function render(lang, slug) {
         : `<section id="features"><h2>${t("What can you do with Davflare?", "一个网盘，六种用法")}</h2>
       <div class="grid">${topics.map((item) => `<a href="${home}${item.slug}/"><div class="feature-icon">${icon(item.icon)}${icon("arrow")}</div><h3>${item[lang][0]}</h3><p>${item[lang][1]}</p></a>`).join("")}</div></section>
     <section class="faq"><h2>${t("Before you start", "常见问题")}</h2>
+    <details><summary>${t("Do I need to sponsor Davflare?", "使用 Davflare 需要赞助吗？")}</summary><p>${t("All features are free under the MIT license. Sponsorship is optional. The preview does not accept payments.", "Davflare 采用 MIT 许可，全部功能永久免费。赞助完全自愿，目前仅开放预览，暂不收款。")} <a href="https://sponsor.davflare.com/?lang=${lang}" rel="noreferrer">${t("Preview sponsorship","预览赞助页")} ↗</a></p></details>
     <details><summary>${t("Do I need a Cloudflare account?", "需要 Cloudflare 账号吗？")}</summary><p>${t("Only for Workers or Pages with R2. Docker uses your own server and S3-compatible storage. The demo needs no account.", "使用 Workers 或 Pages 搭配 R2 时需要。Docker 使用自己的服务器和 S3 兼容存储。在线体验无需账号。")}</p></details>
     <details><summary>${t("Can I use the extension on its own?", "可以只用书签扩展吗？")}</summary><p>${t("Yes. Connect the extension to your existing WebDAV server to sync bookmarks.", "可以。将扩展连接到已有的 WebDAV 服务就能同步书签。")} ${extension}</p></details>
     <details><summary>${t("How do I limit storage usage?", "怎样控制存储用量？")}</summary><p>${t("Set a capacity limit in Settings. Requests and other services can still incur charges.", "在设置中限制网盘容量。请求和其他服务仍可能产生费用。")} <a href="https://developers.cloudflare.com/r2/pricing/">${t("R2 pricing", "R2 计费说明")} ↗</a></p></details>
@@ -152,15 +155,17 @@ npm run deploy -- --dry-run</code></pre></div>
   <meta property="og:url" content="${url}"><meta property="og:type" content="website">
   <meta property="og:image" content="${origin}social.png"><meta property="og:title" content="${title} · Davflare"><meta property="og:description" content="${intro}">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="${base}sponsorUi.css"><script type="module" src="${base}sponsorUi.js"></script>
   <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}style.css">
   ${slug === "demo" ? "" : `<script src="${base}site.js" defer></script>`}</head>
   <body><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
   <nav><a class="wide" href="${home}#features">${t("Features", "功能")}</a><a class="wide" href="${doc("guides")}">${t("Guides", "教程")}</a>
+  <button type="button" data-sponsor>${t("❤️ Sponsor", "❤️ 赞助作者")}</button>
   <a href="${deploy}">${t("Deploy", "部署")}</a>
   <a hreflang="${t("zh-CN", "en")}" href="${base}${zh ? "" : "zh/"}${suffix}">${t("中文", "EN")}</a>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>
   ${slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
-  <footer><span>Davflare · MIT</span><nav>${extension}<a href="${doc("guides")}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
+  <footer><span>Davflare · MIT</span><a href="https://sponsor.davflare.com/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${doc("guides")}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
   </body></html>`;
   mkdirSync(dest + prefix, { recursive: true });
   writeFileSync(dest + prefix + "index.html", html);
