@@ -46,6 +46,7 @@ async function readShares(
       shares.push({
         ...(parsed.accent
           ? {
+              hideAttribution: parsed.hideAttribution,
               brand: parsed.brand,
               logo: parsed.logo,
               accent: parsed.accent,
@@ -236,6 +237,7 @@ export const onRequestPatch: PagesFunction<SharesEnv> = async (context) => {
       !/^#[a-f0-9]{6}$/i.test(patch.accent)
     )
       return textResponse("Invalid settings", 400);
+    if (typeof patch.hideAttribution === "boolean") data.hideAttribution = patch.hideAttribution;
     data.brand = String(patch.brand || "")
       .trim()
       .slice(0, 80);

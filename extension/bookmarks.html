@@ -217,6 +217,12 @@
           <section class="settingsCard appearanceCard"><label id="appearanceLabel" for="themePreference">Appearance</label><select id="themePreference"></select></section>
           <section class="settingsCard">
             <form id="settingsForm" novalidate>
+              <label id="storageModeLabel" for="storageMode">Library storage</label>
+              <select id="storageMode">
+                <option value="davflare">Davflare</option>
+                <option value="webdav">WebDAV</option>
+              </select>
+              <p class="hint" id="storageNote"></p>
               <label for="instanceUrl" id="urlLabel">Instance URL</label>
               <input
                 id="instanceUrl"
@@ -305,6 +311,7 @@
                 <button type="button" id="shortcutsOpen" class="ghost">Open shortcut settings</button>
               </fieldset>
 
+              <a class="hint" target="_blank" rel="noopener noreferrer" href="https://github.com/fanchenggang/Davflare">☆ Star Davflare on GitHub</a>
               <div class="settingsActions">
                 <button type="submit" id="settingsSave" class="primary">Save</button>
                 <button type="button" id="testConn" class="ghost">Test connection</button>

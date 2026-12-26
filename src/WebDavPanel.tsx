@@ -17,6 +17,7 @@ import { authFetch } from "./app/auth";
 import { NotifyFn } from "./app/notify";
 import { strings, translate } from "./app/strings";
 import { errorMessage } from "./app/utils";
+import VaultPublish from "./VaultPublish";
 import ObsidianSyncCard from "./ObsidianSyncCard";
 
 interface WebDavInfo {
@@ -156,6 +157,7 @@ function WebDavPanel({
               username={info?.username}
               onCopy={copy}
             />
+            <VaultPublish onNotify={onNotify} />
           </Stack>
         )}
       </DialogContent>

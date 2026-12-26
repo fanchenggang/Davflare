@@ -36,7 +36,12 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.extension.json",
     "build:extension": "vite build --config vite.extension.config.ts",
     "test:e2e": "bash scripts/run-e2e.sh",
-    "test:litmus": "bash scripts/run-litmus.sh"
+    "test:litmus": "bash scripts/run-litmus.sh",
+    "build:site": "node website/build.mjs",
+    "deploy:guided": "node deployment/setup.mjs",
+    "build:server": "wrangler pages functions build --outdir deployment/runtime",
+    "test:runtime": "node deployment/check-runtime.mjs",
+    "test:adapters": "node --test adapters/*.test.mjs deployment/*.test.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260905.1",

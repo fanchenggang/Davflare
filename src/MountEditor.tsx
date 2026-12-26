@@ -105,7 +105,8 @@ export default function MountEditor({
                   </MenuItem>
                 ))}
               </TextField>
-              <TextField label={tr("配置档 ID", "Profile ID")} {...input("profile")} />
+              <TextField label={tr("配置档 ID", "Profile ID")} {...input("profile")}
+                helperText={tr("官方适配器可填 s3、github、onedrive 或 google。需先配置对应的 Worker 凭据。","Bundled profiles include s3, github, onedrive and google. Configure the Worker first.")} />
             </>
           )}
           <TextField label={tr("根目录", "Root directory")} {...input("root")} />

@@ -88,7 +88,7 @@ var driveMountedUrl = null;
 
 async function loadDriveView() {
   var made = await makeClient();
-  if (!made.cfg.instanceUrl) {
+  if (!made.cfg.instanceUrl || storageMode(made.cfg.instanceUrl) !== "davflare") {
     $("driveUrl").textContent = "";
     driveMountedUrl = null;
     showIn("bannerDrive", t.needConfig, t.openSettings, openSettings);
@@ -128,13 +128,46 @@ function setProbeStatus(message, kind) {
   el.className = "status" + (kind ? " " + kind : "");
 }
 
+function storageMode(url) {
+  return url?.startsWith("webdav+") ? "webdav" : "davflare";
+}
+function applyStorageMode() {
+  const mode = $("storageMode").value;
+  const zh = lang === "zh";
+  $("storageModeLabel").textContent = zh ? "书签存储方式" : "Library storage";
+  $("davHint").hidden = mode !== "davflare";
+  $("modeDrive").closest("fieldset").hidden = mode !== "davflare";
+  $("urlLabel").textContent = mode === "webdav" ? "WebDAV URL" : (zh ? "实例地址" : "Instance URL");
+  $("urlHint").hidden = mode === "webdav";
+  $("pathHint").hidden = mode !== "davflare";
+  $("storageNote").textContent = mode === "webdav" ? (zh ? "填写完整 WebDAV 根地址。需要 Basic 认证和条件写入支持。" : "Full WebDAV root URL. Requires Basic auth and conditional writes.")
+    : (zh ? "使用自建网盘与多设备同步。" : "Sync with your own drive.");
+}
+function storageUrl() {
+  const mode = $("storageMode").value;
+  const url = normalizeInstanceUrl($("instanceUrl").value);
+  if (!url) return "";
+  const parsed = new URL(url);
+  if (parsed.username || parsed.password || parsed.search) return "";
+  return mode === "webdav" ? "webdav+" + url : url;
+}
+function driveControls(url) {
+  const standalone = storageMode(url) !== "davflare";
+  for (const id of ["switchDrive", "driveBtn", "publishNavBtn"]) $(id).hidden = standalone;
+}
 async function loadSettings() {
   var sync = await chrome.storage.sync.get(["instanceUrl", "toolbarMode", "bookmarkPath"]);
   var merged = mergeSettings(sync);
-  $("instanceUrl").value = merged.instanceUrl;
+  $("storageMode").value = storageMode(merged.instanceUrl);
+  $("storageMode").onchange = () => {
+    $("instanceUrl").value = $("davUser").value = $("davPass").value = "";
+    applyStorageMode();
+  };
+  applyStorageMode();
+  $("instanceUrl").value = merged.instanceUrl.replace(/^webdav\+/, "");
   $("bookmarkPath").value = merged.bookmarkPath;
   (merged.toolbarMode === "bookmarks" ? $("modeBookmarks") : $("modeDrive")).checked = true;
-  var local = await chrome.storage.local.get(["davUsername", "davPassword"]);
+  var local = await libraryCredentials(merged.instanceUrl);
   $("davUser").value = typeof local.davUsername === "string" ? local.davUsername : "";
   $("davPass").value = typeof local.davPassword === "string" ? local.davPassword : "";
 }
@@ -143,7 +176,7 @@ async function ensureOriginPermission(instanceUrl) {
   if (!instanceUrl) return { granted: true, skipped: true };
   var origin;
   try {
-    origin = new URL(instanceUrl).origin + "/*";
+    origin = new URL(instanceUrl.replace(/^webdav\+/, "")).origin + "/*";
   } catch (err) {
     return { granted: true, skipped: true };
   }
@@ -161,26 +194,28 @@ async function ensureOriginPermission(instanceUrl) {
 async function saveSettings(event) {
   event.preventDefault();
   var raw = $("instanceUrl").value;
-  var normalized = normalizeInstanceUrl(raw);
-  if (raw.trim() && !normalized) {
+  var normalized = storageUrl();
+  if ((raw.trim() || $("storageMode").value === "webdav") && !normalized) {
     setSettingsStatus(t.invalidUrl, "err");
     $("instanceUrl").focus();
     return;
   }
   var bookmarkPath = sanitizeBookmarkPath($("bookmarkPath").value);
-  var toolbarMode = $("modeBookmarks").checked ? "bookmarks" : "drive";
+  var toolbarMode = storageMode(normalized) !== "davflare" || $("modeBookmarks").checked ? "bookmarks" : "drive";
+  const account = { davUsername: $("davUser").value.trim(), davPassword: $("davPass").value };
+  const perm = await ensureOriginPermission(normalized);
+  if (storageMode(normalized) === "webdav") {
+    await chrome.storage.local.set({ standaloneDav: {endpoint: normalized, ...account} });
+  } else {
+    await chrome.storage.local.set(account);
+  }
   await chrome.storage.sync.set({
     instanceUrl: normalized,
     toolbarMode: toolbarMode,
     bookmarkPath: bookmarkPath,
   });
-  await chrome.storage.local.set({
-    davUsername: $("davUser").value.trim(),
-    davPassword: $("davPass").value,
-  });
-  $("instanceUrl").value = normalized;
+  driveControls(normalized);
   $("bookmarkPath").value = bookmarkPath;
-  var perm = await ensureOriginPermission(normalized);
   if (!normalized) {
     setSettingsStatus(t.settingsCleared, "ok");
     return;
@@ -198,10 +233,14 @@ async function saveSettings(event) {
 }
 
 async function testConnection() {
-  var url = normalizeInstanceUrl($("instanceUrl").value);
+  var url = storageUrl();
   if (!url) {
     setSettingsStatus(t.invalidUrl, "err");
     $("instanceUrl").focus();
+    return;
+  }
+  if (!(await ensureOriginPermission(url)).granted) {
+    setProbeStatus(t.savedNoGrant, "err");
     return;
   }
   setProbeStatus(t.testing);

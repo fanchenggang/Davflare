@@ -128,9 +128,9 @@ it("patches theme, enforces tracking for quotas and reports save failures", asyn
   change(strings.brandTitle, "Test");
   change(strings.brandIcon, "A");
   change(strings.accentColor, "#112233");
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("checkbox", {name: strings.trackVisits}));
   change(strings.limitDownloads, "10");
-  expect(screen.getByRole("checkbox")).toBeDisabled();
+  expect(screen.getByRole("checkbox", {name: strings.trackVisits})).toBeDisabled();
   api
     .mockResolvedValueOnce(new Response(null, { status: 409 }))
     .mockResolvedValueOnce(new Response());

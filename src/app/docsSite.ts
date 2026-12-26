@@ -552,6 +552,7 @@ export function renderDocsSite(
     lang: PageLang;
     title: string;
     docs: ParsedDoc[];
+    theme?: "default" | "ink";
     pageNames: string[];
     byRef: Map<string, string>;
     imageRels: Map<string, string>;
@@ -569,6 +570,22 @@ export function renderDocsSite(
     title: doc.title,
     file: doc.name,
   }));
+  const incoming = new Map<string, Set<number>>();
+  const edges: [number, number][] = [];
+  options.docs.forEach((doc, from) => {
+    for (const token of doc.tokens) for (const child of token.children ?? []) {
+      if (child.type !== "wikilink") continue;
+      const target = wikiTargets.get(wikiKey(child.meta.target));
+      if (!target || target === doc.key) continue;
+      const refs = incoming.get(target) ?? new Set<number>();
+      if (!refs.has(from)) edges.push([from, options.docs.findIndex(d => d.key === target)]);
+      refs.add(from);
+      incoming.set(target, refs);
+    }
+  });
+  const style = (html: string) => options.theme === "ink"
+    ? html.replace("</head>", "<style>body{font-family:Georgia,serif;--brand:#468a81}.md{line-height:1.9}</style></head>")
+    : html;
   const out: RenderedDocsSite["pages"] = [];
   options.docs.forEach((doc, index) => {
     const images = new Map<string, string>();
@@ -579,18 +596,35 @@ export function renderDocsSite(
       if (rel) images.set(id, rel);
     }
     const env: DocsRenderEnv = { docKey: doc.key, docDir: doc.dir, images, pages, wikiTargets };
-    const bodyHtml = md.renderer.render(doc.tokens, md.options, env);
+    const refs = incoming.get(doc.key);
+    const links = refs ? [...refs].map(i =>
+      '<li><a href="' + escapeHtml(encodeURIComponent(nav[i].href)) + '">' + escapeHtml(nav[i].title) + '</a></li>').join("") : "";
+    const bodyHtml = md.renderer.render(doc.tokens, md.options, env) +
+      (links ? "<hr><h2>" + (options.lang === "zh" ? "反向链接" : "Backlinks") + "</h2><ul>" + links + "</ul>" : "");
     out.push({
       name: options.pageNames[index],
-      html: renderDocsPage({
+      html: style(renderDocsPage({
         lang: options.lang,
         siteTitle: options.title,
         pageTitle: doc.title,
         nav,
         current: options.pageNames[index],
         bodyHtml,
-      }),
+      })),
     });
   });
-  return { pages: out, index: renderDocsIndex({ lang: options.lang, siteTitle: options.title, nav }) };
+  let index = renderDocsIndex({ lang: options.lang, siteTitle: options.title, nav });
+  // Keep dense libraries readable through the list and per-page backlinks.
+  if (edges.length && nav.length <= 48) {
+    const dots = nav.map((_,i)=>{
+      const a=i*2*Math.PI/nav.length;
+      return {x:160+128*Math.cos(a),y:160+128*Math.sin(a)};
+    });
+    const lines=edges.map(([a,b])=>`<line x1="${dots[a].x}" y1="${dots[a].y}" x2="${dots[b].x}" y2="${dots[b].y}" stroke="currentColor" opacity=".4"/>`).join("");
+    const nodes=dots.map(({x,y},i)=>`<a href="${escapeHtml(encodeURIComponent(nav[i].href))}"><title>${escapeHtml(nav[i].title)}</title><circle cx="${x}" cy="${y}" r="7" fill="var(--brand)"/></a>`).join("");
+    const label=options.lang==="zh"?"笔记关系图":"Note graph";
+    const graph=`<details open><summary>${label}</summary><svg aria-label="${label}" viewBox="0 0 320 320" width="100%" height="300">${lines}${nodes}</svg></details>`;
+    index=index.replace("</main>",()=>graph+"</main>");
+  }
+  return { pages: out, index: style(index) };
 }

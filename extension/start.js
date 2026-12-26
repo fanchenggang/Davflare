@@ -30,7 +30,7 @@
   const settings = mergeSettings(
     await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]),
   );
-  const local = await chrome.storage.local.get(["davUsername", "davPassword"]);
+  const local = await libraryCredentials(settings.instanceUrl);
   const cfg = {
     instanceUrl: settings.instanceUrl,
     basePath: settings.bookmarkPath,
@@ -179,7 +179,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
       (area === "sync" && (changes.instanceUrl || changes.bookmarkPath)) ||
-      (area === "local" && (changes.davUsername || changes.davPassword))
+      (area === "local" && (changes.davUsername || changes.davPassword || changes.standaloneDav))
     ) {
       $("links").replaceChildren();
       location.reload();

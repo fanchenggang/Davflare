@@ -28,7 +28,7 @@ var DavflareEdgePerms = (function () {
    * server at https://host/sub still protects https://host/*.
    */
   function isProtectedPattern(pattern, instanceUrl) {
-    var server = originPatternOf(instanceUrl);
+    var server = originPatternOf(String(instanceUrl || "").replace(/^webdav\+/, ""));
     return Boolean(server) && server === String(pattern || "");
   }
 

@@ -11,6 +11,7 @@ import React, {
 import { Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
 import { FolderOpen as FolderOpenIcon, SearchOff as SearchOffIcon } from "@mui/icons-material";
 
+import OrganizeDialog, { moveFiles } from "./OrganizeDialog";
 import ConfirmDialog from "./ConfirmDialog";
 import CreateFolderDialog from "./CreateFolderDialog";
 import EmptyState from "./EmptyState";
@@ -162,6 +163,7 @@ function Main({
   const [renameTarget, setRenameTarget] = useState<FileItem | null>(null);
   const [shareTarget, setShareTarget] = useState<FileItem | null>(null);
   const [collectTarget, setCollectTarget] = useState<FileItem | null>(null);
+  const [organize, setOrganize] = useState<{id:string; label:string}[]>();
   const [publish, setPublish] = useState<PublishRequest | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [detailsFile, setDetailsFile] = useState<FileItem | null>(null);
@@ -1066,7 +1068,21 @@ function Main({
         onOpenPasteShare={() => setShowPasteDialog(true)}
       />
 
+      {organize && <OrganizeDialog files items={organize} onApply={moveFiles} onClose={() => {
+        setOrganize(undefined);
+        setSelectedKeys([]);
+        void loadListing();
+      }} />}
       <MultiSelectToolbar
+        onOrganize={() => {
+          const picked = new Set(selectedKeys);
+          const batch = files.filter(f => picked.has(f.key) && !f.isDir && !f.key.startsWith("sites/"));
+          if (!batch.length || batch.length > 50 || batch.length !== picked.size) {
+            onNotify(strings.aiFilesLimit, "info");
+            return;
+          }
+          setOrganize(batch.map(f => ({id:f.key,label:f.name})));
+        }}
         selectedKeys={selectedKeys}
         onClose={() => setSelectedKeys([])}
         onSelectAll={selectAll}

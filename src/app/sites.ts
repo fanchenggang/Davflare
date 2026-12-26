@@ -833,6 +833,7 @@ export async function publishDocsSite(
     lang?: Lang;
     title?: string;
     batchSize?: number;
+    theme?: "default" | "ink";
     onProgress?: (progress: DocsPublishProgress) => void;
   }
 ): Promise<PublishGeneratedResult> {
@@ -869,6 +870,7 @@ export async function publishDocsSite(
     lang,
     title,
     docs: prepared.docs,
+    theme: options?.theme,
     pageNames: plan.pages,
     byRef: prepared.byRef,
     imageRels,

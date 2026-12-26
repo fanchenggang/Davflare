@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "name": "davflare-mounts",
+  "type": "module",
+  "dependencies": {
+    "aws4fetch": "1.0.20",
+    "@xmldom/xmldom": "^0.8.11"
+  }
+}

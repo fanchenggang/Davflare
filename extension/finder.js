@@ -21,9 +21,8 @@
   const cfg = mergeSettings(
     await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]),
   );
-  const { bookmarksCache: cache, davUsername } = await chrome.storage.local.get(
-    ["bookmarksCache", "davUsername"],
-  );
+  const { bookmarksCache: cache } = await chrome.storage.local.get(["bookmarksCache"]);
+  const {davUsername} = await libraryCredentials(cfg.instanceUrl);
   const items =
     cache?.scope ===
     LibraryTools.scope({

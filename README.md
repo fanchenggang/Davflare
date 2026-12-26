@@ -2,9 +2,25 @@
 
 **English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [How-to guides](docs/guides.md) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest)
 
-Davflare is a **self-hosted drive on Cloudflare Pages and R2**. Manage files and share folders in your browser, sync devices over WebDAV, and keep web pages in a searchable bookmark library. You can also connect an AI assistant to organize files and bookmarks.
+**Your files, your cloud.** Host a private drive on Cloudflare Pages and R2, or run it with Docker and S3-compatible storage. Sync Obsidian and browser bookmarks over WebDAV and publish selected notes.
+
+[**Try the local demo**](docs/self-host.md) · [**Guided deploy**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**Obsidian & AI**](docs/workflows.md) · [**Adapters**](adapters/README.md)
+
+![Davflare sandbox, from upload and sharing to restoring a file](docs/screenshots/demo.gif)
+
+| Start with | Account needed | Storage |
+| --- | --- | --- |
+| Interactive demo | None | Temporary browser memory |
+| Independent WebDAV | Your WebDAV account | Your server |
+| Cloudflare Pages | Cloudflare with R2 enabled | R2 |
+| Docker | S3 provider with a dedicated bucket | S3-compatible storage |
+
+<details><summary>Drive screenshot</summary>
+
 
 ![Davflare drive showing folders, file thumbnails and drive-wide search](docs/screenshots/drive-home.png)
+
+</details>
 
 ## Drive
 
@@ -32,7 +48,7 @@ Press `Alt+Shift+S` to save the current page or `Alt+Shift+F` to search bookmark
 
 1. Download and extract `davflare-extension.zip` from [GitHub Releases](https://github.com/fanchenggang/Davflare/releases/latest). Choose `davflare-bookmark-newtab.zip` instead if you want new tabs to open your bookmark library.
 2. Open `chrome://extensions` in Chrome, enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
-3. Enter your Davflare instance URL and WebDAV credentials. Choose the same bookmark folder in the web app and the extension. Both default to `bookmarks`.
+3. Enter your Davflare instance URL or a standalone WebDAV root and your WebDAV credentials. Choose the same bookmark folder in the web app and the extension. Both default to `bookmarks`.
 
 The [extension guide](extension/README.md) also covers offline saves, library health checks and tab groups.
 
@@ -82,6 +98,8 @@ davflare bm search "deployment" --tag "production"
 ```
 
 [File API](docs/API.md) · [Bookmarks API](docs/API.md#bookmarks) · [Testing](TESTING.md)
+
+[Contribute and explore the roadmap](CONTRIBUTING.md) · [Upgrade](docs/self-host.md#upgrade) · [☆ Star Davflare](https://github.com/fanchenggang/Davflare)
 
 ## Credits and license
 

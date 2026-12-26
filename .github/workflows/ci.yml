@@ -30,6 +30,18 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      - name: Static site, adapters and standalone runtime
+        run: |
+          npm run build:site
+          npm ci --prefix adapters
+          npm ci --prefix deployment
+          npm run test:adapters
+          npm run build:server
+          python3 -m venv "$RUNNER_TEMP/moto"
+          "$RUNNER_TEMP/moto/bin/pip" install 'moto[server]==5.2.7'
+          PATH="$RUNNER_TEMP/moto/bin:$PATH" npm run test:runtime
+          docker build -t davflare:ci .
+
   cli:
     name: CLI (vitest)
     runs-on: ubuntu-latest

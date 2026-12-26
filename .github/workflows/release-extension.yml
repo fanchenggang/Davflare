@@ -41,5 +41,10 @@ jobs:
             davflare-extension.zip
             davflare-bookmark-newtab.zip
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          body: |
+            [Drive & WebDAV](https://github.com/fanchenggang/Davflare#drive) · [Deployment](https://github.com/fanchenggang/Davflare/blob/main/docs/self-host.md) · [Upgrade](https://github.com/fanchenggang/Davflare/blob/main/docs/self-host.md#upgrade)
+            Choose one extension ZIP. The standard build keeps your new tab. The new-tab build opens your library.
+            两个扩展包任选一个。标准版保留原新标签页，新标签页版直接打开书签库。
+            [☆ Star Davflare](https://github.com/fanchenggang/Davflare)
           generate_release_notes: true
           fail_on_unmatched_files: true

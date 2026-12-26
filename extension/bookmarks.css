@@ -1388,6 +1388,7 @@ dialog textarea {
   margin: 16px 0 6px;
 }
 
+#viewSettings #storageMode,
 #viewSettings input[type="url"],
 #viewSettings input[type="text"],
 #viewSettings input[type="password"] {
