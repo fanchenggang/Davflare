@@ -382,6 +382,9 @@ summary {
 .quick h2 {
   margin-top: 0;
 }
+.quick p {
+  overflow-wrap: anywhere;
+}
 .quick pre,
 .code {
   color: #faf9f5;

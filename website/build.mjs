@@ -35,8 +35,8 @@ function render(lang, slug) {
       deploy: [
         t("Deploy your drive", "部署自己的网盘"),
         t(
-          "Choose Cloudflare Pages with R2 or Docker with S3-compatible storage.",
-          "可以用 Cloudflare Pages 和 R2 免服务器部署，也可以在自己的服务器上用 Docker 连接 S3 兼容存储。",
+          "Choose Cloudflare Workers with R2 or Docker with S3-compatible storage.",
+          "可以用 Cloudflare Workers 和 R2 免服务器部署，也可以在自己的服务器上用 Docker 连接 S3 兼容存储。",
         ),
       ],
       "": [
@@ -95,7 +95,7 @@ function render(lang, slug) {
         : `<section id="features"><h2>${t("What can you do with Davflare?", "一个网盘，六种用法")}</h2>
       <div class="grid">${topics.map((item) => `<a href="${home}${item.slug}/"><div class="feature-icon">${icon(item.icon)}${icon("arrow")}</div><h3>${item[lang][0]}</h3><p>${item[lang][1]}</p></a>`).join("")}</div></section>
     <section class="faq"><h2>${t("Before you start", "常见问题")}</h2>
-    <details><summary>${t("Do I need a Cloudflare account?", "需要 Cloudflare 账号吗？")}</summary><p>${t("Only for Pages with R2. Docker uses your own server and S3-compatible storage. The demo needs no account.", "只有选择 Pages 和 R2 时才需要。Docker 使用自己的服务器和 S3 兼容存储。在线体验无需账号。")}</p></details>
+    <details><summary>${t("Do I need a Cloudflare account?", "需要 Cloudflare 账号吗？")}</summary><p>${t("Only for Workers or Pages with R2. Docker uses your own server and S3-compatible storage. The demo needs no account.", "使用 Workers 或 Pages 搭配 R2 时需要。Docker 使用自己的服务器和 S3 兼容存储。在线体验无需账号。")}</p></details>
     <details><summary>${t("Can I use the extension on its own?", "可以只用书签扩展吗？")}</summary><p>${t("Yes. Connect the extension to your existing WebDAV server to sync bookmarks.", "可以。将扩展连接到已有的 WebDAV 服务就能同步书签。")} ${extension}</p></details>
     <details><summary>${t("How do I limit storage usage?", "怎样控制存储用量？")}</summary><p>${t("Set a capacity limit in Settings. Requests and other services can still incur charges.", "在设置中限制网盘容量。请求和其他服务仍可能产生费用。")} <a href="https://developers.cloudflare.com/r2/pricing/">${t("R2 pricing", "R2 计费说明")} ↗</a></p></details>
     </section>`
@@ -108,9 +108,9 @@ function render(lang, slug) {
       <h1>${title}</h1>
       <p>${intro}</p>
       <div class="options">
-        <section>${icon("cloud")}<h2>Cloudflare Pages + R2</h2>
-          <p>${t("Use an R2-enabled account and a dedicated bucket. Storage and requests may incur charges.", "适合不想维护服务器的用户。需要开通 R2 并使用专用存储桶，存储和请求可能产生费用。")}</p>
-          <a class="primary" href="${doc("deploy")}">${t("Dashboard guide", "控制台部署指南")} ${icon("external")}</a>
+        <section>${icon("cloud")}<h2>Cloudflare Workers + R2</h2>
+          <p>${t("Connect GitHub and bind a private R2 bucket as BUCKET. Storage and requests may incur charges.", "连接 GitHub，将私有 R2 桶绑定为 BUCKET。无需维护服务器，存储和请求可能产生费用。")}</p>
+          <a class="primary" href="https://deploy.workers.cloudflare.com/?url=${repo}">${t("Deploy to Cloudflare", "一键部署到 Cloudflare")} ${icon("external")}</a>
         </section>
         <section>${icon("layers")}<h2>Docker + S3</h2>
           <p>${t("Use your own server with Docker Compose. Prepare a dedicated private S3-compatible bucket and credentials.", "适合已有服务器的用户。准备 Docker Compose、专用的私有 S3 兼容桶和访问凭据。")}</p>
@@ -118,15 +118,19 @@ function render(lang, slug) {
         </section>
       </div>
       <section class="quick">
-        <h2>${t("Cloudflare from the terminal", "用命令行部署到 Cloudflare")}</h2>
+        <h2>${t("Check a Workers build locally", "在本地检查 Workers 构建")}</h2>
         <p>${t("With Git and Node.js 24 installed, check the build locally first. This step creates no cloud resources.", "先安装 Git 和 Node.js 24。以下命令只在本地检查构建，不会创建云资源。")}</p>
         <div class="code"><div><span>Shell</span><button id="copy" hidden>${icon("copy")}<span aria-live="polite">${t("Copy commands", "复制命令")}</span></button></div>
         <pre><code>git clone https://github.com/fanchenggang/Davflare.git
 cd Davflare
 npm ci
-npm run deploy:guided -- --check-build</code></pre></div>
-        <p>${t("To deploy, run the next command separately. Check the project and bucket names before confirming creation.", "检查通过后，单独运行下面的命令。核对项目名和桶名，再确认创建资源。")}</p>
-        <pre><code>npm run deploy:guided -- --apply</code></pre>
+npm run build
+npm run deploy -- --dry-run</code></pre></div>
+        <p>${t("Before publishing, check the bucket name and set WEBDAV_USERNAME and WEBDAV_PASSWORD as secrets. After signing in, open /#/setup to verify storage and WebDAV.", "正式发布前核对桶名，并将 WEBDAV_USERNAME 和 WEBDAV_PASSWORD 设为密钥。登录后打开 /#/setup，检查存储与 WebDAV。")}</p>
+        <div class="row">
+          <a class="btn" href="${doc("deploy")}">${t("Workers setup and migration", "Workers 部署与迁移指南")} ${icon("external")}</a>
+          <a class="btn" href="${repo}/blob/main/docs/self-host.md#cloudflare-pages">${t("Pages wizard", "Pages 部署向导")} ${icon("external")}</a>
+        </div>
       </section></main>`;
   }
 

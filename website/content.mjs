@@ -7,14 +7,14 @@ export const topics = [
     en: [
       "Cloudflare R2 drive",
       "Share a folder with an expiry date and a passcode. Recipients can preview files or download the whole folder as a ZIP.",
-      "Deploy the drive on Pages and bind a private R2 bucket as BUCKET.",
+      "Deploy the drive on Workers and bind a private R2 bucket as BUCKET.",
       "Upload a folder, open Share and set an expiry date and passcode.",
       "Open the link in a private window to check the recipient’s view.",
     ],
     zh: [
       "Cloudflare R2 网盘",
       "给文件夹设置提取码和有效期。收件人可以逐个预览文件，也能打包下载。",
-      "在 Pages 部署网盘，将私有 R2 存储桶绑定为 BUCKET。",
+      "在 Workers 部署网盘，将私有 R2 存储桶绑定为 BUCKET。",
       "上传文件夹，点「分享」，设置提取码和有效期。",
       "用浏览器无痕窗口打开分享链接，检查收件人能看到的文件。",
     ],
