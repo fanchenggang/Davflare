@@ -1,37 +1,66 @@
 # Davflare
 
-**English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [Download the extension](https://github.com/fanchenggang/Davflare/releases) · [How-to guides](docs/guides.md)
+**English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [How-to guides](docs/guides.md) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest)
 
-Davflare is a personal drive and bookmark library built on **Cloudflare Pages and R2**. Save a page from your browser, organize bookmarks on your phone or desktop, and keep files and bookmarks in your own R2 bucket.
+Davflare is a **self-hosted drive on Cloudflare Pages and R2**. Manage files and share folders in your browser, sync devices over WebDAV, and keep web pages in a searchable bookmark library. You can also connect an AI assistant to organize files and bookmarks.
+
+![Davflare drive showing folders, file thumbnails and drive-wide search](docs/screenshots/drive-home.png)
+
+## Drive
+
+- **Manage files** — Drag in files and folders, upload large files in chunks, search by filename and filter by type, size or date. Preview images, audio, video, PDFs and text in the browser.
+- **Share and collect** — Set expiry dates, access codes and download limits on share links. Recipients can browse nested folders or download a ZIP. Create a collection link to receive files from others.
+- **Sync devices** — Mount the drive over [WebDAV](docs/webdav.md), sync an Obsidian vault with Remotely Save or [mount external storage read-only](docs/mounts-guide.md) to browse multiple sources in one place.
+- **Back up and restore** — Recover deleted files from trash. Bind a separate `HISTORY` bucket to restore earlier versions of overwritten files. [Version history and scheduled backups](docs/workspace.md)
+- **Host images and sites** — Paste a screenshot to get a Markdown image link. Publish a folder as a static site, photo album, download page or podcast feed. Configure `SITES_HOST` for public access. [Setup guide](docs/sites.md)
+
+## Bookmark library and browser extension
+
+Press `Alt+Shift+S` to save the current page or `Alt+Shift+F` to search bookmarks. Save links from the context menu, clip selected text or mark pages for later reading. Open the same library from your drive on desktop or mobile.
 
 <p>
   <img src="docs/screenshots/bookmark-library.png" width="72%" alt="Bookmark library with folders, tags and saved pages">
   <img src="docs/screenshots/bookmark-extension.png" width="26%" alt="Browser extension for editing the folder, tags and notes on a bookmark">
 </p>
 
-## Bookmark library
+- **Organize and search** — Use folders for projects and tags across folders. Search titles, URLs, tags and notes. Move bookmarks and edit tags in bulk with the extension or CLI.
+- **Merge and recover** — Saving or importing the same page merges tags and notes. Library-wide deduplication keeps the oldest entry and moves other copies to trash. Permanent deletion requires confirmation. Matching ignores common tracking parameters and preserves URL fragments.
+- **Import and export** — Import browser bookmarks in HTML, Davflare JSON or a HamHome backup. Export HTML for another browser or JSON to keep tags, notes and trashed items. [Migration guide](docs/bookmarks-portability.md)
 
-Open **Bookmarks** from the web sidebar or mobile navigation. Use folders for projects and tags to find related pages across folders. For example, file a deployment guide under “Developer docs” and tag it “production” to find it alongside production dashboards.
+<details>
+<summary>Install the browser extension</summary>
 
-- **Organize** — Search titles, URLs, tags and notes. Use the extension or CLI to move bookmarks and edit tags in bulk.
-- **Merge duplicates** — Saving or importing the same page merges tags and notes. Library-wide deduplication keeps the oldest entry and moves the other copies to trash. Matching ignores common tracking parameters and preserves URL fragments.
-- **Migrate** — Import browser bookmarks in HTML, Davflare JSON or a HamHome backup. Export HTML for another browser or JSON to keep tags, notes and trashed items. [Formats and migration](docs/bookmarks-portability.md)
-
-## Browser extension
-
-Press `Alt+Shift+S` to save the current page or `Alt+Shift+F` to search bookmarks. Right-click a link to save it, clip selected text, or mark a page for later reading.
-
-1. Download and extract `davflare-extension.zip` from [GitHub Releases](https://github.com/fanchenggang/Davflare/releases).
+1. Download and extract `davflare-extension.zip` from [GitHub Releases](https://github.com/fanchenggang/Davflare/releases/latest). Choose `davflare-bookmark-newtab.zip` instead if you want new tabs to open your bookmark library.
 2. Open `chrome://extensions` in Chrome, enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
 3. Enter your Davflare instance URL and WebDAV credentials. Choose the same bookmark folder in the web app and the extension. Both default to `bookmarks`.
 
-The [extension guide](extension/README.md) covers offline saves, library health checks, tab groups and the optional new tab page.
+The [extension guide](extension/README.md) also covers offline saves, library health checks and tab groups.
 
-## Drive
+</details>
 
-Drag in files and folders, preview images, videos and PDFs, and share links with an expiry date and access code. Mount the drive over WebDAV, sync an Obsidian vault or publish a folder as a static site.
+## AI use cases
 
-[Drive screenshot](docs/screenshots/grid-light.png) · [Files and backups](docs/workspace.md) · [WebDAV](docs/webdav.md) · [External storage](docs/mounts-guide.md) · [Sites and images](docs/sites.md)
+### Manage files and bookmarks with an assistant
+
+Enable API Key and MCP in Settings, create a key and connect your assistant to `/mcp` on your instance. Try these requests once connected.
+
+| Task | Example request |
+| --- | --- |
+| Organize files | Find PDFs with “invoice” in the filename. Show their paths and sizes, then wait for my approval before moving them to Finance/Invoices. |
+| Share a project | Create a link to the Deliverables folder that expires in 24 hours and requires an access code. |
+| Publish a site | Publish the `docs-site` folder on my drive as a static site and give me its URL. |
+| Write Markdown | Upload this screenshot to the image host and return a Markdown image link. |
+| Sort bookmarks | Group unfiled bookmarks by project and environment. Show me the proposed production, test and integration folders before moving and tagging anything. |
+
+[Connect Claude, Cursor or another assistant](docs/agents.md) · [Install the Davflare agent skill](skills/davflare/) · [Sync skills, rules and MCP configurations](docs/agents.md#remote-tree)
+
+### Find and organize pages in the extension
+
+- **Semantic search** — When you forget an article’s title, try a query like “How do I sync notes between two computers?”
+- **Folder suggestions** — Select bookmarks, review the model’s suggested folders and apply only the suggestions you approve.
+- **Local summaries** — If your browser has a local summarization model available, generate a page summary and save it as a bookmark note.
+
+The extension’s AI features are opt-in. Semantic search and folder suggestions require an OpenAI-compatible service. After confirmation, the extension sends bookmark titles and tags to that service. Semantic search also sends the query. [Model setup and data handling](extension/README.md)
 
 ## Quick start
 
@@ -41,19 +70,18 @@ Drag in files and folders, preview images, videos and PDFs, and share links with
 
 For a command-line deployment, run `npx wrangler pages deploy build` after building. [Deployment guide](docs/deploy.md) · [Storage limits](docs/storage-limits.md)
 
-## CLI, MCP and API
+## CLI and API
 
-Once your deployment includes the bookmarks endpoint, your existing API key works for both files and bookmarks. After signing in with the [Davflare CLI](cli/README.md), search by tag, review duplicates and export a backup.
+Sign in with the [Davflare CLI](cli/README.md) to preview a folder sync or upload a file. Scripts and MCP can use the same API key to manage files and bookmarks.
 
 ```bash
+davflare ls
+davflare sync push --dry-run ./reports reports
+davflare cp ./report.pdf reports/report.pdf
 davflare bm search "deployment" --tag "production"
-davflare bm duplicates
-davflare bm export --format json -o bookmarks-backup.json
 ```
 
-AI assistants can use the `bookmarks` tool at `/mcp`. Scripts can call `POST /api/bookmarks` to manage the same library. Deleting bookmarks and removing duplicates moves them to trash. Permanent deletion requires explicit confirmation.
-
-[API reference](docs/API.md#bookmarks) · [Connect an AI assistant](docs/agents.md) · [Agent skill](skills/davflare/) · [Testing](TESTING.md)
+[File API](docs/API.md) · [Bookmarks API](docs/API.md#bookmarks) · [Testing](TESTING.md)
 
 ## Credits and license
 

@@ -1,37 +1,66 @@
 # Davflare
 
-[English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [下载书签插件](https://github.com/fanchenggang/Davflare/releases) · [使用教程](docs/guides.zh-CN.md)
+[English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [使用教程](docs/guides.zh-CN.md) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest)
 
-Davflare 是部署在 **Cloudflare Pages + R2** 上的个人网盘和书签库。用浏览器插件收藏网页，在电脑或手机上整理书签，文件和书签都保存在自己的 R2 存储桶里。
+Davflare 是一款基于 **Cloudflare Pages 和 R2 的自托管网盘**。在浏览器里管理文件、分享文件夹，通过 WebDAV 同步多台设备。还可以用书签库收藏网页，或让 AI 助手帮你整理资料。
+
+![Davflare 网盘的文件夹、文件预览缩略图和全盘搜索](docs/screenshots/drive-home.png)
+
+## 网盘
+
+- **文件管理**　拖放上传文件和文件夹，支持大文件分片上传。按文件名全盘搜索，按类型、大小和日期筛选，在线预览图片、音视频、PDF 和文本。
+- **分享与收集**　为文件或文件夹创建分享链接，设置有效期、提取码和下载次数。对方可以逐层浏览文件夹或打包下载。需要收件时，创建收集链接让对方上传文件。
+- **多端同步**　通过 [WebDAV](docs/webdav.zh-CN.md) 挂载网盘，用 Remotely Save 同步 Obsidian 笔记，或[只读挂载外部存储](docs/mounts-guide.zh-CN.md)，在同一界面浏览多个来源。
+- **备份与恢复**　从回收站找回误删文件。绑定独立的 `HISTORY` 存储桶后，还能恢复被覆盖的版本。[版本历史与定时备份](docs/workspace.zh-CN.md)
+- **图床与站点**　粘贴截图生成 Markdown 图片链接，或把文件夹发布成静态网站、相册、软件下载页和播客 RSS。公开访问需配置 `SITES_HOST`。[配置指南](docs/sites.zh-CN.md)
+
+## 书签库与浏览器插件
+
+浏览网页时，按 `Alt+Shift+S` 收藏当前页，按 `Alt+Shift+F` 搜索书签。也可以右键保存链接、摘录选中文字或标记「稍后阅读」。电脑和手机都能从网盘打开同一书签库。
 
 <p>
   <img src="docs/screenshots/bookmark-library.png" width="72%" alt="书签库按文件夹和标签展示收藏的网页">
   <img src="docs/screenshots/bookmark-extension.png" width="26%" alt="浏览器插件中编辑收藏、选择分类、添加标签和备注">
 </p>
 
-## 书签库
+- **分类与检索**　用文件夹区分项目，用标签跨目录筛选。按标题、网址、标签或备注搜索，再用插件或 CLI 批量移动书签、添加标签。
+- **去重与恢复**　重复收藏或导入时合并标签和备注。全库去重保留最早的书签，其余移入回收站，永久删除需确认。匹配时忽略常见跟踪参数，保留网址片段。
+- **导入与导出**　可导入浏览器书签 HTML、Davflare JSON 和 HamHome 备份。导出 HTML 可迁移到其他浏览器，JSON 可保留标签、备注和回收站记录。[迁移指南](docs/bookmarks-portability.zh-CN.md)
 
-从网页侧栏或手机导航打开「书签库」，用文件夹区分项目，用标签跨目录筛选。例如，把部署手册放进「开发文档」，再打上「生产」标签，就能和其他项目的生产入口一起找到。
+<details>
+<summary>安装浏览器插件</summary>
 
-- **整理**　按标题、网址、标签或备注搜索。用插件或 CLI 批量移动书签、添加或移除标签。
-- **去重**　重复收藏或导入时合并标签和备注。全库去重保留最早的书签，其余移入回收站。比较网址时忽略常见跟踪参数，保留 `#` 后的内容。
-- **迁移**　支持浏览器书签 HTML、Davflare JSON 和 HamHome 备份导入。导出 HTML 可换浏览器，导出 JSON 可保留标签、备注和回收站记录。[格式与迁移说明](docs/bookmarks-portability.zh-CN.md)
-
-## 浏览器书签插件
-
-按 `Alt+Shift+S` 收藏当前页，按 `Alt+Shift+F` 搜索书签。也可以右键收藏链接、摘录选中文字，或把网页标为「稍后阅读」。
-
-1. 从 [GitHub Releases](https://github.com/fanchenggang/Davflare/releases) 下载并解压 `davflare-extension.zip`。
+1. 从 [GitHub Releases](https://github.com/fanchenggang/Davflare/releases/latest) 下载并解压 `davflare-extension.zip`。希望新标签页直接打开书签库，可改用 `davflare-bookmark-newtab.zip`。
 2. 在 Chrome 打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。
 3. 填写 Davflare 实例地址和 WebDAV 用户名、密码。网页和插件选用同一个书签目录，默认为 `bookmarks`。
 
-[插件使用指南](extension/README.zh-CN.md)涵盖离线收藏、书签体检、标签页分组和可选的新标签页模式。
+[插件使用指南](extension/README.zh-CN.md)还介绍了离线收藏、书签体检和标签页分组。
 
-## 网盘
+</details>
 
-拖放上传文件和文件夹，在线预览图片、视频和 PDF，用有效期和提取码控制分享。通过 WebDAV 挂载网盘或同步 Obsidian，也可以把文件夹发布为静态站点。
+## AI 使用场景
 
-[网盘截图](docs/screenshots/grid-light.png) · [文件管理与备份](docs/workspace.zh-CN.md) · [WebDAV](docs/webdav.zh-CN.md) · [外部挂载](docs/mounts-guide.zh-CN.md) · [站点与图床](docs/sites.zh-CN.md)
+### 让 AI 助手操作网盘和书签
+
+在设置中开启 API Key 和 MCP，创建密钥并将助手连接到实例的 `/mcp`。接入后，可以直接向助手提出这些请求。
+
+| 场景 | 示例指令 |
+| --- | --- |
+| 整理文件 | 找出文件名包含「发票」的 PDF，列出路径和大小，等我确认后移到「财务/发票」。 |
+| 交付资料 | 为「项目交付」文件夹创建一个 24 小时有效的分享链接，并设置提取码。 |
+| 发布网站 | 把网盘里的 `docs-site` 文件夹发布成静态站点，返回访问地址。 |
+| 写 Markdown | 把这张截图上传到图床，返回可以直接粘贴的 Markdown 图片链接。 |
+| 整理书签 | 按项目把未分类书签分到生产、测试和联调目录，先列出建议，确认后再移动并打标签。 |
+
+[接入 Claude、Cursor 等助手](docs/agents.zh-CN.md) · [安装 Davflare Agent Skill](skills/davflare/) · [同步助手的技能、规则和 MCP 配置](docs/agents.zh-CN.md#远端目录)
+
+### 在插件里查找和整理网页
+
+- **语义搜索**　忘了文章标题时，可以用「怎么让两台电脑同步笔记」查找相关书签。
+- **分类建议**　选中一批书签，让模型建议归档目录，勾选认可的结果后再应用。
+- **本地摘要**　浏览器提供可用的本地摘要模型时，可在收藏时生成网页摘要，保存为备注。
+
+插件默认不会向 AI 服务发送数据。语义搜索和分类建议需配置兼容 OpenAI 的模型服务。确认后会向该服务发送书签标题和标签，语义搜索还会发送查询词。[模型配置与数据说明](extension/README.zh-CN.md#21-使用指南)
 
 ## 快速部署
 
@@ -41,19 +70,18 @@ Davflare 是部署在 **Cloudflare Pages + R2** 上的个人网盘和书签库�
 
 使用命令行部署时，在构建完成后运行 `npx wrangler pages deploy build`。[完整部署指南](docs/deploy.zh-CN.md) · [存储容量限制](docs/storage-limits.md)
 
-## CLI、MCP 和 API
+## CLI 与 API
 
-部署支持书签接口的版本后，使用现有 API Key 即可管理文件和书签。登录 [Davflare CLI](cli/README.md) 后，可以按标签搜索、查看重复项、导出备份。
+登录 [Davflare CLI](cli/README.md) 后，可以先预览目录同步计划，再上传文件。脚本和 MCP 共用 API Key，可同时管理文件和书签。
 
 ```bash
+davflare ls
+davflare sync push --dry-run ./reports reports
+davflare cp ./report.pdf reports/report.pdf
 davflare bm search "部署" --tag "生产"
-davflare bm duplicates
-davflare bm export --format json -o bookmarks-backup.json
 ```
 
-AI 助手通过 `/mcp` 的 `bookmarks` 工具操作同一书签库，脚本可调用 `POST /api/bookmarks`。删除的书签和去重移除的副本都进入回收站，永久删除需要明确确认。
-
-[API 文档](docs/API.zh-CN.md#书签库) · [接入 AI 助手](docs/agents.zh-CN.md) · [Agent Skill](skills/davflare/) · [测试指南](TESTING.md)
+[文件 API](docs/API.zh-CN.md) · [书签 API](docs/API.zh-CN.md#书签库) · [测试指南](TESTING.md)
 
 ## 致谢与许可
 
