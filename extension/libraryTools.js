@@ -18,11 +18,26 @@ var LibraryTools = (() => {
     } catch { return ""; }
   }
   const index = new WeakMap();
+  /**
+   * @typedef {{id:string, url:string, title:string, folder:string, tags:string[], note:string, added:number, reading?:string, pinned?:boolean, cover?:string}} SearchEntry
+   * @typedef {{query?:string, group?:string, tags?:string[], pinned?:boolean, now?:number, visits?:Record<string,{count:number, time:number}>}} Query
+   * @param {Query} options
+   * @param {object} [pinyin]
+   * @param {{matchesQuery: (item:SearchEntry, word:string, pinyin:object) => boolean}} [view]
+   * @returns {(item:SearchEntry) => boolean}
+   */
   function createMatcher(options, pinyin, view) {
     const words = (options.query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
     const fixed = { now: Date.now(), ...options };
     return item => matches(item, fixed, pinyin, view, words);
   }
+  /**
+   * @param {SearchEntry} item
+   * @param {Query} options
+   * @param {object} [pinyin]
+   * @param {{matchesQuery: (item:SearchEntry, word:string, pinyin:object) => boolean}} [view]
+   * @param {string[]} [words]
+   */
   function matches(item, options, pinyin, view, words) {
     const {
       tags = [],
@@ -88,7 +103,7 @@ var LibraryTools = (() => {
             doc.host === word.slice(5) || doc.host.endsWith("." + word.slice(5))
           );
         if (doc.text.includes(word)) return true;
-        if (!pinyin || !/^[a-z0-9]+$/.test(word)) return false;
+        if (!pinyin || !view || !/^[a-z0-9]+$/.test(word)) return false;
         if (!doc.hits.has(word)) {
           if (doc.hits.size >= 8) doc.hits.clear();
           doc.hits.set(word, view.matchesQuery(item, word, pinyin));
@@ -164,7 +179,8 @@ var LibraryTools = (() => {
     return codec.updateBookmark(model, before.id, patch);
   }
   async function localKeys() {
-    const storage = chrome.storage.local;
+    // getKeys arrived after the Chrome typings used in the extension.
+    const storage = /** @type {{getKeys?: () => Promise<string[]>, get: (keys: null) => Promise<Record<string, unknown>>}} */ (chrome.storage.local);
     return storage.getKeys
       ? storage.getKeys()
       : Object.keys(await storage.get(null));

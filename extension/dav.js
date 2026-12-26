@@ -32,6 +32,12 @@ var DavflareDav = (function () {
     return "http" + status;
   }
 
+  /**
+   * @typedef {{method:string, phase:string, status:number, kind:string|null, durationMs:number}} DavDiagnostic
+   * @param {{instanceUrl?: string, basePath?: string, username?: string, password?: string,
+   *   recoveryUser?: string, fetchImpl?: typeof fetch, timeoutMs?: number,
+   *   onDiagnostic?: (event:DavDiagnostic) => void}} [options]
+   */
   function createDavClient(options) {
     var opts = options || {};
     var base = String(opts.instanceUrl || "").replace(/\/+$/, "");
@@ -54,6 +60,22 @@ var DavflareDav = (function () {
     }
 
     async function request(method, url, extra) {
+      if (!opts.onDiagnostic) return send(method, url, extra);
+      const start = Date.now();
+      const response = await send(method, url, extra);
+      // Only allow fixed labels and numeric metrics. Never include the URL,
+      // headers, response body, account, ETag or thrown error.
+      const phase = url === dir + HTML_PATH ? "html" : url === dir + JSON_PATH ? "metadata" : "other";
+      try {
+        opts.onDiagnostic({ method, phase, status: response.status, kind: response.kind,
+          durationMs: Math.max(0, Date.now() - start) });
+      } catch {
+        // Observability must not change the outcome of a successful write.
+      }
+      return response;
+    }
+
+    async function send(method, url, extra) {
       extra = extra || {};
       if (!base || !fetchImpl) {
         return { status: 0, ok: false, kind: "network", text: "", etag: null };
@@ -69,6 +91,7 @@ var DavflareDav = (function () {
       var controller = null;
       var timer = null;
       try {
+        /** @type {RequestInit} */
         var init = {
           method: method,
           headers: headers,
@@ -232,19 +255,21 @@ var DavflareDav = (function () {
     function etagForIfMatch(etag) {
       if (etag == null) return null;
       var s = String(etag).trim();
-      if (!s || s === "*" || s === '""' || s === "null" || s === "undefined") {
+      if (!s || /^W\//i.test(s) || s === "*" || s === '""' || s === "null" || s === "undefined") {
         return null;
       }
       return s;
     }
 
     /** PUT one file under bookmarks/; sends If-Match when a real etag is given. */
-    async function putFile(fileName, body, contentType, etag) {
+    async function putFile(fileName, body, contentType, etag, { createOnly = false } = {}) {
       var mk = await ensureParentDirs(fileName);
       if (!mk.ok) return mk;
       var headers = { "Content-Type": contentType };
       var match = etagForIfMatch(etag);
-      if (match) headers["If-Match"] = match;
+      if (createOnly) headers["If-None-Match"] = "*";
+      else if (match) headers["If-Match"] = match;
+      else if (etag && /^W\//i.test(etag)) return { ok: false, kind: "conflict" };
       var res = await request("PUT", dir + fileName, {
         body: String(body == null ? "" : body),
         headers: headers,
@@ -301,12 +326,10 @@ var DavflareDav = (function () {
         if (!options.ifNoneMatch) return { ok: false, kind: "conflict" };
         return getBookmarks();
       }
-      // A missing sidecar is valid on first import. A failed read is not
-      // an empty library: writing it back would erase tags, notes and trash.
-      if (jres.status !== 404 && !jres.ok) {
-        return { ok: false, kind: jres.kind || "network" };
-      }
-      var jsonText = jres && jres.status === 200 ? jres.text : null;
+      // Only a 404 denotes an absent sidecar. Never turn a 204 or a
+      // transformed response into an empty library that can overwrite metadata.
+      if (jres.status !== 404 && jres.status !== 200) return { ok:false, kind:"invalidMetadata" };
+      var jsonText = jres.status === 200 ? jres.text : null;
       const marker = codec.revisionOf(html.text);
       if (marker && !jsonText) return { ok: false, kind: "conflict" };
       if (jsonText !== null) {
@@ -472,4 +495,4 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = DavflareDav;
 }
 
-if (typeof window !== "undefined") window.DavflareDav = DavflareDav;
+if (typeof window !== "undefined") Object.assign(window, { DavflareDav });

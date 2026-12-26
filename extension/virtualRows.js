@@ -19,8 +19,8 @@ function createVirtualRows({ $, rowNode, finish, canScroll }) {
   function draw(start) {
     const host = $("rows"),
       end = Math.min(items.length, start + count());
-    const focus = document.activeElement.closest(".row");
-    const focused = focus && host.contains(focus) ? focus.dataset.idx : null;
+    const focus = document.activeElement?.closest(".row");
+    const focused = focus instanceof HTMLElement && host.contains(focus) ? focus.dataset.idx : null;
     const nodes = document.createDocumentFragment();
     for (let i = start; i < end; i++) {
       const row = rowNode(items[i]);

@@ -249,3 +249,18 @@ test("API and browser search use the same site boundary and multi-word matcher",
   expect((await run("search",{query:"site:example.org quick guide"})).total).toBe(1);
   expect((await run("search",{query:"site:ample.org quick"})).total).toBe(0);
 });
+
+test("a lost HTML response returns the exact recoverable revision", async () => {
+  const original = bucket.put.bind(bucket);
+  vi.spyOn(bucket, "put").mockImplementation(async (...args) => {
+    const saved = await original(...args);
+    if (args[0] === "bookmarks/bookmarks.html") throw Error("lost response");
+    return saved;
+  });
+  const response = await request("add", {url, note: "lost response"});
+  expect(response.status).toBe(503);
+  const {revision} = await response.json() as {revision:string};
+  expect(await (await request("list")).json()).toMatchObject({partial:true, revision});
+  expect(await run("repair", {revision})).toMatchObject({repaired:true});
+  expect((await run("list")).items[0].note).toBe("lost response");
+});

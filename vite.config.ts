@@ -8,6 +8,15 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     outDir: "build",
+    rollupOptions: {
+      output: {
+        // Keep the UI runtime cacheable across changes to application code.
+        manualChunks(id) {
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
+          if (/node_modules\/(@mui|@emotion)\//.test(id)) return "material";
+        },
+      },
+    },
   },
   test: {
     environment: "jsdom",

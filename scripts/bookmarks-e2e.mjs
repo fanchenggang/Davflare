@@ -43,6 +43,14 @@ try {
   assert.equal(first.url, url);
   const stale = await client.getBookmarks();
   cli("update", first.id, "--title", "CLI 编辑", "--if-version", version);
+  const revision = (await client.getBookmarks()).pair.revision;
+  assert(revision);
+  assert.equal(cli("repair", "--revision", revision).repaired, false);
+  const refused = await (await api("/mcp", {
+    jsonrpc:"2.0", id:2, method:"tools/call",
+    params:{name:"bookmarks", arguments:{library,action:"repair", revision:"stale"}},
+  })).json();
+  assert.equal(refused.result?.isError, true);
   const conflict = await client.putBookmarks({ html: stale.html, json: stale.jsonText, etag: stale.etag, pair: stale.pair });
   assert.equal(conflict.kind, "conflict");
   await api("/api/bookmarks", { library, action: "delete", id: first.id, version }, 409);

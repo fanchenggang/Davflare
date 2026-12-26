@@ -59,6 +59,7 @@ function waitForTabComplete(tabId, timeoutMs) {
     function cleanup() {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
       try {
         chrome.tabs.onUpdated.removeListener(listener);
       } catch (err) {
@@ -66,7 +67,7 @@ function waitForTabComplete(tabId, timeoutMs) {
       }
     }
     chrome.tabs.onUpdated.addListener(listener);
-    setTimeout(function () {
+    var timer = setTimeout(function () {
       cleanup();
       reject(new Error("snapshot tab timeout"));
     }, timeoutMs);
@@ -86,101 +87,49 @@ function setSnapStatus(message) {
   $("snapInfo").textContent = message || "";
 }
 
-async function loadSnapshots() {
-  var made = await makeClient();
+async function loadSnapshots(made) {
+  made = made || await makeClient();
   if (!made.cfg.instanceUrl) {
     appState.snapshots = Snapshots.normalize(null);
     appState.snapshotsEtag = null;
-    return;
+    return false;
   }
-  var res = await made.client.getFile(SNAP_FILE);
-  // First-time libraries have no snapshots.json yet (GET 404). Treat as an
-  // empty index so capture can create the file; do not surface as a hard error.
-  if (!res.ok) {
-    var softEmpty =
-      res.missing ||
-      res.status === 404 ||
-      res.kind === "http404" ||
-      res.kind === "disabled";
-    if (softEmpty) {
-      appState.snapshots = Snapshots.normalize(null);
-      appState.snapshotsEtag = null;
-    }
-    // Transient network/auth errors: keep any prior in-memory index.
-    return;
-  }
-  if (res.missing) {
+  const res = await made.client.getFile(SNAP_FILE);
+  if (res.missing || res.status === 404 || res.kind === "http404") {
     appState.snapshots = Snapshots.normalize(null);
     appState.snapshotsEtag = null;
-    return;
-  }
-  appState.snapshotsEtag = res.etag;
-  var parsed = null;
-  if (res.text) {
-    try {
-      parsed = JSON.parse(res.text);
-    } catch (err) {
-      parsed = null;
-    }
-  }
-  appState.snapshots = Snapshots.normalize(parsed);
-}
-
-async function persistSnapshots() {
-  var made = await makeClient();
-  if (!made.cfg.instanceUrl) return false;
-
-  async function writeOnce(etag) {
-    return made.client.putFile(
-      SNAP_FILE,
-      JSON.stringify(appState.snapshots, null, 2),
-      "application/json; charset=utf-8",
-      etag
-    );
-  }
-
-  /** 201 Created often omits ETag; re-GET so the next replace can If-Match. */
-  async function rememberEtag(put) {
-    if (put && put.etag) {
-      appState.snapshotsEtag = put.etag;
-      return;
-    }
-    var tip = await made.client.getFile(SNAP_FILE);
-    if (tip.ok && !tip.missing && tip.etag) {
-      appState.snapshotsEtag = tip.etag;
-    }
-  }
-
-  var put = await writeOnce(appState.snapshotsEtag);
-  // #112: first-time create can 412 when a stale/wrong If-Match was sent
-  // (or tip etag never learned after a prior 201). Keep in-memory upserts —
-  // do NOT loadSnapshots() here (that wiped the new entry on GET 404).
-  if (!put.ok && put.kind === "conflict") {
-    var pending = appState.snapshots;
-    var remote = await made.client.getFile(SNAP_FILE);
-    if (!remote.ok) {
-      setSnapStatus(t.snapConflict);
-      return false;
-    }
-    if (remote.missing) {
-      appState.snapshotsEtag = null;
-      appState.snapshots = pending;
-      put = await writeOnce(null);
-    } else {
-      appState.snapshotsEtag = remote.etag || null;
-      appState.snapshots = pending;
-      put = await writeOnce(appState.snapshotsEtag);
-    }
-  }
-
-  if (put.ok) {
-    await rememberEtag(put);
     return true;
   }
-  if (put.kind === "conflict") {
-    setSnapStatus(t.snapConflict);
+  // Don't replace a valid local index on a transport or parsing failure.
+  if (!res.ok || !res.etag || res.etag === "*" || /^W\//i.test(res.etag)) return false;
+  let parsed;
+  try { parsed = JSON.parse(res.text); } catch { return false; }
+  if (!Array.isArray(parsed?.snapshots)) return false;
+  appState.snapshots = Snapshots.normalize(parsed);
+  appState.snapshotsEtag = res.etag;
+  return true;
+}
+
+async function persistSnapshots(client, next, etag) {
+  const body = JSON.stringify(next, null, 2);
+  const write = (version) => client.putFile(
+    SNAP_FILE, body, "application/json; charset=utf-8", version, { createOnly: !version }
+  );
+  let result = await write(etag);
+  if (etag && result.kind === "conflict") {
+    const tip = await client.getFile(SNAP_FILE);
+    // Only retry a missing index, still guarded against a concurrent create.
+    if (tip.ok && tip.missing) result = await write(null);
   }
-  return false;
+  if (!result.ok) return false;
+  appState.snapshots = next;
+  appState.snapshotsEtag = result.etag || null;
+  if (!result.etag) {
+    const tip = await client.getFile(SNAP_FILE);
+    if (tip.ok && tip.text === body && appState.snapshots === next)
+      appState.snapshotsEtag = tip.etag;
+  }
+  return true;
 }
 
 function renderSnapSection() {
@@ -262,8 +211,11 @@ async function captureSnapshotFor(bookmark) {
     return;
   }
 
-  await loadSnapshots();
-  var prior = Snapshots.findByBookmarkId(appState.snapshots, bookmark.id);
+  const made = await makeClient();
+  if (!await loadSnapshots(made)) return setSnapStatus(t.snapLoadFail);
+  const base = appState.snapshots;
+  const etag = appState.snapshotsEtag;
+  var prior = Snapshots.findByBookmarkId(base, bookmark.id);
   if (prior) {
     var okReplace = await new Promise(function (resolve) {
       confirmThen(
@@ -351,10 +303,8 @@ async function captureSnapshotFor(bookmark) {
     return;
   }
 
-  var made = await makeClient();
-  var previous = Snapshots.findByBookmarkId(appState.snapshots, bookmark.id);
   var id = Snapshots.makeId();
-  var put = await made.client.putFile(Snapshots.fileName(id), html, "text/html; charset=utf-8");
+  var put = await made.client.putFile(Snapshots.fileName(id), html, "text/html; charset=utf-8", null, { createOnly: true });
   if (!put.ok) {
     var writeMsg = t.snapWriteFail;
     if (put.kind === "disabled" || put.kind === "http404" || put.status === 404) {
@@ -365,10 +315,7 @@ async function captureSnapshotFor(bookmark) {
     setSnapStatus(writeMsg);
     return;
   }
-  if (previous && previous.id && previous.id !== id) {
-    await made.client.deleteFile(Snapshots.fileName(previous.id));
-  }
-  appState.snapshots = Snapshots.upsert(appState.snapshots, {
+  const next = Snapshots.upsert(base, {
     id: id,
     bookmarkId: bookmark.id,
     url: bookmark.url,
@@ -376,9 +323,12 @@ async function captureSnapshotFor(bookmark) {
     capturedAt: Date.now(),
     size: html.length,
   });
-  var ok = await persistSnapshots();
-  setSnapStatus(ok ? t.snapSaved : t.snapConflict);
+  const ok = await persistSnapshots(made.client, next, etag);
+  // Never remove the previous file until its replacement is committed.
+  if (ok && prior) await made.client.deleteFile(Snapshots.fileName(prior.id));
+  if (!ok) await loadSnapshots(made);
   renderSnapSection();
+  setSnapStatus(ok ? t.snapSaved : t.snapConflict);
   if (ok) renderItems();
 }
 
@@ -424,15 +374,16 @@ async function downloadSnapshot(entry) {
 }
 
 async function deleteSnapshot(entry) {
-  var made = await makeClient();
-  var del = await made.client.deleteFile(Snapshots.fileName(entry.id));
-  if (!del.ok) {
-    setSnapStatus(errorText(del.kind));
+  const made = await makeClient();
+  const next = Snapshots.remove(appState.snapshots, entry.id);
+  if (!appState.snapshotsEtag || !await persistSnapshots(made.client, next, appState.snapshotsEtag)) {
+    await loadSnapshots(made);
+    renderSnapSection();
+    setSnapStatus(t.snapConflict);
     return;
   }
-  appState.snapshots = Snapshots.remove(appState.snapshots, entry.id);
-  var ok = await persistSnapshots();
-  if (ok) setSnapStatus(t.snapDeleted);
+  const del = await made.client.deleteFile(Snapshots.fileName(entry.id));
   renderSnapSection();
-  if (ok) renderItems();
+  renderItems();
+  setSnapStatus(del.ok ? t.snapDeleted : errorText(del.kind));
 }

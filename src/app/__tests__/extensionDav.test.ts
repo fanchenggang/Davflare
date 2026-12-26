@@ -11,7 +11,7 @@ const DavflareDav = nodeRequire("../../../extension/dav.js") as {
     paths: { root: string; dir: string; html: string; json: string };
     probe: () => Promise<Resolved>;
     putBookmarks: (payload: Record<string, unknown>) => Promise<Resolved>;
-    putFile: (fileName: string, body: string, contentType: string, etag?: string) => Promise<Resolved>;
+    putFile: (fileName: string, body: string, contentType: string, etag?: string, options?: {createOnly:boolean}) => Promise<Resolved>;
   };
 };
 
@@ -640,4 +640,36 @@ test("an old cache without a sidecar validator cannot overwrite a library", asyn
   expect(await client.putBookmarks({ html: "<DL></DL>", json: "{}", etag: '"h"' }))
     .toMatchObject({ok:false,kind:"conflict"});
   expect(calls).toHaveLength(0);
+});
+
+test("optional request diagnostics omit secrets and cannot interrupt writes", async () => {
+  const events: unknown[] = [];
+  const { client } = clientWith({
+    basePath:"private",
+    onDiagnostic(event:unknown) { events.push(event); throw Error("ignored"); },
+  }, url => ({status:url.endsWith(".json") ? 503 : 200, body:"private note", etag:'"revision"'}));
+  expect((await client.putFile("bookmarks.html","secret", "text/html")).ok).toBe(true);
+  await client.getFile("bookmarks.json");
+  await client.probe();
+  expect(events).toEqual([
+    {method:"MKCOL", phase:"other", status:200, kind:null, durationMs:expect.any(Number)},
+    {method:"PUT", phase:"html", status:200, kind:null, durationMs:expect.any(Number)},
+    {method:"GET", phase:"metadata", status:503, kind:"http503", durationMs:expect.any(Number)},
+    {method:"PROPFIND", phase:"other", status:200, kind:null, durationMs:expect.any(Number)},
+  ]);
+});
+
+test("snapshot creation is exclusive and a weak validator cannot replace the index", async () => {
+  const {client, calls} = clientWith({}, (_, init) => ({status: init.method === "PUT" ? 412 : 201}));
+  expect(await client.putFile("snapshots.json","{}", "application/json", undefined, {createOnly:true}))
+    .toMatchObject({ok:false,kind:"conflict"});
+  expect(calls[1].init.headers).toMatchObject({"If-None-Match":"*"});
+  expect(await client.putFile("snapshots.json","{}", "application/json", 'W/"weak"'))
+    .toMatchObject({ok:false,kind:"conflict"});
+  expect(calls.filter(c => c.init.method === "PUT")).toHaveLength(1);
+});
+
+test("a successful empty metadata response is not an absent sidecar", async () => {
+  const {client} = clientWith({}, url => ({status:url.endsWith(".json") ? 204 : 200, etag:'"1"'}));
+  expect(await client.getBookmarks()).toMatchObject({ok:false,kind:"invalidMetadata"});
 });

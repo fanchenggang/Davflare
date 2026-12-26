@@ -4,10 +4,10 @@ const { refresh, persist } = (() => {
   function showLibraryError(kind) {
     state.unavailable = true;
     if (kind === "conflict") {
-      showBanner(lang==="zh"?"书签文件版本不一致，请在原设备重试同步。":"Bookmark files are out of sync. Retry on the original device.", t.retry, refresh);
+      showBanner(t.pairConflict, t.retry, refresh);
       return;
     }
-    if(kind==="invalidMetadata"){showBanner(lang==="zh"?"书签 JSON 无法解析，请检查远端文件":"Invalid bookmarks.json. Check the remote file.");return;}
+    if(kind==="invalidMetadata"){showBanner(t.invalidMetadata);return;}
     // Auth/config problems → settings; everything else → retry (#69).
     if (
       kind === "unauthorized" ||
@@ -26,7 +26,7 @@ const { refresh, persist } = (() => {
   function showRecovery(saved, stored = true, conflict = false) {
     state.pending = saved;
     state.unavailable = true;
-    const warning = stored ? "" : (lang === "zh" ? " 本机空间不足，请保留此页。" : " Storage full. Keep this page open.");
+    const warning = stored ? "" : t.recoveryFull;
     const scope = state.scope;
     const retry = async () => {
       if (inflightSync || state.scope !== scope || state.pending !== saved) return;
@@ -50,7 +50,7 @@ const { refresh, persist } = (() => {
     showBanner(conflict ? t.errConflict : Studio.partial()+warning, t.retry, retry);
     if (conflict) {
       const exportDraft = document.createElement("button");
-      exportDraft.textContent = lang === "zh" ? "导出待同步版本" : "Export pending copy";
+      exportDraft.textContent = t.exportPending;
       exportDraft.onclick = () => {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([saved.json], {type:"application/json"}));
@@ -89,7 +89,7 @@ const { refresh, persist } = (() => {
       const scope=LibraryTools.scope(made.cfg);
       if(scope!==state.scope){
         Studio.setScope(scope);
-        state.scope=scope;state.pending=null;state.etag=null;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
+        state.scope=scope;state.pending=null;state.etag=null;state.pair=undefined;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
       }
       const pending = state.pending || await made.client.pendingWrite();
       if (scope !== state.scope) return;

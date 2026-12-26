@@ -133,12 +133,18 @@ export const onRequestPost: PagesFunction<{ BUCKET: R2Bucket }> = async (context
       await discard(bucket, key);
       return jsonResponse({ library, repaired: true, version: html.etag + ":" + saved.etag });
     }
-    if (marker && !sidecar?.includes(marker)) {
-      const pending = await bucket.get(recoveryKey(marker));
-      if (pending && (await pending.json<Recovery>()).library === library)
-        return incomplete(library, marker, 409);
+    let model;
+    try {
+      model = readLibrary(text ?? "", sidecar ?? "", html?.etag ?? json?.etag ?? "");
+    } catch (error) {
+      // A revision string inside a note is not proof of a matching sidecar.
+      if (marker) {
+        const pending = await bucket.get(recoveryKey(marker));
+        if (pending && (await pending.json<Recovery>()).library === library)
+          return incomplete(library, marker, 409);
+      }
+      throw error;
     }
-    const model = readLibrary(text ?? "", sidecar ?? "", html?.etag ?? json?.etag ?? "");
     const { data, next } = operate(model, body);
     await touchLastUsed(bucket, auth);
     if (!next || JSON.stringify(next) === JSON.stringify(model))
@@ -168,7 +174,10 @@ export const onRequestPost: PagesFunction<{ BUCKET: R2Bucket }> = async (context
     try { saved = await bucket.put(htmlKey, htmlText, options(html, "text/html")); }
     catch (error) {
       // A lost response may have committed the HTML. Keep its recovery data.
-      if ((await bucket.head(htmlKey))?.etag === html?.etag) await discard(bucket, key);
+      await reconcileFailedPut(bucket, htmlKey);
+      const current = await bucket.get(htmlKey);
+      if (current && await current.text() === htmlText) return incomplete(library, revision, 503);
+      await discard(bucket, key);
       throw error;
     }
     if (!saved) {

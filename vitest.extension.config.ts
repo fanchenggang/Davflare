@@ -12,7 +12,7 @@ export default defineConfig({
       include: ["extension/*.js", "extension/library/*.js"],
       exclude: ["extension/pinyinDict.js"],
       thresholds: {
-        lines: 27, statements: 27, branches: 80, functions: 87,
+        lines: 29, statements: 29, branches: 81, functions: 87,
         "extension/libraryActions.js": { lines: 98, branches: 85, functions: 100 },
         "extension/{bookmarks,bookmarksView,quickSave}.js": { lines: 94, branches: 79 },
       },
