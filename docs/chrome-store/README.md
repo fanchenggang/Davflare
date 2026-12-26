@@ -72,7 +72,7 @@ Make a user-controlled bookmark library available on the new tab page so users c
 
 ## Reviewer instructions
 
-For a server-free test, choose Local trial in Settings, click Start local trial, then follow steps 2–4 to verify persistence after reopening. To test sync, use your own Davflare instance. There is no Davflare cloud account or paid subscription. Please use an isolated test server and a disposable browser profile. The public website demo is not a WebDAV server.
+For a server-free test, choose Local trial in Settings, click Start local trial, then follow steps 2–4 to verify persistence after reopening. To test sync, use your own Davflare instance. All features are free to use without a hosted account. Please use an isolated test server and a disposable browser profile. The public website demo is not a WebDAV server.
 
 1. Install the extension. Choose Quick access and continue to Settings. Select Davflare, enter the test server origin, set the directory to cws-test and choose Bookmark library. Enter the test credentials. Click Test connection, grant only this server and save.
 2. Visit https://example.org/ and use the toolbar popup to save the page with the tag Sample. Open a new tab and search for Sample. Open Full library, edit the note and reload to verify sync.

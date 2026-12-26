@@ -54,12 +54,6 @@ function render(lang, slug) {
       "image-hosting": t("#markdown-image-host-in-10-minutes", "#10-分钟把-r2-变成-markdown-图床"),
       mcp: t("#connect-claude--cursor-mcp-in-2-minutes", "#2-分钟把-davflare-接到-claude--cursor"),
     }[slug] || "";
-  const cloud = "https://cloud.davflare.com/?lang=" + lang;
-  const trialLink = `<a class="cloud-trial" href="${cloud}">
-      <span><b>Davflare Cloud</b> · ${t("Official hosting", "官方托管")}</span>
-      <span class="trial-action">${t("Try free", "免费试用")} ${icon("arrow")}</span>
-      <span class="trial-limits">${t("3 months free · 64 MB", "免费 3 个月 · 64 MB")}<span data-availability></span></span>
-    </a>`;
   const demoLink = `<a class="primary" href="${home}demo/">${icon("play")}${t("Try live demo", "在线体验")}</a>`;
   const deployLink = `<a class="btn" href="${deploy}">${t("Deploy your own", "自建网盘")}${icon("arrow")}</a>`;
   const extension = `<a href="${repo}/releases/latest">${t("Browser extension", "浏览器扩展")} ${icon("external")}</a>`;
@@ -89,7 +83,7 @@ function render(lang, slug) {
         <small>${topic ? `<a href="${home}#features">← ${t("All features", "全部功能")}</a>` : t("OPEN SOURCE  ·  MIT LICENSE", "开源自托管  ·  MIT 许可")}</small>
         <h1>${topic ? title : t("Your files.<br>Your <em>cloud.</em>", "自己的文件，<br>自己的<em>云盘。</em>")}</h1>
         <p>${intro}</p><div class="row">${buttons}</div>
-        ${topic ? "" : `<div class="hint">${t("No sign-up. Demo files stay in your browser.", "免注册体验，演示文件仅保留在当前标签页。")}</div>${trialLink}`}
+        ${topic ? "" : `<div class="hint">${t("No sign-up. Demo files stay in your browser.", "免注册体验，演示文件仅保留在当前标签页。")}</div>`}
       </div>
       ${preview()}
     </section>
@@ -101,7 +95,6 @@ function render(lang, slug) {
         : `<section id="features"><h2>${t("What can you do with Davflare?", "一个网盘，六种用法")}</h2>
       <div class="grid">${topics.map((item) => `<a href="${home}${item.slug}/"><div class="feature-icon">${icon(item.icon)}${icon("arrow")}</div><h3>${item[lang][0]}</h3><p>${item[lang][1]}</p></a>`).join("")}</div></section>
     <section class="faq"><h2>${t("Before you start", "常见问题")}</h2>
-    <details><summary>${t("How does the Cloud trial work?", "官方托管和自建有什么区别？")}</summary><p>${t("Self-hosting stays free. Davflare Cloud runs your workspace for you. Save your personal key to claim a three-month trial without a card. Each 64 MB space includes 5,000 Class A and 50,000 Class B operations a month. After expiry, export your files within 30 days.", "开源自建版永久免费。Davflare Cloud 由官方托管，无需部署或绑卡，保存登录密钥即可领取 3 个月试用。每个空间 64 MB，每月含 5,000 次 A 类操作和 50,000 次 B 类操作。到期后请在 30 天内导出数据。")} <a href="${cloud}">Davflare Cloud ↗</a></p></details>
     <details><summary>${t("Do I need a Cloudflare account?", "需要 Cloudflare 账号吗？")}</summary><p>${t("Only for Workers or Pages with R2. Docker uses your own server and S3-compatible storage. The demo needs no account.", "使用 Workers 或 Pages 搭配 R2 时需要。Docker 使用自己的服务器和 S3 兼容存储。在线体验无需账号。")}</p></details>
     <details><summary>${t("Can I use the extension on its own?", "可以只用书签扩展吗？")}</summary><p>${t("Yes. Connect the extension to your existing WebDAV server to sync bookmarks.", "可以。将扩展连接到已有的 WebDAV 服务就能同步书签。")} ${extension}</p></details>
     <details><summary>${t("How do I limit storage usage?", "怎样控制存储用量？")}</summary><p>${t("Set a capacity limit in Settings. Requests and other services can still incur charges.", "在设置中限制网盘容量。请求和其他服务仍可能产生费用。")} <a href="https://developers.cloudflare.com/r2/pricing/">${t("R2 pricing", "R2 计费说明")} ↗</a></p></details>
@@ -163,7 +156,6 @@ npm run deploy -- --dry-run</code></pre></div>
   ${slug === "demo" ? "" : `<script src="${base}site.js" defer></script>`}</head>
   <body><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
   <nav><a class="wide" href="${home}#features">${t("Features", "功能")}</a><a class="wide" href="${doc("guides")}">${t("Guides", "教程")}</a>
-  <a class="cloud-nav" href="${cloud}">Cloud</a>
   <a href="${deploy}">${t("Deploy", "部署")}</a>
   <a hreflang="${t("zh-CN", "en")}" href="${base}${zh ? "" : "zh/"}${suffix}">${t("中文", "EN")}</a>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>
