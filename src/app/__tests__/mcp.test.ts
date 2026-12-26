@@ -120,8 +120,9 @@ describe("mcp protocol", () => {
       "image_upload",
       "image_list",
       "image_delete",
+      "bookmarks",
     ]);
-    expect(MCP_TOOLS).toHaveLength(25);
+    expect(MCP_TOOLS).toHaveLength(26);
   });
 
   test("parseJsonRpcBody rejects invalid json", () => {

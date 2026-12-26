@@ -225,7 +225,7 @@ Markdown 编辑器：设置页 **图床客户端** 可导出 ShareX `.sxcu` 与 
 
 ### MCP
 
-同源 Streamable HTTP MCP：`POST /mcp`（JSON-RPC 2.0）。鉴权与其它开放接口相同（`Authorization: Bearer <apiKey>` 或 `X-Api-Key`；不走网页会话，无 OAuth）。**MCP 依赖 API Key 开关** —— API Key 关闭（或 MCP 关闭）时 `/mcp` 返回 **404**。密钥缺失或无效返回 **HTTP 401**。工具：`list`、`upload`、`download`、`zip`、`mkdir`、`delete`、`search`、`move`、`copy`、`stat`、`share_create`、`share_list`、`share_revoke`、`trash_list`、`trash_restore`、`trash_empty`、`sites_list`、`sites_config`、`sites_delete`、`pull`、`push`、`publish_site`、`image_upload`、`image_list`、`image_delete`（包装上方 Open API）。超过 1 MiB 的上传自动改走分块（上限 **25 MB**；再大返回工具错误，请用网页端或 davflare-cli）。下载超过 1 MiB 用 `part` / `partSize` 分页。`zip` 走 `/api/archive` 打包目录（base64；同样 1 MiB / `part` 分页；硬上限 25 MB —— 再大请用 curl 调 `/api/archive`）。`delete` 默认进回收站；`hard=true` 为永久删除。可用 `trash_list` / `trash_restore` 捞回；`trash_empty` 永久清空回收站。`sites_*` 管理 `sites/` 下的静态站；`upload` / `delete` 也可以直接操作 `sites/<slug>/`。`pull` 走 `agents/{global|agent|agent/project}/{skills|rules|mcp}/` 并返回分层文件（合并：project 覆盖 agent 覆盖 global）；大文件与 `download` 一样分页。`push` 写入该树（`mcp.json` 只能用 `${env:...}`，不要明文密钥）。`publish_site` 把网盘目录同步到 `sites/{slug}/`（同名覆盖，不删 SPA 配置；站点开关关闭时 404）。 `image_upload` / `image_list` / `image_delete` 包装 `/api/images`（公开地址 `https://<SITES_HOST>/i/{id}` 和 Markdown；上限 20 MB；图床开关关闭时 404）。
+同源 Streamable HTTP MCP：`POST /mcp`（JSON-RPC 2.0）。鉴权与其它开放接口相同（`Authorization: Bearer <apiKey>` 或 `X-Api-Key`；不走网页会话，无 OAuth）。**MCP 依赖 API Key 开关** —— API Key 关闭（或 MCP 关闭）时 `/mcp` 返回 **404**。密钥缺失或无效返回 **HTTP 401**。工具：`list`、`upload`、`download`、`zip`、`mkdir`、`delete`、`search`、`move`、`copy`、`stat`、`share_create`、`share_list`、`share_revoke`、`trash_list`、`trash_restore`、`trash_empty`、`sites_list`、`sites_config`、`sites_delete`、`pull`、`push`、`publish_site`、`image_upload`、`image_list`、`image_delete`、`bookmarks`（包装上方 Open API）。超过 1 MiB 的上传自动改走分块（上限 **25 MB**；再大返回工具错误，请用网页端或 davflare-cli）。下载超过 1 MiB 用 `part` / `partSize` 分页。`zip` 走 `/api/archive` 打包目录（base64；同样 1 MiB / `part` 分页；硬上限 25 MB —— 再大请用 curl 调 `/api/archive`）。`delete` 默认进回收站；`hard=true` 为永久删除。可用 `trash_list` / `trash_restore` 捞回；`trash_empty` 永久清空回收站。`sites_*` 管理 `sites/` 下的静态站；`upload` / `delete` 也可以直接操作 `sites/<slug>/`。`pull` 走 `agents/{global|agent|agent/project}/{skills|rules|mcp}/` 并返回分层文件（合并：project 覆盖 agent 覆盖 global）；大文件与 `download` 一样分页。`push` 写入该树（`mcp.json` 只能用 `${env:...}`，不要明文密钥）。`publish_site` 把网盘目录同步到 `sites/{slug}/`（同名覆盖，不删 SPA 配置；站点开关关闭时 404）。 `image_upload` / `image_list` / `image_delete` 包装 `/api/images`（公开地址 `https://<SITES_HOST>/i/{id}` 和 Markdown；上限 20 MB；图床开关关闭时 404）。
 
 ```bash
 # initialize
@@ -297,3 +297,30 @@ skills / rules / MCP 片段：`agents/{global|{agent}|{agent}/{project}}/{skills
 3. 仅远端新增/变更 → `GET /api/download`。
 4. 两边都变 → `POST /api/backup?path=remoteKey`，再把本地内容覆盖上传到原文件名。
 5. 可选的本地删除：`DELETE /api/delete`（除非客户端维护同步库，否则跳过）。远端多出来的文件：下载下来。
+
+## 书签库
+
+使用现有 API Key 向 `POST /api/bookmarks` 发送 JSON。MCP 工具 `bookmarks` 接受相同参数。CLI 使用 [davflare bookmarks 或 davflare bm](../cli/README.md#书签库)。这些入口与网页、浏览器扩展共用网盘中的 `bookmarks.html` 和 `bookmarks.json`。API Key 同时具有普通文件访问权限。
+
+```bash
+curl -fsS "$DAVFLARE_SERVER/api/bookmarks" \
+  -H "Authorization: Bearer $DAVFLARE_KEY" -H 'Content-Type: application/json' \
+  -d '{"action":"add","library":"bookmarks","folder":"开发工具","url":"https://example.org/guide#api","tags":["API"],"note":"接口说明"}'
+```
+
+`library` 是库所在的网盘目录，默认 `bookmarks`。`folder` 是库内目录，空字符串代表未分类。成功响应包含 `library` 和 `version`。读后再写时传回 `version`，防止覆盖其他客户端的修改。
+
+| action | 参数和结果 |
+| --- | --- |
+| `list`、`search`、`trash` | `search` 必填 `query`，匹配标题、网址、目录、备注和标签。可用 `folder`、`tag` 精确筛选。返回 `items`、`total`、`nextOffset`。用 `offset` 和 `limit` 翻页，每页默认 100 条，最多 1000 条。 |
+| `get`、`update` | 按 `id` 读取或修改，返回 `item`。修改可指定 `url`、`title`、`folder`、`note`、`tags`。传入的标签数组替换原标签。 |
+| `add` | 必填 HTTP(S) `url`，其他字段同修改。返回 `item` 和 `status`，取值为 `added`、`merged`、`unchanged` 或 `restored`。 |
+| `folders`、`folder-add`、`folder-rename`、`folder-delete` | 列出目录，或用 `folder` 指定目录。重命名另传 `to`。删除目录时将其及子目录内的书签移至未分类。 |
+| `move`、`tag`、`pin`、`unpin`、`delete`、`restore` | 传入 `id` 或非空 `ids` 数组。移动用 `folder`，标签增减用 `tags`、`removeTags` 数组。删除进入书签回收站。 |
+| `purge`、`empty-trash` | 永久删除指定回收站条目（`id` 或 `ids`）或清空整个书签回收站。必须显式传入布尔值 `confirm: true`。 |
+| `duplicates`、`dedupe` | 分页查询重复组或全库合并。合并返回组数 `merged`、移入回收站的 ID 列表 `removed`、超过 32 个标签而跳过的组的保留项 ID 列表 `failed`。 |
+| `import`、`export` | 导入 `content` 文本，支持浏览器 HTML、Davflare JSON、HamHome JSON，返回 `total/added/merged/skipped/failed`。导出返回 `content`，`format` 默认 `html`，仅含有效书签。`json` 还包含回收站。 |
+
+比较网址时忽略已知跟踪参数，保留 `#` 后的内容和业务参数。重复收藏及导入保留已有标题和目录，合并标签和备注。全库去重保留最早的书签，副本移入回收站。单条重新收藏会恢复已删除的网址，批量导入会跳过它。完整 JSON 的导入同样执行合并。
+
+遇到版本冲突（409）请重新读取并核对变更。若收到 `partial: true`，HTML 已写入，JSON 保存失败。先保留两个文件，核对数据并从同一份备份恢复两者。版本不匹配时服务会拒绝继续读写，避免覆盖标签和回收站记录。

@@ -96,7 +96,7 @@ function makeHarness(view: string): Harness {
     model: Bookmarks.normalizeModel({
       bookmarks: [
         { id: "a1", url: "https://dup.com/x", title: "A old", added: 1 },
-        { id: "a2", url: "https://dup.com/x#2", title: "A new", added: 2 },
+        { id: "a2", url: "https://dup.com/x?utm_source=2", title: "A new", added: 2 },
         { id: "b1", url: "https://two.com/", title: "B old", added: 3 },
         { id: "b2", url: "https://two.com", title: "B new", added: 4 },
         { id: "c", url: "https://solo.com", title: "C", added: 5 },

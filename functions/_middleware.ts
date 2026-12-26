@@ -252,7 +252,9 @@ export const onRequest: PagesFunction<MiddlewareEnv> = async (context) => {
       );
     }
     const error = storage.errors[0];
-    if (error && !response.ok) throw error;
+    // Preserve the bookmark handler's partial-write details if the quota
+    // was exhausted between the HTML and metadata writes.
+    if (error && !response.ok && response.headers.get("X-Davflare-Partial") !== "1") throw error;
     return response;
   } catch (error) {
     if (!(error instanceof StorageError)) throw error;

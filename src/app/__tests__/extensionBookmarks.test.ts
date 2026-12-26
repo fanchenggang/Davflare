@@ -263,8 +263,8 @@ describe("extension/bookmarks.js serializeHtml", () => {
 });
 
 describe("extension/bookmarks.js urlKey", () => {
-  test("ignores fragments and normalizes the root trailing slash", () => {
-    expect(Bookmarks.urlKey("https://a.com/x#frag")).toBe(Bookmarks.urlKey("https://a.com/x"));
+  test("preserves fragments and normalizes the root trailing slash", () => {
+    expect(Bookmarks.urlKey("https://a.com/x#frag")).not.toBe(Bookmarks.urlKey("https://a.com/x"));
     expect(Bookmarks.urlKey("http://a.com")).toBe(Bookmarks.urlKey("http://a.com/"));
     expect(Bookmarks.urlKey("https://a.com/x")).not.toBe(Bookmarks.urlKey("https://a.com/y"));
   });
@@ -275,7 +275,7 @@ describe("extension/bookmarks.js urlKey", () => {
     );
     expect(Bookmarks.urlKey("https://a.com/x?fbclid=1")).toBe(Bookmarks.urlKey("https://a.com/x"));
     expect(Bookmarks.urlKey("https://a.com/x?gclid=c&utm_id=9#top")).toBe(
-      Bookmarks.urlKey("https://a.com/x")
+      Bookmarks.urlKey("https://a.com/x#top")
     );
     // Functional parameters survive; only the known tracker list is dropped.
     expect(Bookmarks.urlKey("https://a.com/x?q=1")).toBe(Bookmarks.urlKey("https://a.com/x?q=1"));
@@ -293,7 +293,7 @@ describe("extension/bookmarks.js addBookmark / merge / remove", () => {
     const first = Bookmarks.addBookmark(model, { title: "A", url: "https://a.com", added: 1 });
     expect(first.added).toBe(true);
     model = first.model;
-    expect(Bookmarks.addBookmark(model, { title: "A2", url: "https://a.com#top" }).added).toBe(
+    expect(Bookmarks.addBookmark(model, { title: "A2", url: "https://a.com?utm_source=test" }).added).toBe(
       false
     );
     expect(Bookmarks.addBookmark(model, { title: "JS", url: "javascript:alert(1)" }).added).toBe(
@@ -868,7 +868,7 @@ describe("extension/bookmarks.js trash (soft delete)", () => {
       model,
       {
         title: "A2",
-        url: "https://a.com/#frag",
+        url: "https://a.com/?utm_source=test",
         folder: "New",
         tags: ["y"],
         note: "back",
@@ -885,7 +885,7 @@ describe("extension/bookmarks.js trash (soft delete)", () => {
       deleted: false,
       deletedAt: 0,
       folder: "New",
-      tags: ["y"],
+      tags: ["x", "y"],
       note: "back",
     });
     // A live duplicate is still rejected as before.
@@ -954,7 +954,7 @@ describe("extension/bookmarks.js trash (soft delete)", () => {
       });
     });
 
-    test("non-empty incoming folder / tags / note override one by one", () => {
+    test("an explicit folder moves a revived bookmark, tags and notes merge", () => {
       const onlyFolder = Bookmarks.addBookmark(orig(), {
         url: "https://example.com/a",
         folder: "Later",
@@ -964,12 +964,12 @@ describe("extension/bookmarks.js trash (soft delete)", () => {
         url: "https://example.com/a",
         tags: ["n1", "n2"],
       }).model.bookmarks[0];
-      expect(onlyTags).toMatchObject({ folder: "Work", tags: ["n1", "n2"], note: "keepme" });
+      expect(onlyTags).toMatchObject({ folder: "Work", tags: ["t1", "n1", "n2"], note: "keepme" });
       const onlyNote = Bookmarks.addBookmark(orig(), {
         url: "https://example.com/a",
         note: "fresh",
       }).model.bookmarks[0];
-      expect(onlyNote).toMatchObject({ folder: "Work", tags: ["t1"], note: "fresh" });
+      expect(onlyNote).toMatchObject({ folder: "Work", tags: ["t1"], note: "keepme\n\nfresh" });
     });
 
     test("title: typed title wins only with overwriteTitle; empty original title is filled", () => {
@@ -1000,7 +1000,8 @@ describe("extension/bookmarks.js trash (soft delete)", () => {
     });
 
     test("trashedByUrl finds the entry a re-save would revive (and only trashed ones)", () => {
-      expect(Bookmarks.trashedByUrl(orig(), "https://example.com/a#x")).toMatchObject({ id: "x1" });
+      expect(Bookmarks.trashedByUrl(orig(), "https://example.com/a#x")).toBeNull();
+      expect(Bookmarks.trashedByUrl(orig(), "https://example.com/a")).toMatchObject({ id: "x1" });
       expect(Bookmarks.trashedByUrl(base(), "https://a.com")).toBeNull();
       expect(Bookmarks.trashedByUrl(orig(), "https://other.com")).toBeNull();
       expect(Bookmarks.trashedByUrl(orig(), "not a url")).toBeNull();
@@ -1057,7 +1058,7 @@ describe("extension/bookmarks.js trash (soft delete)", () => {
 });
 
 describe("extension/bookmarks.js duplicateGroups", () => {
-  test("groups by urlKey ignoring fragments and tracking params, oldest first", () => {
+  test("groups by urlKey preserving fragments and ignoring tracking params, oldest first", () => {
     const model = Bookmarks.normalizeModel({
       bookmarks: [
         { id: "b1", url: "https://a.com/x?utm_source=rss", title: "Newest", added: 30 },
@@ -1068,7 +1069,7 @@ describe("extension/bookmarks.js duplicateGroups", () => {
     });
     const groups = Bookmarks.duplicateGroups(model);
     expect(groups).toHaveLength(1);
-    expect(groups[0].items.map((b) => b.id)).toEqual(["b2", "b3", "b1"]);
+    expect(groups[0].items.map((b) => b.id)).toEqual(["b2", "b1"]);
   });
 
   test("returns an empty list when every URL is unique and skips trash", () => {
@@ -1088,7 +1089,7 @@ test("a large import preserves existing and trashed records and skips repeated i
     { url: "https://example.org/1", deleted: true },
   ] };
   const incoming = { bookmarks: Array.from({ length: 1022 }, (_, i) => ({
-    title: String(i), url: "https://example.org/" + (i % 1004) + "?utm_source=test#section",
+    title: String(i), url: "https://example.org/" + (i % 1004) + "?utm_source=test",
   })) };
   const merged = Bookmarks.mergeModels(base, incoming);
   expect(merged.bookmarks).toHaveLength(1004);

@@ -316,9 +316,14 @@ var DavflareDav = (function () {
         return { ok: false, kind: jres.kind || "network" };
       }
       var jsonText = jres && jres.status === 200 ? jres.text : null;
-      if (jsonText) {
+      const marker = /<!-- Davflare revision ([\w-]+) paired -->\s*$/.exec(html.text || "");
+      if (marker && !jsonText) return { ok: false, kind: "conflict" };
+      if (jsonText !== null) {
         try {
-          if (!Array.isArray(JSON.parse(jsonText).bookmarks)) throw Error();
+          const metadata = JSON.parse(jsonText);
+          if (!Array.isArray(metadata.bookmarks)) throw Error();
+          if (marker && marker[1] !== metadata.davflareRevision)
+            return { ok: false, kind: "conflict" };
         } catch {
           return { ok: false, kind: "invalidMetadata" };
         }
@@ -345,8 +350,11 @@ var DavflareDav = (function () {
       // this marker, two devices editing tags can both pass If-Match.
       if(!match) headers["If-None-Match"]="*";
       var body = String(payload.html || "");
-      if (body.startsWith("<!DOCTYPE NETSCAPE-Bookmark-file-1>") && payload.json) {
-        body += "\n<!-- Davflare revision " + crypto.randomUUID() + " -->";
+      let json = payload.json;
+      if (body.startsWith("<!DOCTYPE NETSCAPE-Bookmark-file-1>") && json) {
+        const revision = crypto.randomUUID();
+        json = JSON.stringify({ ...JSON.parse(json), davflareRevision: revision });
+        body += "\n<!-- Davflare revision " + revision + " paired -->";
       }
       var res = await request("PUT", dir + HTML_PATH, {
         body: body,
@@ -359,7 +367,7 @@ var DavflareDav = (function () {
       var jsonSaved = false;
       if (typeof payload.json === "string") {
         var jres = await request("PUT", dir + JSON_PATH, {
-          body: payload.json,
+          body: json,
           headers: { "Content-Type": "application/json; charset=utf-8" },
         });
         jsonSaved = jres.ok;

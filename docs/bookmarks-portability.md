@@ -30,19 +30,21 @@ JSON sidecar donates everything Netscape cannot hold
    tokenizer inside the MV3 service worker, #75).
 
 In the extension library, choose **More → Import → Choose file** and select
-`hamhome_bookmarks_*.json`. The dialog shows how many entries were read, added
-and skipped as duplicates. If saving fails, select the file again to retry.
+`hamhome_bookmarks_*.json`. The dialog shows how many entries were read, added,
+merged, skipped and failed. If saving fails, select the file again to retry.
 
-Existing entries, including trashed ones, take precedence. URL comparisons
-ignore fragments and common tracking parameters such as `utm_source`.
-A file import with no new bookmarks or folders skips the WebDAV write.
+[MCP, CLI and API](API.md#bookmarks) share the library with the web app and extension.
+URL comparisons keep fragments and ignore common tracking parameters such as `utm_source`.
+Repeat saves and imports keep the existing title and folder, merging tags and distinct notes.
+A single save revives a trashed URL. Imports skip trashed URLs.
+Only changes to bookmarks, metadata or folders trigger a write.
 
 ## Export
 
 - **HTML** — plain Netscape file, folders rendered as `<H3>`/`<DL>` (declared
   empty folders included), re-importable by Chrome/Firefox.
 - **JSON** — `davflare-bookmarks.json`, the full model: `{version, bookmarks,
-  folders}`. Re-importing it restores folders, tags, notes and pin state.
+  folders}`. It includes trash. Import merges active entries into the target library.
 - **Browser bookmarks bar** (#64) — writes the library back into Chrome via
   `chrome.bookmarks`. Options: target folder (picked from the browser tree),
   skip duplicates (URL keys already under the target are not re-created),

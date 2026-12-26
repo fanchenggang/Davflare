@@ -608,3 +608,12 @@ describe("bookmark HTML behind a transforming proxy", () => {
     expect((calls[2].init.headers as Record<string, string>)["If-None-Match"]).toBe('"previous"');
   });
 });
+
+test("bookmark reads reject a sidecar from another HTML revision", async () => {
+  const { client } = clientWith({}, url => ({
+    status: 200,
+    body: url.endsWith(".html") ? "<DL></DL>\n<!-- Davflare revision new paired -->" :
+      JSON.stringify({bookmarks:[], davflareRevision:"old"}),
+  }));
+  expect(await client.getBookmarks()).toMatchObject({ok:false,kind:"conflict"});
+});

@@ -48,6 +48,7 @@ export type McpHttpResult =
   | { kind: "accepted" };
 
 export type ToolCallApis = {
+  bookmarks?: (body: Record<string, unknown>) => Promise<Response>;
   list: (query: {
     path: string;
     limit?: number;

@@ -39,12 +39,18 @@ type Result = {
 };
 interface Codec {
   parseRemoteLibrary(r: Result): Model;
+  duplicateGroups(model: Model): { items: Entry[] }[];
+  deduplicate(model: Model): {
+    model: Model;
+    removed: string[];
+    failed: string[];
+  };
   serializeHtml(m: Model): string;
   modelToJsonText(m: Model): string;
   addBookmark(
     m: Model,
     e: Partial<Entry> & { added: number },
-  ): { model: Model; added: boolean };
+  ): { model: Model; added: boolean; merged?: boolean; overflow?: boolean };
   updateBookmark(m: Model, id: string, patch: Partial<Entry>): Model;
   softDeleteBookmarks(m: Model, ids: string[], at: number): Model;
   restoreFromTrash(m: Model, ids: string[]): Model;
@@ -127,6 +133,11 @@ export default function BookmarkLibrary({
   }
 
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const duplicates = useMemo(
+    () => (model ? codec.duplicateGroups(model).length : 0),
+    [codec, model],
+  );
   useLayoutEffect(() => {
     if (error && content.current) content.current.scrollTop = 0;
   }, [error]);
@@ -146,6 +157,7 @@ export default function BookmarkLibrary({
     let ignore = false;
     setBusy(true);
     setError("");
+    setNotice("");
     setModel(undefined);
     setDraft(undefined);
     client
@@ -171,7 +183,8 @@ export default function BookmarkLibrary({
       ignore = true;
     };
   }, [client, revision, codec, zh]);
-  async function save(next: Model) {
+  async function save(next: Model, message = "") {
+    setNotice("");
     setBusy(true);
     setError("");
     try {
@@ -202,6 +215,7 @@ export default function BookmarkLibrary({
         return;
       }
       setModel(next);
+      setNotice(message);
       setDraft(undefined);
     } finally {
       setBusy(false);
@@ -235,6 +249,16 @@ export default function BookmarkLibrary({
         .map((s) => s.trim())
         .filter(Boolean),
     };
+    if (
+      new Set(patch.tags).size > 32 ||
+      patch.tags.some((tag) => tag.length > 64)
+    )
+      return setError(
+        l(
+          "最多 32 个标签，每个标签最多 64 个字符。",
+          "Use up to 32 tags of 64 characters each.",
+        ),
+      );
     if (draft.id) return save(codec.updateBookmark(model, draft.id, patch));
     let url;
     try {
@@ -249,14 +273,43 @@ export default function BookmarkLibrary({
       url: url.href,
       added: Date.now(),
     });
-    if (!added.added)
+    if (added.overflow)
+      return setError(
+        l(
+          "合并后超过 32 个标签，请先整理标签。",
+          "Merge exceeds the 32-tag limit.",
+        ),
+      );
+    if (!added.added && !added.merged)
       return setError(
         l(
           "已收藏，请编辑原书签。",
           "Already saved. Edit the existing bookmark.",
         ),
       );
-    return save(added.model);
+    return save(
+      added.model,
+      added.merged
+        ? l("已合并到已有书签。", "Merged into the existing bookmark.")
+        : "",
+    );
+  }
+  function mergeDuplicates() {
+    if (!model || busy) return;
+    const { model: next, removed, failed } = codec.deduplicate(model);
+    const count = removed.length;
+    const message = l(
+      `已合并 ${count} 条重复书签，副本已移至回收站。`,
+      `Merged duplicates and moved ${count} to trash.`,
+    );
+    const warning = failed.length
+      ? l(
+          `有 ${failed.length} 组超过 32 个标签，已跳过。`,
+          `Skipped ${failed.length} groups exceeding 32 tags.`,
+        )
+      : "";
+    if (!count) return setError(warning);
+    return save(next, message + " " + warning);
   }
   return (
     <Dialog
@@ -386,10 +439,32 @@ export default function BookmarkLibrary({
                   )}
                 </Stack>
               </Stack>
+              {notice && (
+                <Alert severity="success" onClose={() => setNotice("")}>
+                  {notice}
+                </Alert>
+              )}
+              {!trash && duplicates > 0 && (
+                <Alert severity="info">
+                  {l(
+                    `全库有 ${duplicates} 组重复书签。每组保留最早的书签，合并标签和备注，副本移至回收站。`,
+                    `Duplicate groups across the library: ${duplicates}. Keep the oldest, merge tags and notes, and move copies to trash.`,
+                  )}
+                  <Button
+                    size="small"
+                    disabled={busy}
+                    onClick={mergeDuplicates}
+                  >
+                    {l("合并全库重复项", "Merge duplicates")}
+                  </Button>
+                </Alert>
+              )}
               <Typography color="text.secondary">
                 {busy
                   ? l("同步中…", "Syncing…")
-                  : shown.length + " " + l("条书签", "bookmarks")}
+                  : shown.length +
+                    " " +
+                    l("条书签", shown.length === 1 ? "bookmark" : "bookmarks")}
               </Typography>
               <Box
                 display="grid"

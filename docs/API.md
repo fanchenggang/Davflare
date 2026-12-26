@@ -237,7 +237,7 @@ Markdown editors: Settings → **Image host clients** exports ShareX `.sxcu` and
 
 ### MCP
 
-Same-origin Streamable HTTP MCP at `POST /mcp` (JSON-RPC 2.0). Auth is the same `Authorization: Bearer <apiKey>` or `X-Api-Key` as the rest of this API (no web session, no OAuth). **MCP depends on the API Key switch** — if API Key is off (or MCP is off), `/mcp` returns **404**. Missing or invalid keys return **HTTP 401**. Tools: `list`, `upload`, `download`, `zip`, `mkdir`, `delete`, `search`, `move`, `copy`, `stat`, `share_create`, `share_list`, `share_revoke`, `trash_list`, `trash_restore`, `trash_empty`, `sites_list`, `sites_config`, `sites_delete`, `pull`, `push`, `publish_site`, `image_upload`, `image_list`, `image_delete` (they wrap the Open API handlers above). Uploads over 1 MiB are automatically sent in multipart chunks (cap **25 MB**; larger returns a tool error — use the web UI or scripts). Downloads over 1 MiB page with `part` / `partSize` (base64 slices). `zip` packs a folder via `/api/archive` (base64; same 1 MiB / `part` paging; hard cap 25 MB — larger use curl on `/api/archive`). Default `delete` is soft-delete to trash; pass `hard=true` to permanently delete. Recover with `trash_list` / `trash_restore`; permanently clear with `trash_empty`. `sites_*` manage the static sites under `sites/` (see [sites.md](./sites.md)); `upload`/`delete` also work directly on `sites/<slug>/` keys. `pull` walks `agents/{global|agent|agent/project}/{skills|rules|mcp}/` and returns layered files (merge: project > agent > global); large files page like `download`. `push` writes that tree (`mcp.json` must use `${env:...}`, not raw keys). `publish_site` copies a drive folder onto `sites/{slug}/` (overwrite same names; SPA config is kept; 404 if the Sites switch is off). `image_upload` / `image_list` / `image_delete` wrap `/api/images` (public `https://<SITES_HOST>/i/{id}` + Markdown; 20 MB cap; 404 if Image Host is off).
+Same-origin Streamable HTTP MCP at `POST /mcp` (JSON-RPC 2.0). Auth is the same `Authorization: Bearer <apiKey>` or `X-Api-Key` as the rest of this API (no web session, no OAuth). **MCP depends on the API Key switch** — if API Key is off (or MCP is off), `/mcp` returns **404**. Missing or invalid keys return **HTTP 401**. Tools: `list`, `upload`, `download`, `zip`, `mkdir`, `delete`, `search`, `move`, `copy`, `stat`, `share_create`, `share_list`, `share_revoke`, `trash_list`, `trash_restore`, `trash_empty`, `sites_list`, `sites_config`, `sites_delete`, `pull`, `push`, `publish_site`, `image_upload`, `image_list`, `image_delete`, `bookmarks` (they wrap the Open API handlers above). Uploads over 1 MiB are automatically sent in multipart chunks (cap **25 MB**; larger returns a tool error — use the web UI or scripts). Downloads over 1 MiB page with `part` / `partSize` (base64 slices). `zip` packs a folder via `/api/archive` (base64; same 1 MiB / `part` paging; hard cap 25 MB — larger use curl on `/api/archive`). Default `delete` is soft-delete to trash; pass `hard=true` to permanently delete. Recover with `trash_list` / `trash_restore`; permanently clear with `trash_empty`. `sites_*` manage the static sites under `sites/` (see [sites.md](./sites.md)); `upload`/`delete` also work directly on `sites/<slug>/` keys. `pull` walks `agents/{global|agent|agent/project}/{skills|rules|mcp}/` and returns layered files (merge: project > agent > global); large files page like `download`. `push` writes that tree (`mcp.json` must use `${env:...}`, not raw keys). `publish_site` copies a drive folder onto `sites/{slug}/` (overwrite same names; SPA config is kept; 404 if the Sites switch is off). `image_upload` / `image_list` / `image_delete` wrap `/api/images` (public `https://<SITES_HOST>/i/{id}` + Markdown; 20 MB cap; 404 if Image Host is off).
 
 ```bash
 # initialize
@@ -309,3 +309,30 @@ Local wins; backup remote on conflict. Same Bearer / `X-Api-Key` auth as upload;
 3. Remote-only new/changed → `GET /api/download`.
 4. Both changed → `POST /api/backup?path=remoteKey` then overwrite-upload local bytes to the original name.
 5. Optional local deletes: `DELETE /api/delete` (skip unless the client tracks a sync db). Extra remote-only files: download them.
+
+## Bookmarks
+
+Send JSON to `POST /api/bookmarks` with the existing API key, or pass the same arguments to the MCP tool `bookmarks`. The [CLI](../cli/README.md#书签库), web app and extension share the same HTML and JSON files. A drive key also grants file access.
+
+```bash
+curl -fsS "$DAVFLARE_SERVER/api/bookmarks" \
+  -H "Authorization: Bearer $DAVFLARE_KEY" -H 'Content-Type: application/json' \
+  -d '{"action":"add","library":"bookmarks","folder":"Dev","url":"https://example.org/guide#api","tags":["API"],"note":"Reference"}'
+```
+
+`library` selects a drive directory (default `bookmarks`). `folder` is a path inside that library. An empty folder means unfiled. Responses include `library` and `version`. Pass the version back on edits to guard against concurrent changes.
+
+| action | Arguments and behavior |
+| --- | --- |
+| `list`, `search`, `trash` | Search requires `query`. Match title, URL, notes, folder and tags. Optional exact filters are `folder` and `tag`. Use `offset` and `limit` (default 100, max 1000). Returns `items`, `total`, `nextOffset`. |
+| `get`, `update` | Supply `id`. Update any of `title`, `url`, `folder`, `note` and `tags` (replace array). Returns `item`. |
+| `add` | Supply an HTTP(S) `url` and optional fields as above. Returns `item` and `status` (`added`, `restored`, `merged` or `unchanged`). |
+| `folders`, `folder-add`, `folder-rename`, `folder-delete` | List folders or specify `folder`. Rename also takes `to`. Deleting a subtree moves its bookmarks to unfiled. |
+| `move`, `tag`, `pin`, `unpin`, `delete`, `restore` | Supply `id` or an array of `ids`. Use `folder` to move and arrays `tags` or `removeTags` to adjust tags. Delete moves items to bookmark trash. |
+| `purge`, `empty-trash` | Permanently delete selected trashed entries (`id` or `ids`) or empty bookmark trash. Both require explicit `confirm: true`. |
+| `duplicates`, `dedupe` | Page through groups or merge the entire library. Returns `merged` group count, `removed` copy IDs and `failed` keeper IDs for groups exceeding 32 tags. |
+| `import`, `export` | Import `content` as Netscape HTML, Davflare JSON or HamHome JSON. Returns `total/added/merged/skipped/failed`. Export returns `content`. Default `format` is `html` for active bookmarks. Use `json` to include trash. |
+
+Matching ignores known tracking parameters and keeps URL fragments. Repeated saves and imports merge tags and notes into the existing entry. Bulk cleanup keeps the oldest title and folder and trashes the copies. A single save revives a trashed URL. Imports skip trash, including when importing a JSON backup.
+
+On a version conflict (409), reload and review before retrying. A `partial: true` error means the HTML write succeeded and the JSON write failed. Preserve both files and restore a matching pair from a backup. Readers reject mismatched revisions to protect metadata.

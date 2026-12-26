@@ -39,6 +39,11 @@ var Bookmarks = (function () {
     return out.slice(0, 32);
   }
 
+  function invalidTags(tags) {
+    return Array.isArray(tags) && (tags.some(t => typeof t === "string" && t.trim().length > 64)
+      || new Set(tags.filter(t => typeof t === "string" && t.trim()).map(t => t.trim())).size > 32);
+  }
+
   function sanitizeBookmark(raw) {
     var src = raw && typeof raw === "object" ? raw : {};
     var added = typeof src.added === "number" && isFinite(src.added) ? src.added : 0;
@@ -162,7 +167,6 @@ var Bookmarks = (function () {
     try {
       var u = new URL(s);
       if (u.protocol === "http:" || u.protocol === "https:") {
-        u.hash = "";
         stripTrackingParams(u);
         return u.href;
       }
@@ -362,10 +366,8 @@ var Bookmarks = (function () {
   /**
    * Build a model from a getBookmarks() response.
    *
-   * Prefer the JSON sidecar when present — it is complete for Davflare writes
-   * and parses without DOMParser, which MV3 service workers lack (#75). When
-   * both HTML and JSON exist in a DOM context, keep html-wins membership and
-   * adopt rich fields from JSON (same as the library page).
+   * HTML owns membership even in workers. The fallback parser handles
+   * environments without DOMParser; JSON supplies rich fields and trash.
    */
   function parseRemoteLibrary(res) {
     res = res || {};
@@ -375,7 +377,7 @@ var Bookmarks = (function () {
       if (parsed.ok) jsonModel = parsed.model;
     }
     var html = res.html || "";
-    if (jsonModel && html && typeof DOMParser !== "undefined") {
+    if (jsonModel && /<dl\b/i.test(html)) {
       return adoptRichFields(parseHtml(html), jsonModel);
     }
     if (jsonModel) return jsonModel;
@@ -504,33 +506,46 @@ var Bookmarks = (function () {
     return trashed;
   }
 
-  /**
-   * Add one bookmark; existing URL wins. A URL that only exists in the trash
-   * is revived in place — re-saving a deleted page is how users say "I want
-   * it back". Issue #130: reviving restores the *original* entry: only the
-   * trash marks are cleared; id, pinned, folder, tags, note and the original
-   * added time survive. An incoming field only wins when it is non-empty
-   * (folder / note string, tags array) — i.e. the user explicitly chose a new
-   * value. Title: callers usually send a fallback (tab title / domain), so
-   * the original title is kept unless options.overwriteTitle is set (the
-   * user typed it) or the original is empty.
-   * Returns {model, added, restored?}.
-   */
+  // Keep the original text intact. A note may already contain earlier
+  // contributions separated by blank lines, including after an import retry.
+  function mergeDetails(target, source) {
+    const tags = [...new Set([...target.tags, ...source.tags])];
+    if (tags.length > 32) return "overflow";
+    const pieces = new Set(target.note.split(/\n{2,}/).map(s => s.trim()));
+    const extra = [];
+    for (const part of source.note.split(/\n{2,}/)) {
+      const key = part.trim();
+      if (!key || pieces.has(key)) continue;
+      extra.push(part);
+      pieces.add(key);
+    }
+    if (!extra.length && tags.length === target.tags.length) return "unchanged";
+    target.tags = tags;
+    target.note = [target.note, ...extra].filter(Boolean).join("\n\n");
+    return "merged";
+  }
+
+  // Existing title, location, id and pin survive a repeated save.
   function addBookmark(model, item, options) {
     var next = normalizeModel(model);
     var key = urlKey(item && item.url);
     if (!key || !isWebUrl(item && item.url)) return { model: next, added: false };
+    if (invalidTags(item.tags)) return { model: next, added: false, overflow: true };
     var clean = sanitizeBookmark(item);
     if (!clean.url) return { model: next, added: false };
     var idx = indexOfUrl(next, key);
     if (idx !== -1) {
       var existing = next.bookmarks[idx];
-      if (!existing.deleted) return { model: next, added: false };
+      const status = mergeDetails(existing, clean);
+      if (status === "overflow") return { model: next, added: false, overflow: true };
+      if (!existing.deleted)
+        return { model: next, added: false, merged: status === "merged", id: existing.id };
       reviveInPlace(existing, clean, options);
-      return { model: next, added: true, restored: true };
+      return { model: next, added: true, restored: true, id: existing.id };
     }
+    if (next.bookmarks.some(b => b.id === clean.id)) clean.id = makeId();
     next.bookmarks.push(clean);
-    return { model: next, added: true };
+    return { model: next, added: true, id: clean.id };
   }
 
   /** #130: clear trash marks; keep original fields unless incoming is non-empty. */
@@ -542,8 +557,6 @@ var Bookmarks = (function () {
       existing.title = clean.title;
     }
     if (clean.folder) existing.folder = clean.folder;
-    if (clean.tags.length) existing.tags = clean.tags;
-    if (clean.note) existing.note = clean.note;
     if (clean.reading) existing.reading=clean.reading;
     if (clean.cover) existing.cover=clean.cover;
     if (!existing.added && clean.added) existing.added = clean.added;
@@ -558,23 +571,62 @@ var Bookmarks = (function () {
     return index >= 0 && items[index].deleted ? items[index] : null;
   }
 
-  /** Merge incoming into base by URL; base entries win on collision —
-   *  including trashed base entries, so imports never resurrect the trash. */
-  function mergeModels(base, incoming) {
-    var out = normalizeModel(base);
-    var add = normalizeModel(incoming);
-    var seen = new Set(out.bookmarks.map(function (item) { return urlKey(item.url); }));
-    for (var i = 0; i < add.bookmarks.length; i++) {
-      var item = add.bookmarks[i];
-      var key = urlKey(item.url);
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
+  // A backup import never resurrects trash. Prefer an active record even
+  // when an earlier copy of the same URL is still in the trash.
+  function mergeModels(base, incoming, stats = {}) {
+    const out = normalizeModel(base);
+    const add = normalizeModel(incoming);
+    const byUrl = new Map();
+    const ids = new Set();
+    Object.assign(stats, { added: 0, merged: 0, skipped: 0, failed: 0 });
+    for (const item of out.bookmarks) {
+      const key = urlKey(item.url);
+      if (!byUrl.has(key) || byUrl.get(key).deleted) byUrl.set(key, item);
+      ids.add(item.id);
+    }
+    for (const item of add.bookmarks) {
+      if (item.deleted) { stats.skipped++; continue; }
+      if (!isWebUrl(item.url)) { stats.failed++; continue; }
+      const key = urlKey(item.url);
+      const existing = byUrl.get(key);
+      if (existing) {
+        const status = existing.deleted ? "unchanged" : mergeDetails(existing, item);
+        if (status === "overflow") stats.failed++;
+        else if (status === "merged") stats.merged++;
+        else stats.skipped++;
+        continue;
+      }
+      while (ids.has(item.id)) item.id = makeId();
+      ids.add(item.id);
       out.bookmarks.push(item);
+      byUrl.set(key, item);
+      stats.added++;
     }
-    if (add.folders.length) {
-      out.folders = sanitizeFolderList(out.folders.concat(add.folders));
-    }
+    out.folders = sanitizeFolderList(out.folders.concat(add.folders));
     return out;
+  }
+
+  function deduplicate(model, now = Date.now()) {
+    const next = normalizeModel(model);
+    const byId = new Map(next.bookmarks.map(item => [item.id, item]));
+    const removed = [];
+    const failed = [];
+    let merged = 0;
+    for (const { items } of duplicateGroups(next)) {
+      const [keep, ...copies] = items;
+      // Work on the detached group. Never trash a copy if its tags don't fit.
+      if (copies.some(item => mergeDetails(keep, item) === "overflow")) {
+        failed.push(keep.id);
+        continue;
+      }
+      Object.assign(byId.get(keep.id), { tags: keep.tags, note: keep.note });
+      for (const copy of copies) {
+        Object.assign(byId.get(copy.id), { deleted: true, deletedAt: now });
+        removed.push(copy.id);
+      }
+      merged++;
+    }
+    return { model: next, merged, removed, failed };
   }
 
   function removeBookmark(model, id) {
@@ -1095,26 +1147,33 @@ var Bookmarks = (function () {
   function importBackup(text, hamhome) {
     var trimmed = String(text || "").replace(/^\uFEFF/, "").trim();
     var model;
+    let failed = 0;
+    let skipped = 0;
     if (trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[") {
       var sniff = sniffJsonImport(trimmed);
       if (!sniff) return { ok: false, reason: "invalid" };
+      const rows = Array.isArray(sniff.parsed) ? sniff.parsed : sniff.parsed.bookmarks;
+      const valid = rows.filter(row => {
+        if (row?.deleted === true || row?.isDeleted === true) { skipped++; return false; }
+        if (!isWebUrl(row?.url) || invalidTags(row.tags)) { failed++; return false; }
+        return true;
+      });
       if (sniff.flavor === "hamhome") {
         var hh = hamhome.importFrom(
-          sniff.parsed,
+          valid,
           sniff.parsed && !Array.isArray(sniff.parsed) ? sniff.parsed.categories : null
         );
         if (!hh.ok) return { ok: false, reason: "invalid" };
         model = hh.model;
       } else {
-        var parsed = modelFromJson(trimmed);
-        if (!parsed.ok) return { ok: false, reason: "invalid" };
-        model = parsed.model;
+        model = normalizeModel({ bookmarks: valid, folders: sniff.parsed.folders });
       }
     } else {
       model = parseHtml(trimmed);
     }
-    if (!model.bookmarks.length) return { ok: false, reason: "empty" };
-    return { ok: true, model: model };
+    if (!model.bookmarks.length && !model.folders?.length && !failed && !skipped)
+      return { ok: false, reason: "empty" };
+    return { ok: true, model, failed, skipped };
   }
 
   /**
@@ -1238,8 +1297,8 @@ var Bookmarks = (function () {
       var list = byKey[order[j]];
       if (list.length < 2) continue;
       list.sort(function (a, b) {
-        var at = a && a.added ? a.added : 0;
-        var bt = b && b.added ? b.added : 0;
+        var at = a.added || Infinity;
+        var bt = b.added || Infinity;
         if (at !== bt) return at - bt;
         return String(a.title || "").localeCompare(String(b.title || ""));
       });
@@ -1279,6 +1338,8 @@ var Bookmarks = (function () {
     collectChromeWriteConflicts: collectChromeWriteConflicts,
     deleteFolderTree: deleteFolderTree,
     duplicateGroups: duplicateGroups,
+    deduplicate,
+    mergeDetails,
     folderTreeCount: folderTreeCount,
     hasSubfolders: hasSubfolders,
     restoreFolderTree: restoreFolderTree,
@@ -1318,4 +1379,4 @@ if (typeof module !== "undefined" && module.exports) {
 }
 
 // The Web workspace imports this same classic script as a side effect.
-if (typeof window !== "undefined") window.DavflareBookmarks = Bookmarks;
+globalThis.DavflareBookmarks = Bookmarks;

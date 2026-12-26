@@ -11,6 +11,7 @@ import { ApiError } from "../src/client.js";
 const mocks = vi.hoisted(() => {
   const api = {
     listPage: vi.fn(),
+    bookmarks: vi.fn(),
     mkdir: vi.fn(),
     remove: vi.fn(),
     move: vi.fn(),
@@ -395,5 +396,38 @@ describe("index sites 命令", () => {
     expect(console.error).toHaveBeenCalledWith(
       expect.stringContaining("已删除站点 blog（3 个对象）（含配置）")
     );
+  });
+});
+
+describe("bookmarks CLI", () => {
+  it("passes library, version, tags and selections without swallowing --if-version", async () => {
+    mocks.api.bookmarks.mockResolvedValue({ count: 2 });
+    await runCli("bm", "tag", "a", "b", "--tags", "X，Y", "--remove-tags", "Old", "--library", "test", "--if-version", "v1");
+    expect(mocks.api.bookmarks).toHaveBeenCalledWith({
+      action:"tag", ids:["a","b"], tags:["X","Y"], removeTags:["Old"], library:"test", version:"v1",
+    });
+  });
+  it("reads an import and refuses to replace existing export files", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "davflare-bookmarks-"));
+    const file = path.join(dir,"bookmarks.json");
+    try {
+      mocks.api.bookmarks.mockResolvedValue({content:'{"bookmarks":[]}'});
+      await runCli("bookmarks","export","--format","json","-o",file);
+      expect(fs.readFileSync(file,"utf8")).toBe('{"bookmarks":[]}');
+      await runCli("bookmarks","import",file);
+      expect(mocks.api.bookmarks).toHaveBeenCalledWith({action:"import",content:'{"bookmarks":[]}'});
+      const exit = vi.spyOn(process,"exit").mockImplementation(() => undefined as never);
+      mocks.api.bookmarks.mockResolvedValue({content:"replacement"});
+      await runCli("bm","export","-o",file);
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(fs.readFileSync(file,"utf8")).toBe('{"bookmarks":[]}');
+    } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+  });
+  it("never sends an unconfirmed permanent deletion", async () => {
+    vi.spyOn(process,"exit").mockImplementation(() => undefined as never);
+    await runCli("bm","empty-trash");
+    expect(mocks.api.bookmarks).not.toHaveBeenCalled();
+    await runCli("bm","purge","abc","--confirm");
+    expect(mocks.api.bookmarks).toHaveBeenCalledWith({action:"purge",ids:["abc"],confirm:true});
   });
 });

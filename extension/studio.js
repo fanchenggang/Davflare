@@ -438,13 +438,14 @@ var Studio = (() => {
     host.append(
       button(tr("合并标签和备注", "Merge tags and notes"), async () => {
         const keep = appState.dupKeep[g.key];
+        let merged;
+        try {
+          merged = LibraryTools.merge(state.model, g.items.map(i => i.id), keep, Bookmarks);
+        } catch (err) {
+          return showBanner(err instanceof RangeError ? t.mergeOverflow : t.errConflict);
+        }
         await commit(
-          LibraryTools.merge(
-            state.model,
-            g.items.map((i) => i.id),
-            keep,
-            Bookmarks,
-          ),
+          merged,
           tr("已合并，副本移至回收站", "Merged and moved copies to trash"),
         );
       }),
