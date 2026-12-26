@@ -38,17 +38,24 @@ function run(search = "", mode = "", override = true) {
   doc.dispatchEvent(new Event("DOMContentLoaded"));
   return { replace, setItem, doc };
 }
-test("only a bare opt-in new tab goes to quick access", () => {
-  expect(run().replace).toHaveBeenCalledWith("start.html");
-  for (const f of [
-    run("", "", false),
-    run("?view=drive"),
-    run("?q=test"),
-    run("", "full"),
-  ])
-    expect(f.replace).not.toHaveBeenCalled();
-  const { doc, setItem } = run("?view=settings");
-  const field = doc.getElementById("startMode") as unknown as HTMLSelectElement;
+test("new tabs default to the full library and allow opting into quick access", () => {
+  const { doc, replace, setItem } = run();
+  expect(replace).not.toHaveBeenCalled();
+  expect(run("", "full").replace).not.toHaveBeenCalled();
+  const field = doc.querySelector<HTMLSelectElement>("#startMode")!;
+  expect(field.value).toBe("full");
+  field.value = "light";
+  field.dispatchEvent(new Event("change"));
+  expect(setItem).toHaveBeenCalledWith("davflare.newTabLayout", "light");
+});
+test("quick access only redirects bare new tabs and can be turned off", () => {
+  expect(run("", "light").replace).toHaveBeenCalledWith("start.html");
+  expect(run("", "light", false).replace).not.toHaveBeenCalled();
+  for (const search of ["?view=bookmarks", "?view=drive", "?q=test"])
+    expect(run(search, "light").replace).not.toHaveBeenCalled();
+  const { doc, setItem } = run("?view=settings", "light");
+  const field = doc.querySelector<HTMLSelectElement>("#startMode")!;
+  expect(field.value).toBe("light");
   field.value = "full";
   field.dispatchEvent(new Event("change"));
   expect(setItem).toHaveBeenCalledWith("davflare.newTabLayout", "full");
