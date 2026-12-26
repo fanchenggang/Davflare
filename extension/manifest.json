@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Davflare",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Sync bookmarks with Davflare or standalone WebDAV, or try a local library in this browser.",
   "icons": {
     "16": "icons/icon16.png",

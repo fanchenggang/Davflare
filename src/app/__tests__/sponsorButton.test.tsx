@@ -35,7 +35,7 @@ test("web owner shares a badge, confirms removal and clears the dialog on logout
   expect(await screen.findByRole("alert")).toHaveTextContent("密钥无效");
   fireEvent.change(input, { target: { value: "sample" } });
   fireEvent.click(screen.getByText("激活网盘徽章"));
-  await screen.findByText(/感谢赞助/);
+  await screen.findByText(/感谢你的支持/);
   expect(request).toHaveBeenCalledWith(
     window.location.origin + "/api/sponsor",
     expect.objectContaining({
@@ -44,6 +44,21 @@ test("web owner shares a badge, confirms removal and clears the dialog on logout
     }),
   );
   expect(screen.queryByLabelText("Sponsor Key")).toBeNull();
+  expect(screen.getByText("Davflare 赞助者")).toBeVisible();
+  expect(screen.getByText("网盘徽章已激活")).toBeVisible();
+  expect(screen.queryByText(/申请赞助/)).toBeNull();
+  expect(screen.queryByText(/填写邮箱/)).toBeNull();
+  expect(screen.getByRole("link", { name: "赞助者服务" })).toHaveAttribute(
+    "href",
+    "https://davflare.com/sponsor/center?lang=zh",
+  );
+  request.mockRejectedValueOnce(new TypeError("offline"));
+  fireEvent.focus(window);
+  const retry = await screen.findByRole("button", { name: "重试同步" });
+  expect(screen.queryByText("网盘徽章已激活")).toBeNull();
+  expect(screen.queryByText("移除网盘徽章")).toBeNull();
+  fireEvent.click(retry);
+  await screen.findByText("网盘徽章已激活");
   vi.stubGlobal("confirm", () => false);
   fireEvent.click(screen.getByText("移除网盘徽章"));
   expect(active).toBe(true);

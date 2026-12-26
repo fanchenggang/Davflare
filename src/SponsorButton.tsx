@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import {
+  Box,
   Button,
   Dialog,
   DialogTitle,
@@ -9,6 +10,7 @@ import {
   Stack,
   TextField,
 } from "@mui/material";
+import "../extension/sponsorThanks.css";
 import { getLang } from "./app/strings";
 import { basicAuthHeader, getApiBase, subscribeAuth } from "./app/auth";
 import { sponsorLink } from "../extension/sponsorStore.js";
@@ -93,67 +95,121 @@ export default function SponsorButton() {
         {active ? "❤️ Sponsor ✓" : t("❤️ 赞助作者", "❤️ Sponsor")}
       </Button>
       <Dialog open={open} onClose={close} fullWidth maxWidth="xs" aria-labelledby="dfsp-title">
-        <DialogTitle id="dfsp-title">
-          {active ? t("❤️ 感谢赞助", "❤️ Thank you") : t("❤️ 赞助作者", "❤️ Sponsor")}
-        </DialogTitle>
-        <DialogContent>
-          <Stack spacing={2}>
-            <Typography variant="body2">
-              {t(
-                "全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。仅在信任的网盘激活。密钥将保存到此网盘，连接它的所有客户端共享徽章。",
-                "All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key. Activate only on a trusted drive. It stores the key and shares the badge with all connected clients.",
-              )}
-            </Typography>
-            <Stack direction="row" flexWrap="wrap">
-              <Button href={sponsorLink(zh)} target="_blank" rel="noreferrer">
-                {t("申请赞助", "Sponsor the author")} ↗
-              </Button>
-              <Button href={sponsorLink(zh, true)} target="_blank" rel="noreferrer">
-                {t("赞助者服务", "Sponsor support")} ↗
-              </Button>
-            </Stack>
-            {badge?.offline && (
-              <Typography role="status" color="text.secondary">
-                {t(
-                  "暂时无法同步。请检查网络、登录状态和网盘版本，离线时只显示缓存。",
-                  "Sync unavailable. Check your connection, sign-in and drive version. Offline badges use cached status.",
-                )}
-              </Typography>
-            )}
-            {!active && (
-              <TextField
-                label="Sponsor Key"
-                disabled={busy || !badge || badge.offline}
-                placeholder="DFSP1.…"
-                multiline
-                minRows={3}
-                spellCheck={false}
-                autoComplete="off"
-                value={key}
-                onChange={(e) => write(e.target.value)}
-              />
-            )}
-            {error && (
-              <Typography color="error" role="alert">
-                {error}
-              </Typography>
-            )}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={close}>{t("关闭", "Close")}</Button>
-          <Button
-            variant="contained"
-            disabled={busy || !badge || (!badge.offline && !active && !key.trim())}
-            onClick={submit}
+        {active ? (
+          <Box
+            className="sp-thanks"
+            sx={({ palette }) => ({
+              "--orange": palette.primary.main,
+              "--orange-dark": palette.primary.dark,
+              "--on-orange": palette.primary.contrastText,
+              "--line": palette.divider,
+              "--muted": palette.text.secondary,
+              "--ok": palette.success.main,
+              "--err": palette.error.main,
+            })}
           >
-            {badge?.offline
-              ? t("重试同步", "Retry sync")
-              : active
-                ? t("移除网盘徽章", "Remove drive badge")
-                : t("激活网盘徽章", "Activate drive badge")}
-          </Button>
-        </DialogActions>
+            <button type="button" className="sp-close" aria-label={t("关闭", "Close")} onClick={close}>
+              ×
+            </button>
+            <span className="sp-medal" aria-hidden="true" />
+            <span className="sp-rank">{t("Davflare 赞助者", "Davflare Sponsor")}</span>
+            <h2 className="sp-title" id="dfsp-title">
+              {t("感谢你的支持", "Thank you for your support")}
+            </h2>
+            <p className="sp-message">
+              {t(
+                "你的赞助让我能继续用心打磨 Davflare。",
+                "Your sponsorship gives me more time to improve Davflare.",
+              )}
+            </p>
+            <a className="sp-support" href={sponsorLink(zh, true)} target="_blank" rel="noreferrer">
+              {t("赞助者服务", "Sponsor support")} <span aria-hidden="true">↗</span>
+            </a>
+            {error && <div role="alert">{error}</div>}
+            <div className="sp-footer">
+              <div className="sp-scope">
+                {badge.offline ? (
+                  <span role="status">
+                    {t("暂时无法同步，显示缓存状态。", "Sync unavailable. Showing cached status.")}
+                  </span>
+                ) : (
+                  <>
+                    <span className="sp-state">{t("网盘徽章已激活", "Active on this drive")}</span>
+                    <span className="sp-origin" title={getApiBase()}>
+                      {new URL(getApiBase()).host}
+                    </span>
+                  </>
+                )}
+              </div>
+              <button
+                type="button"
+                className={badge.offline ? "sp-submit retry" : "sp-submit"}
+                disabled={busy}
+                onClick={submit}
+              >
+                {badge.offline ? t("重试同步", "Retry sync") : t("移除网盘徽章", "Remove drive badge")}
+              </button>
+            </div>
+          </Box>
+        ) : (
+          <>
+            <DialogTitle id="dfsp-title">{t("❤️ 赞助作者", "❤️ Sponsor")}</DialogTitle>
+            <DialogContent>
+              <Stack spacing={2}>
+                <Typography variant="body2">
+                  {t(
+                    "全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。仅在信任的网盘激活。密钥将保存到此网盘，连接它的所有客户端共享徽章。",
+                    "All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key. Activate only on a trusted drive. It stores the key and shares the badge with all connected clients.",
+                  )}
+                </Typography>
+                <Stack direction="row" flexWrap="wrap">
+                  <Button href={sponsorLink(zh)} target="_blank" rel="noreferrer">
+                    {t("申请赞助", "Sponsor the author")} ↗
+                  </Button>
+                  <Button href={sponsorLink(zh, true)} target="_blank" rel="noreferrer">
+                    {t("赞助者服务", "Sponsor support")} ↗
+                  </Button>
+                </Stack>
+                {badge?.offline && (
+                  <Typography role="status" color="text.secondary">
+                    {t(
+                      "暂时无法同步。请检查网络、登录状态和网盘版本，离线时只显示缓存。",
+                      "Sync unavailable. Check your connection, sign-in and drive version. Offline badges use cached status.",
+                    )}
+                  </Typography>
+                )}
+                <TextField
+                  label="Sponsor Key"
+                  disabled={busy || !badge || badge.offline}
+                  placeholder="DFSP1.…"
+                  multiline
+                  minRows={3}
+                  spellCheck={false}
+                  autoComplete="off"
+                  value={key}
+                  onChange={(e) => write(e.target.value)}
+                />
+                {error && (
+                  <Typography color="error" role="alert">
+                    {error}
+                  </Typography>
+                )}
+              </Stack>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={close}>{t("关闭", "Close")}</Button>
+              <Button
+                variant="contained"
+                disabled={busy || !badge || (!badge.offline && !key.trim())}
+                onClick={submit}
+              >
+                {badge?.offline
+                  ? t("重试同步", "Retry sync")
+                  : t("激活网盘徽章", "Activate drive badge")}
+              </Button>
+            </DialogActions>
+          </>
+        )}
       </Dialog>
     </>
   );

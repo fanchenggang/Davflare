@@ -292,6 +292,7 @@ describe("Davflare Chrome extension / release zip", () => {
       chrome_url_overrides: { newtab: "bookmarks.html" },
     });
     expect(unzipList(newTabZip).sort()).toEqual(unzipList(defaultZip).sort());
+    expect(unzipList(defaultZip)).toEqual(expect.arrayContaining(["icons/sponsor-medal.svg", "sponsorThanks.css"]));
     expect(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8")).toBe(sourceManifest);
     const { requestedView } = nodeRequire("../../../extension/libraryActions.js");
     expect(requestedView(null, standard)).toBeNull();

@@ -15,7 +15,7 @@ cd "$root/extension"
 cp ./*.js ./*.css ./*.html manifest.json "$tmp/package/"
 mkdir -p "$tmp/package/library" "$tmp/package/icons"
 cp library/*.js "$tmp/package/library/"
-cp icons/icon*.png "$tmp/package/icons/"
+cp icons/icon*.png icons/sponsor-medal.svg "$tmp/package/icons/"
 if [[ "$mode" == store ]]; then
   cp -R "$root/docs/chrome-store/_locales" "$tmp/package/"
 fi
