@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | **rclone** | CLI **1.75.2**，`vendor=other` | ✅ 通过 | 本地 `wrangler pages dev`：`mkdir` / `copy` / `ls` / `cat` / `moveto` / `delete` / `purge`；中文文件名；1 MiB 二进制 |
 | **litmus** | Debian 包 **0.13** | ✅ 通过（`basic` `copymove` `props`） | CI 跑这三套（100%）。`locks` 39/41；`http` 的 `expect100` 失败 —— 见 [litmus 已知缺口](#litmus-已知缺口) |
-| **Obsidian · Remotely Save** | 插件 **0.5.25** 请求序列（本地 `webdav` 客户端 + README 回放） | ✅ 通过 | OPTIONS（CORS）→ MKCOL → PUT（含中文/空格）→ PROPFIND Depth 1 / infinity → 改名/删除；详见 [README](../README.zh-CN.md#10-分钟搭一个免费的-obsidian-同步) |
+| **Obsidian · Remotely Save** | 插件 **0.5.25** 请求序列（本地 `webdav` 客户端 + README 回放） | ✅ 通过 | OPTIONS（CORS）→ MKCOL → PUT（含中文/空格）→ PROPFIND Depth 1 / infinity → 改名/删除；详见 [使用教程](guides.zh-CN.md#10-分钟搭一个免费的-obsidian-同步) |
 | **阅读 / Legado** | 安卓 App；修复见 [#175](https://github.com/fanchenggang/Davflare/pull/175) | ✅ 通过（作者真机） | 需要带 `d:` 前缀的 DAV XML（`<d:multistatus xmlns:d="DAV:">`）。作者合入后真机备份/恢复正常。本环境无安卓 GUI，只复检了本地 PROPFIND 的 `d:` 形状 |
 | **Cyberduck** | 桌面 GUI | 待验证 | 无图形界面，此处跑不了 |
 | **Zotero**（WebDAV 同步） | 桌面 | 待验证 | 需 GUI / 账号流程 |

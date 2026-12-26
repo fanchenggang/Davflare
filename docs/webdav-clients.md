@@ -14,7 +14,7 @@ Endpoint: `https://<your-domain>/webdav/` · Auth: Basic (`WEBDAV_USERNAME` / `W
 | --- | --- | --- | --- |
 | **rclone** | CLI **1.75.2**, `vendor=other` | ✅ Pass | Against local `wrangler pages dev`: `mkdir` / `copy` / `ls` / `cat` / `moveto` / `delete` / `purge`; Chinese file names; 1 MiB binary |
 | **litmus** | Debian package **0.13** | ✅ Pass (`basic` `copymove` `props`) | CI job runs these three suites (100%). `locks` 39/41; `http` fails `expect100` (interim 100-continue) — see [Known litmus gaps](#known-litmus-gaps) |
-| **Obsidian · Remotely Save** | Plugin **0.5.25** request sequence (local `webdav` client + README replay) | ✅ Pass | OPTIONS (CORS) → MKCOL → PUT (incl. Chinese / spaces) → PROPFIND Depth 1 & infinity → rename/delete; also documented in [README](../README.md#free-obsidian-sync-in-10-minutes) |
+| **Obsidian · Remotely Save** | Plugin **0.5.25** request sequence (local `webdav` client + README replay) | ✅ Pass | OPTIONS (CORS) → MKCOL → PUT (incl. Chinese / spaces) → PROPFIND Depth 1 & infinity → rename/delete; also documented in [How-to guides](guides.md#free-obsidian-sync-in-10-minutes) |
 | **阅读 / Legado** | Android app; fix in [#175](https://github.com/fanchenggang/Davflare/pull/175) | ✅ Pass (author device) | Needs `d:`-prefixed DAV XML (`<d:multistatus xmlns:d="DAV:">`). Author verified backup/restore on device after merge. This environment has no Android GUI — we only re-checked the `d:` PROPFIND shape locally |
 | **Cyberduck** | Desktop GUI | 待验证 | Not runnable in this headless box |
 | **Zotero** (WebDAV sync) | Desktop | 待验证 | Needs GUI / Zotero account flow |
