@@ -6,7 +6,7 @@ Davflare（Cloudflare R2 网盘）Open API 的命令行客户端。
 
 ```bash
 # 本地开发：在仓库根目录
-npm install && npm run build && node cli/dist/index.js --help
+npm --prefix cli install && npm --prefix cli run build && node cli/dist/index.js --help
 
 # 发布后（npm publish 由维护者执行）
 npm install -g davflare-cli
@@ -88,3 +88,27 @@ BASE=http://127.0.0.1:8788 WEBDAV_USER=admin WEBDAV_PASS=xxx bash cli/e2e.sh
 1. 更新 `package.json` 版本号与 CHANGELOG（如有）。
 2. `npm run build && npm test` 全绿。
 3. `npm publish`（`prepublishOnly` 会自动再跑一遍构建与测试）。
+
+## 书签库
+
+`davflare bookmarks` 的简写为 `davflare bm`。复用登录密钥或 `DAVFLARE_SERVER`、`DAVFLARE_KEY`。除导出外，命令默认输出 JSON。
+
+```bash
+davflare bm --help
+davflare bm add 'https://example.org/guide#api' --title 'Guide' --folder '开发工具' --tags 'AI,API' --note '接口说明'
+davflare bm search '接口' --tag API --limit 20
+davflare bm list --library '工作/收藏'
+davflare bm update "$id" --note '已读' --if-version "$version"
+davflare bm tag "$id" "$other_id" --tags '收藏' --remove-tags '待看'
+davflare bm move "$id" --folder '文档'
+davflare bm duplicates
+davflare bm dedupe
+davflare bm trash
+davflare bm restore "$id"
+davflare bm export --format json -o backup.json
+davflare bm import backup.json
+```
+
+从查询结果中取出书签 `id` 和库的 `version`。每个命令都能用 `--library` 指定网盘中的书签库目录，默认 `bookmarks`。用 `--if-version` 检查版本，冲突后重新查询。
+
+`delete` 和去重将条目移至回收站。`purge` 和 `empty-trash` 需要显式指定 `--confirm`。默认导出 HTML 到标准输出，JSON 包含回收站。`-o` 只创建新文件。导入时合并标签和备注并跳过回收站记录。
