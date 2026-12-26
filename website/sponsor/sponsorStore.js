@@ -45,7 +45,7 @@ export function subscribeBadge(update) {
 }
 export function sponsorLink(zh, center = false) {
   return (
-    "https://sponsor.davflare.com/" +
+    "https://davflare.com/sponsor/" +
     (center ? "center" : "") +
     "?lang=" +
     (zh ? "zh" : "en")
