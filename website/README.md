@@ -2,7 +2,20 @@
 
 [Build and preview](../docs/self-host.md) · [Animated tour](../docs/screenshots/demo.gif) · [Social preview](../docs/screenshots/social.png)
 
-Run the manual GitHub Pages workflow after enabling Pages for GitHub Actions. Check both languages and the demo before using the public URL as the GitHub homepage. Suggested repository metadata follows.
+## Publish the product site
+
+[English](https://davflare.com/) · [中文](https://davflare.com/zh/) · [Demo](https://davflare.com/zh/demo/)
+
+The official site uses the `davflare-site` Worker with static assets only. From a clean checkout of `main`, sign in to the Cloudflare account that owns `davflare.com` and run these commands at the repository root.
+
+```sh
+npm ci
+npm run build:site
+npx wrangler deploy --config website/wrangler.toml --dry-run
+npx wrangler deploy --config website/wrangler.toml
+```
+
+Only `dist-site/` is published. The root `wrangler.toml` deploys the private drive separately on Pages. For a fork, change the Worker name and custom domains before deploying. The manual GitHub Pages workflow remains available as an alternative after enabling Pages for GitHub Actions.
 
 **Description**
 Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian publishing, independent bookmarks and AI-assisted organization.
