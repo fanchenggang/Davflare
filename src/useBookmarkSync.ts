@@ -93,6 +93,26 @@ export const empty = {
   note: "",
   id: "",
 };
+function libraryReader(user: string, path: string) {
+  return window.DavflareDav.createDavClient({
+    instanceUrl: location.origin,
+    recoveryUser: user,
+    basePath: path.split("/").map(encodeURIComponent).join("/"),
+    fetchImpl: (url, init) => authFetch(url, { ...init, redirect: "error" }),
+  });
+}
+export async function readForSearch(user: string, path: string) {
+  const client = libraryReader(user, path);
+  const saved = await client.pendingWrite();
+  if (saved)
+    return {
+      entries: window.DavflareBookmarks.normalizeModel(JSON.parse(saved.json)).bookmarks,
+      pending: true,
+    };
+  const result = await client.getBookmarks();
+  if (!result.ok || (!result.etag && !result.missing)) throw Error("Unavailable library");
+  return { entries: window.DavflareBookmarks.parseRemoteLibrary(result).bookmarks, pending: false };
+}
 export function useBookmarkSync(user: string, path: string) {
   const codec = window.DavflareBookmarks;
   const zh = useLang() === "zh";
@@ -112,17 +132,7 @@ export function useBookmarkSync(user: string, path: string) {
   );
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const client = useMemo(
-    () =>
-      window.DavflareDav.createDavClient({
-        instanceUrl: location.origin,
-        recoveryUser: user,
-        basePath: path.split("/").map(encodeURIComponent).join("/"),
-        fetchImpl: (url, init) =>
-          authFetch(url, { ...init, redirect: "error" }),
-      }),
-    [path, user],
-  );
+  const client = useMemo(() => libraryReader(user, path), [path, user]);
   const [revision, reload] = useState(0);
   const partialText = l(
     "网页地址已保存，标签、备注和阅读状态待同步。以下为本机待保存版本，暂时只读。",

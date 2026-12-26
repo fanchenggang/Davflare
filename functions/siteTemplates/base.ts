@@ -299,6 +299,15 @@ h1 { font-size: 1.35rem; margin: 0 0 6px; letter-spacing: -.02em; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .tile:hover { background: var(--hover); }
+.grid:has(.tile) {gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+.grid .tile {border-radius:16px;overflow:hidden;text-align:left}
+.grid .tile img {height:auto;aspect-ratio:4/3}
+.grid .tile:focus-visible {outline:3px solid currentColor;outline-offset:2px}
+@media(min-width:660px){
+  .grid:has(.tile) li:first-child {grid-column:span 2;grid-row:span 2}
+  .grid li:first-child .tile img{aspect-ratio:1.22}
+}
+@media(max-width:500px){.grid:has(.tile){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.grid li:first-child{grid-column:1/-1}}
 .lightbox {
   position: fixed; inset: 0; background: rgba(26, 23, 20, .78);
   display: flex; flex-direction: column; align-items: center; justify-content: center;

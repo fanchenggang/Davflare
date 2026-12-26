@@ -113,3 +113,11 @@ test("switching accounts or instances isolates paths and clear affects only the 
   expect(hook.result.current).toEqual([]);
   expect(loadRecent(scope)).toHaveLength(1);
 });
+
+import { removeRecent } from "../recent";
+test("remove a missing item without dropping other activity", () => {
+  pushRecent(scope, { key: "a", name: "A", isDir: true });
+  pushRecent(scope, { key: "b", name: "B", isDir: false });
+  removeRecent(scope, "a");
+  expect(loadRecent(scope).map((x) => x.key)).toEqual(["b"]);
+});

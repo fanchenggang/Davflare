@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Box, Menu, MenuItem, Paper, Typography } from "@mui/material";
 import { CircularProgress } from "@mui/material";
 import {
+  HomeOutlined,
   Add as AddIcon,
   CloudUpload as CloudUploadIcon,
   CreateNewFolder as CreateNewFolderIcon,
@@ -11,7 +12,7 @@ import {
 } from "@mui/icons-material";
 
 import { useTransferQueue } from "./app/transferQueue";
-import { strings } from "./app/strings";
+import { getLang, strings } from "./app/strings";
 import { MOTION, Z_INDEX } from "./app/theme";
 
 function NavButton({
@@ -80,6 +81,8 @@ function NavButton({
 
 function MobileNav({
   visible,
+  homeActive,
+  onHome,
   filesActive = false,
   onGoFiles,
   onUploadFile,
@@ -89,6 +92,8 @@ function MobileNav({
   onOpenPasteShare,
 }: {
   visible: boolean;
+  homeActive?: boolean;
+  onHome?: () => void;
   filesActive?: boolean;
   onGoFiles: () => void;
   onUploadFile: () => void;
@@ -105,12 +110,11 @@ function MobileNav({
 
   const uploads = transferQueue.filter((task) => task.type === "upload");
   const activeUploads = uploads.filter((task) =>
-    ["pending", "in-progress", "paused"].includes(task.status)
+    ["pending", "in-progress", "paused"].includes(task.status),
   ).length;
   const total = uploads.reduce((sum, task) => sum + task.total, 0);
   const loaded = uploads.reduce((sum, task) => sum + task.loaded, 0);
-  const overallPercent =
-    activeUploads > 0 && total > 0 ? Math.round((loaded / total) * 100) : 0;
+  const overallPercent = activeUploads > 0 && total > 0 ? Math.round((loaded / total) * 100) : 0;
 
   // 有任务进行中时，上传 tab 图标换成分进度环
   const uploadIcon =
@@ -149,6 +153,14 @@ function MobileNav({
         }}
       >
         <Box sx={{ display: "flex", alignItems: "stretch" }}>
+          {onHome && (
+            <NavButton
+              icon={<HomeOutlined />}
+              label={getLang() === "zh" ? "工作台" : "Workspace"}
+              active={homeActive}
+              onClick={onHome}
+            />
+          )}
           <NavButton
             icon={<FolderIcon />}
             label={strings.files}

@@ -55,6 +55,18 @@ export function pushRecent(
   return next;
 }
 
+export function removeRecent(scope: string, key: string) {
+  try {
+    localStorage.setItem(
+      scope,
+      JSON.stringify(loadRecent(scope).filter((item) => item.key !== key)),
+    );
+  } catch {
+    return;
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
 export function clearRecent(scope: string) {
   try {
     localStorage.removeItem(scope);

@@ -693,7 +693,15 @@ describe("Main 最近文件入口", () => {
     fireEvent.click(screen.getByText(strings.recent));
     const item = await screen.findByText("gone.txt");
     fireEvent.click(item);
-    await waitFor(() => expect(onNotify).toHaveBeenCalledWith(translate("recentMissing"), "error"));
+    await waitFor(() =>
+      expect(onNotify).toHaveBeenCalledWith(
+        translate("recentMissing"),
+        "error",
+        expect.objectContaining({ action: expect.any(Object) }),
+      ),
+    );
+    act(() => onNotify.mock.calls.at(-1)![2].action.onClick());
+    expect(localStorage.getItem(recentKey(location.origin, "alice"))).toBe("[]");
   });
 
   test("最近的目录直接导航", async () => {

@@ -28,6 +28,7 @@ test("web owner shares a badge, confirms removal and clears the dialog on logout
   vi.stubGlobal("fetch", request);
   render(<SponsorButton />);
   fireEvent.click(screen.getByRole("button", { name: /赞助作者/ }));
+  fireEvent.click(await screen.findByText("已有 Sponsor Key？"));
   const input = await screen.findByLabelText("Sponsor Key");
   await waitFor(() => expect(input).toBeEnabled());
   fireEvent.change(input, { target: { value: "bad" } });
@@ -44,6 +45,8 @@ test("web owner shares a badge, confirms removal and clears the dialog on logout
     }),
   );
   expect(screen.queryByLabelText("Sponsor Key")).toBeNull();
+  fireEvent.click(screen.getByText(/在本机使用暮光/));
+  expect(screen.getByText("恢复默认配色")).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText("Davflare 赞助者")).toBeVisible();
   expect(screen.getByText("网盘徽章已激活")).toBeVisible();
   expect(screen.queryByText(/申请赞助/)).toBeNull();

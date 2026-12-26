@@ -151,7 +151,14 @@ button.copy:hover { background: rgba(243, 128, 32, .1); }
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: .88rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .hint { font-size: .82rem; color: rgba(26, 23, 20, .58); margin: 10px 0 0; }
-button:hover, .btn:hover { background: #d96e12; }
+button:hover, .btn:hover { background: #a94408; }
+body {padding:clamp(12px,4vw,56px);background:linear-gradient(145deg,#fff1e3,#f6f7fa 50%,#edf3fc)}
+.card {width:min(100%,660px);border:1px solid #8882;border-radius:22px;box-shadow:0 18px 64px #30211612}
+.card h1{letter-spacing:-.025em;overflow-wrap:anywhere}
+.preview{border-radius:14px}
+button,.btn {background:#b84c09}
+:focus-visible {outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:500px){.card{padding:22px 16px}.card h1{font-size:20px}.preview img{height:auto}}
 @media (prefers-color-scheme: dark) {
   body { background: #171310; color: #f1ece5; }
   .card { background: #211c17; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }

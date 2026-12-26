@@ -72,6 +72,9 @@ export default function BookmarkLibrary({
   const [tag, setTag] = useState("");
   const [folder, setFolder] = useState("");
   const tools = window.DavflareLibraryTools;
+  const [compact, setCompact] = useState(
+    () => localStorage.getItem("davflare.library.compact") === "1",
+  );
   const [trash, setTrash] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const editorField = useRef<HTMLInputElement>(null);
@@ -246,12 +249,7 @@ export default function BookmarkLibrary({
     return save(next, message + " " + warning);
   }
   return (
-    <Dialog
-      fullScreen
-      open
-      onClose={dismiss}
-      aria-labelledby="webBookmarksTitle"
-    >
+    <Dialog fullScreen open onClose={dismiss} aria-labelledby="webBookmarksTitle">
       <DialogTitle
         sx={{
           display: "flex",
@@ -263,12 +261,7 @@ export default function BookmarkLibrary({
           borderColor: "divider",
         }}
       >
-        <Typography
-          component="span"
-          id="webBookmarksTitle"
-          variant="h6"
-          sx={{ flex: 1 }}
-        >
+        <Typography component="span" id="webBookmarksTitle" variant="h6" sx={{ flex: 1 }}>
           {trash ? l("回收站", "Trash") : l("书签库", "Bookmarks")}
         </Typography>
         {!draft && (
@@ -284,21 +277,14 @@ export default function BookmarkLibrary({
                 sx={{ minWidth: 40, px: { xs: 1, sm: 1.5 }, mr: 0.75 }}
               >
                 <Add fontSize="small" />
-                <Box
-                  component="span"
-                  sx={{ display: { xs: "none", sm: "inline" }, ml: 0.5 }}
-                >
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, ml: 0.5 }}>
                   {l("添加书签", "Add bookmark")}
                 </Box>
               </Button>
             )}
             <IconButton
-              aria-label={
-                trash ? l("返回书签", "All bookmarks") : l("回收站", "Trash")
-              }
-              title={
-                trash ? l("返回书签", "All bookmarks") : l("回收站", "Trash")
-              }
+              aria-label={trash ? l("返回书签", "All bookmarks") : l("回收站", "Trash")}
+              title={trash ? l("返回书签", "All bookmarks") : l("回收站", "Trash")}
               onClick={() => {
                 resetFilters();
                 setTrash(!trash);
@@ -357,12 +343,7 @@ export default function BookmarkLibrary({
                   disabled={locked || !!draft}
                   onClick={() => {
                     const value = draftPath.trim().replace(/^\/+|\/+$/g, "");
-                    if (
-                      !value ||
-                      value
-                        .split("/")
-                        .some((x) => !x || x === "." || x === "..")
-                    )
+                    if (!value || value.split("/").some((x) => !x || x === "." || x === ".."))
                       return setError(l("目录无效", "Invalid path"));
                     localStorage.setItem(key, value);
                     resetFilters();
@@ -406,8 +387,8 @@ export default function BookmarkLibrary({
                 <>
                   {remoteEntry && (
                     <Box sx={{ my: 1, whiteSpace: "pre-wrap" }}>
-                      {l("远端版本", "Remote version")} · {remoteEntry.title} ·{" "}
-                      {remoteEntry.folder} · {remoteEntry.tags.join(", ")} ·{" "}
+                      {l("远端版本", "Remote version")} · {remoteEntry.title} · {remoteEntry.folder}{" "}
+                      · {remoteEntry.tags.join(", ")} ·{" "}
                       {statuses.find(([v]) => v === remoteEntry.reading)?.[1]}
                       <br />
                       {remoteEntry.note}
@@ -425,10 +406,7 @@ export default function BookmarkLibrary({
                   )}
                   {!pending && remoteEntry && (
                     <Button onClick={mergeDraft}>
-                      {l(
-                        "合并备注与标签，继续编辑",
-                        "Merge notes and tags, then edit",
-                      )}
+                      {l("合并备注与标签，继续编辑", "Merge notes and tags, then edit")}
                     </Button>
                   )}
                   <Button
@@ -455,10 +433,7 @@ export default function BookmarkLibrary({
             </Alert>
           )}
           {draft ? (
-            <Stack
-              spacing={2}
-              sx={{ p: 2, bgcolor: "background.paper", borderRadius: 2 }}
-            >
+            <Stack spacing={2} sx={{ p: 2, bgcolor: "background.paper", borderRadius: 2 }}>
               {(
                 [
                   ["url", l("网址", "URL")],
@@ -470,9 +445,7 @@ export default function BookmarkLibrary({
               ).map(([k, label]) => (
                 <TextField
                   key={k}
-                  inputRef={
-                    k === (draft.id ? "title" : "url") ? editorField : undefined
-                  }
+                  inputRef={k === (draft.id ? "title" : "url") ? editorField : undefined}
                   disabled={locked || (k === "url" && !!draft.id)}
                   label={label}
                   value={draft[k]}
@@ -485,9 +458,7 @@ export default function BookmarkLibrary({
                 label={l("阅读状态", "Reading status")}
                 disabled={locked}
                 value={draft.reading}
-                onChange={(e) =>
-                  setDraft({ ...draft, reading: e.target.value })
-                }
+                onChange={(e) => setDraft({ ...draft, reading: e.target.value })}
               >
                 <MenuItem value="">{l("未设置", "None")}</MenuItem>
                 {statuses.map(([value, label]) => (
@@ -499,44 +470,53 @@ export default function BookmarkLibrary({
             </Stack>
           ) : (
             <>
-              {organizing && model && <OrganizeDialog
-                items={shown.filter(b=>b.title.trim() && !/^https?:/i.test(b.title.trim()) && b.title!==b.url).slice(0,50).map(b=>({id:b.id,label:b.title}))}
-                onClose={()=>setOrganizing(false)}
-                onApply={async changes=>{
-                  if(locked) throw Error();
-                  const folders=new Map(changes.map(c=>[c.id,c.folder]));
-                  const next={...model,bookmarks:model.bookmarks.map(b=>folders.has(b.id)?{...b,folder:folders.get(b.id)!}:b)};
-                  await save(next,l("已应用分类","Categories applied"),true);
-                  return [];
-                }}
-              />}
+              {organizing && model && (
+                <OrganizeDialog
+                  items={shown
+                    .filter(
+                      (b) =>
+                        b.title.trim() && !/^https?:/i.test(b.title.trim()) && b.title !== b.url,
+                    )
+                    .slice(0, 50)
+                    .map((b) => ({ id: b.id, label: b.title }))}
+                  onClose={() => setOrganizing(false)}
+                  onApply={async (changes) => {
+                    if (locked) throw Error();
+                    const folders = new Map(changes.map((c) => [c.id, c.folder]));
+                    const next = {
+                      ...model,
+                      bookmarks: model.bookmarks.map((b) =>
+                        folders.has(b.id) ? { ...b, folder: folders.get(b.id)! } : b,
+                      ),
+                    };
+                    await save(next, l("已应用分类", "Categories applied"), true);
+                    return [];
+                  }}
+                />
+              )}
               <Stack direction="row" gap={1}>
-                {!trash && <Button disabled={locked || !shown.length} onClick={()=>setOrganizing(true)} sx={{flexShrink:0}}>{l("AI 整理","AI sort")}</Button>}
+                {!trash && (
+                  <Button
+                    disabled={locked || !shown.length}
+                    onClick={() => setOrganizing(true)}
+                    sx={{ flexShrink: 0 }}
+                  >
+                    {l("AI 整理", "AI sort")}
+                  </Button>
+                )}
                 <TextField
                   fullWidth
                   size="small"
                   type="search"
-                  placeholder={l(
-                    "关键词或 site:域名",
-                    "Keywords or site:domain",
-                  )}
-                  label={l(
-                    "搜索书签、标签和备注",
-                    "Search bookmarks, tags and notes",
-                  )}
+                  placeholder={l("关键词或 site:域名", "Keywords or site:domain")}
+                  label={l("搜索书签、标签和备注", "Search bookmarks, tags and notes")}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
                   }}
                 />
               </Stack>
-              <Stack
-                direction="row"
-                gap={0.75}
-                alignItems="center"
-                flexWrap="wrap"
-                useFlexGap
-              >
+              <Stack direction="row" gap={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
                 {!trash &&
                   [
                     ["", l("全部", "All")],
@@ -554,9 +534,7 @@ export default function BookmarkLibrary({
                       }}
                     />
                   ))}
-                {folder && (
-                  <Chip label={folder} onDelete={() => setFolder("")} />
-                )}
+                {folder && <Chip label={folder} onDelete={() => setFolder("")} />}
                 {tag && <Chip label={"# " + tag} onDelete={() => setTag("")} />}
                 {(tag || folder || query || group) && (
                   <Button size="small" onClick={resetFilters}>
@@ -567,11 +545,7 @@ export default function BookmarkLibrary({
               {notice && (
                 <Alert severity="success" onClose={() => setNotice("")}>
                   {undo && (
-                    <Button
-                      size="small"
-                      disabled={locked}
-                      onClick={() => save(undo)}
-                    >
+                    <Button size="small" disabled={locked} onClick={() => save(undo)}>
                       {l("撤销", "Undo")}
                     </Button>
                   )}
@@ -584,40 +558,38 @@ export default function BookmarkLibrary({
                     `全库有 ${duplicates} 组重复书签。每组保留最早的书签，合并标签和备注，副本移至回收站。`,
                     `Duplicate groups across the library: ${duplicates}. Keep the oldest, merge tags and notes, and move copies to trash.`,
                   )}
-                  <Button
-                    size="small"
-                    disabled={locked}
-                    onClick={mergeDuplicates}
-                  >
+                  <Button size="small" disabled={locked} onClick={mergeDuplicates}>
                     {l("合并全库重复项", "Merge duplicates")}
                   </Button>
                 </Alert>
               )}
               {(model || busy) && (
-                <Typography
-                  color="text.secondary"
-                  variant="body2"
-                  role="status"
-                >
+                <Typography color="text.secondary" variant="body2" role="status">
                   {busy
                     ? l("同步中…", "Syncing…")
                     : shown.length +
                       " " +
-                      l(
-                        "条书签",
-                        shown.length === 1 ? "bookmark" : "bookmarks",
-                      )}
+                      l("条书签", shown.length === 1 ? "bookmark" : "bookmarks")}
                 </Typography>
               )}
-              {model &&
-                !busy &&
-                !shown.length &&
-                (query || tag || folder || group) && (
-                  <Typography align="center" color="text.secondary" py={4}>
-                    {l("没有匹配的书签", "No matching bookmarks")}
-                  </Typography>
-                )}
+              {model && !busy && !shown.length && (query || tag || folder || group) && (
+                <Typography align="center" color="text.secondary" py={4}>
+                  {l("没有匹配的书签", "No matching bookmarks")}
+                </Typography>
+              )}
+              <Button
+                size="small"
+                sx={{ alignSelf: "flex-start", mb: 1 }}
+                aria-pressed={compact}
+                onClick={() => {
+                  setCompact(!compact);
+                  localStorage.setItem("davflare.library.compact", compact ? "0" : "1");
+                }}
+              >
+                {compact ? l("卡片视图", "Card view") : l("紧凑列表", "Compact list")}
+              </Button>
               <BookmarkGrid
+                compact={compact}
                 items={shown}
                 panel={content}
                 restore={returnTo.current}
@@ -630,7 +602,7 @@ export default function BookmarkLibrary({
                       borderColor: "divider",
                       bgcolor: "background.paper",
                       borderRadius: 2,
-                      p: 2,
+                      p: compact ? 1 : 2,
                       minWidth: 0,
                       overflowWrap: "anywhere",
                     }}
@@ -647,9 +619,7 @@ export default function BookmarkLibrary({
                         }}
                         variant="rounded"
                       >
-                        {(
-                          tools.domainOf(b.url).replace(/^www\./, "")[0] || "•"
-                        ).toUpperCase()}
+                        {(tools.domainOf(b.url).replace(/^www\./, "")[0] || "•").toUpperCase()}
                       </Avatar>
                       <Box flex={1} minWidth={0}>
                         <Typography
@@ -667,21 +637,14 @@ export default function BookmarkLibrary({
                         >
                           {b.title || b.url}
                         </Typography>
-                        <Typography
-                          noWrap
-                          variant="body2"
-                          color="text.secondary"
-                          title={b.url}
-                        >
+                        <Typography noWrap variant="body2" color="text.secondary" title={b.url}>
                           {tools.domainOf(b.url)}
                         </Typography>
                       </Box>
                       {trash ? (
                         <Button
                           disabled={locked}
-                          onClick={() =>
-                            model && save(codec.restoreFromTrash(model, [b.id]))
-                          }
+                          onClick={() => model && save(codec.restoreFromTrash(model, [b.id]))}
                         >
                           {l("恢复", "Restore")}
                         </Button>
@@ -703,18 +666,12 @@ export default function BookmarkLibrary({
                         </IconButton>
                       )}
                     </Stack>
-                    {b.note && (
+                    {!compact && b.note && (
                       <Typography variant="body2" my={1}>
                         {b.note}
                       </Typography>
                     )}
-                    <Stack
-                      direction="row"
-                      useFlexGap
-                      flexWrap="wrap"
-                      gap={0.5}
-                      mt={1}
-                    >
+                    <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.5} mt={1}>
                       {!trash && b.reading === "later" && (
                         <Chip
                           size="small"
@@ -744,7 +701,7 @@ export default function BookmarkLibrary({
                           }}
                         />
                       )}
-                      {b.tags.map((s, i) => (
+                      {(!compact ? b.tags : b.tags.slice(0, 3)).map((s, i) => (
                         <Chip
                           size="small"
                           key={i}
@@ -787,9 +744,7 @@ export default function BookmarkLibrary({
             <Button
               disabled={locked}
               color="error"
-              onClick={() =>
-                save(codec.softDeleteBookmarks(model, [draft.id], Date.now()))
-              }
+              onClick={() => save(codec.softDeleteBookmarks(model, [draft.id], Date.now()))}
             >
               {l("移至回收站", "Move to trash")}
             </Button>

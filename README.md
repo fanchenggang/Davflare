@@ -2,13 +2,25 @@
 
 **English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [Guides](https://davflare.com/guides/) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ Sponsor the author](https://davflare.com/sponsor/?lang=en)
 
-**Your files, your cloud.** Host a private drive on Cloudflare Workers and R2, or run it with Docker and S3-compatible storage. Sync Obsidian and browser bookmarks over WebDAV and publish selected notes.
+**Manage files, bookmarks and knowledge in your own cloud.** Search files and links together with `Ctrl / ⌘ + K`. Sync notes over WebDAV and publish a selection as a knowledge base or photo album. Run Davflare on Cloudflare Workers and R2 or use Docker with S3-compatible storage.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 [**Website**](https://davflare.com/) · [**Try the demo**](https://davflare.com/demo/) · [**Pages wizard**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**Obsidian & AI**](docs/workflows.md) · [**Adapters**](adapters/README.md)
 
+Try it without an account · [Find R2 resources](https://davflare.com/demo/?view=files) · [Review a bookmark merge](https://davflare.com/demo/?view=bookmarks) · [View a shared album](https://davflare.com/demo/?view=share)
+
+![Workspace with recent files, pinned folders, bookmarks and published sites](docs/screenshots/workspace-en.png)
+
+Choose Workspace, Files or Bookmarks as your start page on this device. Direct folder links still open the requested folder.
+
+If Davflare helps you find files or organize your library, give it a **Star** on GitHub. [Sponsors](https://davflare.com/sponsor/?lang=en) can use a commemorative badge and Dusk colors, opt into the wall and vote by email. All features stay free.
+
+<details><summary>Watch a file workflow</summary>
+
 ![Davflare sandbox, from upload and sharing to restoring a file](docs/screenshots/demo.gif)
+
+</details>
 
 | Start with | Account needed | Storage |
 | --- | --- | --- |

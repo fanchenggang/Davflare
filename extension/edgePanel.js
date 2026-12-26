@@ -90,8 +90,8 @@
     ".handle svg{width:20px;height:20px;display:block;}" +
     ".panel{position:fixed;top:clamp(18px,calc(50vh - 240px),160px);width:324px;max-width:calc(100vw - 70px);" +
     "max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:var(--edge-paper);" +
-    "color:var(--edge-text);border:1px solid var(--edge-line);border-radius:16px;" +
-    "box-shadow:var(--edge-shadow);padding:14px;opacity:0;visibility:hidden;" +
+    "color:var(--edge-text);border:1px solid var(--edge-line);border-radius:18px;" +
+    "box-shadow:var(--edge-shadow);padding:16px;opacity:0;visibility:hidden;" +
     "transform:translateX(12px);transition:opacity 160ms cubic-bezier(0.2,0.7,0.3,1)," +
     "transform 160ms cubic-bezier(0.2,0.7,0.3,1),visibility 160ms;}" +
     ".open .panel{opacity:1;visibility:visible;transform:translateX(0);}" +

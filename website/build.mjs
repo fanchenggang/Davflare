@@ -16,9 +16,9 @@ for (const file of [
   "sponsorUi.css",
 ])
   copyFileSync("website/sponsor/" + file, dest + file);
-for (const file of ["style.css", "demo.js", "site.js", "guide.pdf", "orbit.webm"])
+for (const file of ["style.css", "events.js", "demo.js", "site.js", "guide.pdf", "orbit.webm"])
   copyFileSync("website/" + file, dest + file);
-for (const file of ["drive-home", "bookmark-library", "grid-dark", "social"])
+for (const file of ["workspace", "workspace-en", "drive-home", "bookmark-library", "share", "grid-dark", "social"])
   copyFileSync("docs/screenshots/" + file + ".png", dest + file + ".png");
 copyFileSync("public/logo144.png", dest + "logo.png");
 
@@ -63,28 +63,31 @@ function render(lang, slug) {
           "开源自建网盘，支持 Cloudflare R2、WebDAV 和书签同步",
         ),
         t(
-          "Share files, sync Obsidian over WebDAV and manage bookmarks in one open-source drive. Deploy on Cloudflare Workers and R2 or use Docker with S3.",
-          "用 Cloudflare Workers 和 R2 自建网盘，或用 Docker 接入 S3 兼容存储。分享文件、通过 WebDAV 同步 Obsidian 笔记、管理浏览器书签，支持在线体验。",
+          "Search files and bookmarks together, sync Obsidian with WebDAV and turn a folder into a gallery. Self-host on Cloudflare R2 or Docker with S3.",
+          "在同一个工作台找文件和书签，用 WebDAV 同步笔记，把文件夹发布成相册。可用 Cloudflare R2 自建，或用 Docker 连接 S3。",
         ),
       ],
     }[slug];
 
-  const demoLink = `<a class="primary" href="${home}demo/">${icon("play")}${t("Try live demo", "在线体验")}</a>`;
+  const scenario = slug==="bookmark-manager"?"bookmarks":slug?.includes("shar")?"share":"files";
+  const demoLink = `<a class="primary" href="${home}demo/?view=${scenario}">${icon("play")}${t("Try live demo", "在线体验")}</a>`;
   const deployLink = `<a class="btn" href="${deploy}">${t("Deploy your own", "自建网盘")}${icon("arrow")}</a>`;
   const extension = `<a href="${repo}/releases/latest">${t("Browser extension", "浏览器扩展")} ${icon("external")}</a>`;
 
   function preview() {
     const shots = [
-      ["drive-home", t("Files", "文件")],
+      [zh?"workspace":"workspace-en", t("Workspace", "工作台")],
       ["bookmark-library", t("Bookmarks", "书签")],
+      ["share", t("Share", "分享")],
       ["grid-dark", t("Dark mode", "深色模式")],
     ];
     if (slug === "bookmark-manager") [shots[0], shots[1]] = [shots[1], shots[0]];
+    if(scenario==="share") [shots[0],shots[2]]=[shots[2],shots[0]];
     return `<div class="showcase">
       <div class="switcher" role="group" aria-label="${t("Product screenshots", "产品截图")}">
       ${shots.map(([file, label], i) => `<button type="button" data-shot="${base}${file}.png" aria-pressed="${i === 0}">${label}</button>`).join("")}
       </div>
-      <a class="frame" href="${home}demo/" aria-label="${t("Open interactive demo", "打开交互演示")}"><img id="shot" fetchpriority="high" src="${base}${shots[0][0]}.png" alt="Davflare · ${shots[0][1]}"></a>
+      <a class="frame" href="${home}demo/?view=${scenario}" aria-label="${t("Open interactive demo", "打开交互演示")}"><img id="shot" fetchpriority="high" src="${base}${shots[0][0]}.png" alt="Davflare · ${shots[0][1]}"></a>
     </div>`;
   }
 
@@ -96,12 +99,16 @@ function render(lang, slug) {
     <section class="hero">
       <div class="copy">
         <small>${topic ? `<a href="${home}#features">← ${t("All features", "全部功能")}</a>` : t("OPEN SOURCE  ·  MIT LICENSE", "开源自托管  ·  MIT 许可")}</small>
-        <h1>${topic ? title : t("Your files.<br>Your <em>cloud.</em>", "自己的文件，<br>自己的<em>云盘。</em>")}</h1>
+        <h1>${topic ? title : t("Your personal<br><em>cloud.</em>", "你的个人云，<br><em>自己掌控。</em>")}</h1>
         <p>${intro}</p><div class="row">${buttons}</div>
         ${topic ? "" : `<div class="hint">${t("No sign-up. Demo files stay in your browser.", "免注册体验，演示文件仅保留在当前标签页。")}</div>`}
       </div>
       ${preview()}
     </section>
+    ${topic?"":`<nav class="scenarios" aria-label="${t("Try a workflow","体验场景")}">
+    <a href="${home}demo/?view=files">${t("Find a file and a bookmark","一起搜索文件和书签")} ↗</a>
+    <a href="${home}demo/?view=bookmarks">${t("Review a bookmark merge","预览书签合并")} ↗</a>
+    <a href="${home}demo/?view=share">${t("View a shared album","预览共享相册")} ↗</a></nav>`}
     ${
       topic
         ? `<section class="instructions"><h2>${t("Get started", "上手步骤")}</h2>
@@ -159,8 +166,13 @@ npm run deploy -- --dry-run</code></pre></div>
 
   const demo =
     () => `<main id="demo" data-base="${base}"><div class="note">${t("Local sandbox · Changes disappear on reload.", "本地演示 · 刷新即可重置，文件不会上传。")} <a href="${deploy}">${t("Deploy your own", "部署自己的网盘")} ↗</a></div>
+ <section class="tutorial">
+ <nav id="tasks" aria-label="${t("Try a workflow","体验场景")}"></nav>
+ <div class="row"><span id="instruction"></span><button id="sample" class="primary"></button></div>
+ <div id="complete" hidden role="status">${t("Example complete. Keep exploring or run your own cloud.","体验完成。继续试用，或搭建自己的个人云。")} <a href="${deploy}">${t("Deploy","开始部署")} ↗</a> · <a href="${repo}">${t("Star on GitHub","去 GitHub 点 Star")} ↗</a> · <a href="https://davflare.com/sponsor/?lang=${lang}">${t("Support Davflare","支持开发")} ↗</a></div>
+ </section>
  <div class="bar"><h1 id="heading">${title}</h1><div class="row"><button id="theme">${t("Theme", "明暗")}</button><button id="reset">${t("Reset", "重置")}</button><button class="primary" id="upload">${t("Upload", "上传")} ↑</button></div></div>
- <input hidden type="file" multiple id="picker"><div class="bar"><nav id="tabs"></nav><input type="search" id="search" aria-label="${t("Search", "搜索")}" placeholder="${t("Search this view", "搜索当前视图")}"></div>
+ <input hidden type="file" multiple id="picker"><div class="bar"><nav id="tabs"></nav><input type="search" id="search" aria-label="${t("Search", "搜索")}" placeholder="${t("Search files & bookmarks", "搜索文件和书签")}"></div>
  <div id="files"></div><p role="status" id="status"></p><dialog><form method="dialog"><button>✕ ${t("Close", "关闭")}</button></form><section id="preview"></section></dialog>
  </main><script src="${base}demo.js" defer></script>`;
   const url = origin + prefix;
@@ -170,15 +182,16 @@ npm run deploy -- --dry-run</code></pre></div>
   ${pageHead({ lang, slug, title, intro, topic, guide, library })}
   <link rel="stylesheet" href="${base}sponsorUi.css"><script type="module" src="${base}sponsorUi.js"></script>
   <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}style.css">
+  <script src="${base}events.js" defer></script>
   ${slug === "demo" ? "" : `<script src="${base}site.js" defer></script>`}</head>
-  <body><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
+  <body data-page="${slug==="demo"?"demo":slug==="deploy"?"deploy":slug.startsWith("guides")?"guide":slug?"feature":"home"}"><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
   <nav><a class="wide" href="${home}#features">${t("Features", "功能")}</a><a class="guide-nav" href="${hub}"${slug === "guides" ? ' aria-current="page"' : ""}>${t("Guides", "教程")}</a>
   <a data-sponsor href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("❤️ Sponsor", "❤️ 赞助作者")}</a>
   <a href="${deploy}">${t("Deploy", "部署")}</a>
   <a hreflang="${t("zh-CN", "en")}" href="${base}${zh ? "" : "zh/"}${suffix}">${t("中文", "EN")}</a>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>
   ${guide ? library.article(guide) : slug === "guides" ? library.index() : slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
-  <footer><span>Davflare · MIT</span><a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${hub}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
+  <footer><span>Davflare · MIT<br>${t("Anonymous site counts only. No search terms or file data.","官网仅统计匿名访问和操作次数，不收集搜索词或文件内容。")}</span><a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${hub}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
   </body></html>`;
   mkdirSync(dest + prefix, { recursive: true });
   writeFileSync(dest + prefix + "index.html", html);

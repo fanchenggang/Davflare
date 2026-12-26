@@ -40,7 +40,14 @@ import { ThemeModePreference, Density, FileTypeFilter, SortPref, usePersistedSta
 import { useFolderShortcuts, normalizeFolderPath } from "./app/shortcuts";
 import { Z_INDEX, warmShadow } from "./app/theme";
 import { useAuth, getApiBase } from "./app/auth";
-import { clearRecent, recentKey, pushRecent, RecentEntry, useRecent } from "./app/recent";
+import {
+  removeRecent,
+  clearRecent,
+  recentKey,
+  pushRecent,
+  RecentEntry,
+  useRecent,
+} from "./app/recent";
 import { strings, translate } from "./app/strings";
 import {
   albumPublishBlockReason,
@@ -96,7 +103,11 @@ function docsTitleFor(cwd: string): string {
   return cwd.split("/").filter(Boolean).pop() || translate("siteDocsHeading");
 }
 
+const WorkspaceHome = lazy(() => import("./WorkspaceHome"));
 function Main({
+  onGlobalSearch,
+  openBookmarks,
+  onOpenShortcut,
   compactNavigation = true,
   themeMode,
   onThemeModeChange,
@@ -112,6 +123,9 @@ function Main({
   onOpenApi,
   onContentScroll,
 }: {
+  onGlobalSearch?: () => void;
+  openBookmarks?: () => void;
+  onOpenShortcut?: (item: import("./app/shortcuts").FolderShortcut) => void;
   compactNavigation?: boolean;
   themeMode?: ThemeModePreference;
   onThemeModeChange?: (mode: ThemeModePreference) => void;
@@ -146,15 +160,9 @@ function Main({
   const [showPasteDialog, setShowPasteDialog] = useState(false);
   const [showWebDav, setShowWebDav] = useState(false);
   const [typeFilter, setTypeFilter] = useState<FileTypeFilter>("all");
-  const [showHidden, setShowHidden] = usePersistedState(
-    "flaredrive.showHidden",
-    false
-  );
-  const [density, setDensity] = usePersistedState<Density>(
-    "flaredrive.density",
-    "standard"
-  );
-  const [pendingOpen, setPendingOpen] = useState<string | null>(null);
+  const [showHidden, setShowHidden] = usePersistedState("flaredrive.showHidden", false);
+  const [density, setDensity] = usePersistedState<Density>("flaredrive.density", "standard");
+  const [pendingOpen, setPendingOpen] = useState<{ key: string; scope: string } | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -163,7 +171,7 @@ function Main({
   const [renameTarget, setRenameTarget] = useState<FileItem | null>(null);
   const [shareTarget, setShareTarget] = useState<FileItem | null>(null);
   const [collectTarget, setCollectTarget] = useState<FileItem | null>(null);
-  const [organize, setOrganize] = useState<{id:string; label:string}[]>();
+  const [organize, setOrganize] = useState<{ id: string; label: string }[]>();
   const [publish, setPublish] = useState<PublishRequest | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [detailsFile, setDetailsFile] = useState<FileItem | null>(null);
@@ -178,12 +186,9 @@ function Main({
     (update: (prev: Record<string, number>) => Record<string, number>) => void
   >(() => {});
   const clearSelectionRef = useRef<() => void>(() => {});
-  const onListingLoaded = useCallback(
-    (path: string, count: number) => {
-      folderCountsSetterRef.current((prev) => ({ ...prev, [path]: count }));
-    },
-    []
-  );
+  const onListingLoaded = useCallback((path: string, count: number) => {
+    folderCountsSetterRef.current((prev) => ({ ...prev, [path]: count }));
+  }, []);
   const onListingChanged = useCallback(() => {
     clearSelectionRef.current();
   }, []);
@@ -191,7 +196,8 @@ function Main({
     clearSelectionRef.current();
   }, []);
 
-  const cwd = route.kind === "folder" ? route.path : lastFolderPath.current;
+  const cwd =
+    route.kind === "folder" ? route.path : route.kind === "home" ? "" : lastFolderPath.current;
   const section: ExplorerSection =
     route.kind === "mounts" ||
     route.kind === "shares" ||
@@ -245,7 +251,7 @@ function Main({
     (event: React.UIEvent<HTMLDivElement>) => {
       onContentScroll?.(event.currentTarget.scrollTop > 8);
     },
-    [onContentScroll]
+    [onContentScroll],
   );
 
   useEffect(() => {
@@ -266,9 +272,7 @@ function Main({
   }, [navigate, route.kind, search]);
 
   const activeUploads = transferQueue.filter(
-    (task) =>
-      task.type === "upload" &&
-      ["pending", "in-progress", "paused"].includes(task.status)
+    (task) => task.type === "upload" && ["pending", "in-progress", "paused"].includes(task.status),
   ).length;
   const previousActive = useRef(0);
 
@@ -328,7 +332,7 @@ function Main({
       navigate({ kind: "folder", path: normalized });
       if (search) onSearchChange("");
     },
-    [navigate, onSearchChange, search]
+    [navigate, onSearchChange, search],
   );
 
   const openRecent = useCallback(
@@ -338,18 +342,21 @@ function Main({
         return;
       }
       navigateFolder(parentKey(entry.key));
-      setPendingOpen(entry.key);
+      setPendingOpen({ key: entry.key, scope: recentScope });
     },
-    [navigateFolder]
+    [navigateFolder, recentScope],
   );
 
-  const rememberFolder = useCallback((key: string) => {
-    const file = files.find((item) => item.key === key);
-    if (file?.isDir) {
-      pushRecent(recentScope, { key: file.key, name: file.name, isDir: true });
-    }
-    navigateFolder(key);
-  }, [files, navigateFolder, recentScope]);
+  const rememberFolder = useCallback(
+    (key: string) => {
+      const file = files.find((item) => item.key === key);
+      if (file?.isDir) {
+        pushRecent(recentScope, { key: file.key, name: file.name, isDir: true });
+      }
+      navigateFolder(key);
+    },
+    [files, navigateFolder, recentScope],
+  );
 
   const handleOpenMenu = useCallback(
     (position: { clientX: number; clientY: number }, file: FileItem) => {
@@ -359,7 +366,7 @@ function Main({
         file,
       });
     },
-    []
+    [],
   );
 
   const handleOpen = useCallback(
@@ -373,23 +380,20 @@ function Main({
         openFile(key).catch((error) => onNotify(errorMessage(error), "error"));
       }
     },
-    [files, onNotify, recentScope]
+    [files, onNotify, recentScope],
   );
 
   const previewSiblings = useMemo(() => {
     if (!previewFile) return [];
     const parent = parentKey(previewFile.key);
     return visibleFiles.filter(
-      (item) =>
-        !item.isDir &&
-        isPreviewable(item) &&
-        parentKey(item.key) === parent
+      (item) => !item.isDir && isPreviewable(item) && parentKey(item.key) === parent,
     );
   }, [previewFile, visibleFiles]);
 
   const enqueueToCwd = useCallback(
     (incoming: File[]) => enqueueToDir(incoming, cwd, takenForCwd),
-    [cwd, enqueueToDir, takenForCwd]
+    [cwd, enqueueToDir, takenForCwd],
   );
 
   useKeyboardShortcuts({
@@ -452,19 +456,22 @@ function Main({
             onNotify(translate("publishSiteOnlyFolder"), "error");
             return;
           }
-          window.setTimeout(() => setPublish({kind: "site", folder: file}), 50);
+          window.setTimeout(() => setPublish({ kind: "site", folder: file }), 50);
         } else if (action === "publishPodcast") {
-          if (file.isDir) window.setTimeout(() => setPublish({kind: "podcast", folder: file}), 50);
+          if (file.isDir)
+            window.setTimeout(() => setPublish({ kind: "podcast", folder: file }), 50);
         } else if (action === "publishDownloads") {
-          if (file.isDir) window.setTimeout(() => setPublish({kind: "downloads", folder: file}), 50);
+          if (file.isDir)
+            window.setTimeout(() => setPublish({ kind: "downloads", folder: file }), 50);
         } else if (action === "publishBookshelf") {
-          if (file.isDir) window.setTimeout(() => setPublish({kind: "bookshelf", folder: file}), 50);
+          if (file.isDir)
+            window.setTimeout(() => setPublish({ kind: "bookshelf", folder: file }), 50);
         } else if (action === "publishDir") {
           if (!file.isDir) {
             onNotify(translate("publishSiteOnlyFolder"), "error");
             return;
           }
-          window.setTimeout(() => setPublish({kind: "dir", folder: file}), 50);
+          window.setTimeout(() => setPublish({ kind: "dir", folder: file }), 50);
         } else if (action === "publishDocs") {
           const source: DocsPublishSource | null = file.isDir
             ? { kind: "folder", folder: file }
@@ -472,7 +479,7 @@ function Main({
               ? { kind: "files", files: [file], ignored: 0, title: docsTitleFor(cwd) }
               : null;
           if (!source) return;
-          window.setTimeout(() => setPublish({kind:"docs", source}), 50);
+          window.setTimeout(() => setPublish({ kind: "docs", source }), 50);
         } else if (action === "copy") {
           copyToClipboard([file.key]);
           onNotify(translate("copiedToClipboard"), "success");
@@ -484,33 +491,48 @@ function Main({
         onNotify(errorMessage(error), "error");
       }
     },
-    [shortcuts, copyToClipboard, cutToClipboard, handleOpen, navigateFolder, onNotify]
+    [shortcuts, copyToClipboard, cutToClipboard, handleOpen, navigateFolder, onNotify],
   );
 
-  const {
-    handleRenameSubmit,
-    handleConfirmDelete,
-    handlePaste,
-    handleMove,
-    handleDropOnFolder,
-  } = useFileOperations({
-    folderActive: route.kind === "folder",
-    cwd,
-    clipboard,
-    renameTarget,
-    confirmDelete,
-    moveTarget,
-    onNotify,
-    loadListing,
-    clearClipboard,
-    setSelectedKeys,
-    setFocusedKey,
-    setPreviewFile,
-    setMoveTarget,
-    setConfirmDelete,
-    setRenameTarget,
-    enqueueToDir,
-  });
+  const { handleRenameSubmit, handleConfirmDelete, handlePaste, handleMove, handleDropOnFolder } =
+    useFileOperations({
+      folderActive: route.kind === "folder",
+      cwd,
+      clipboard,
+      renameTarget,
+      confirmDelete,
+      moveTarget,
+      onNotify,
+      loadListing,
+      clearClipboard,
+      setSelectedKeys,
+      setFocusedKey,
+      setPreviewFile,
+      setMoveTarget,
+      setConfirmDelete,
+      setRenameTarget,
+      enqueueToDir,
+    });
+
+  const currentUser = useRef(username);
+  currentUser.current = username;
+  const enqueuePicked = useCallback(
+    (picked: File[]) => {
+      if (route.kind !== "home") {
+        enqueueToCwd(picked);
+        return;
+      }
+      const owner = username;
+      void fetchPath("")
+        .then((existing) => {
+          if (owner !== currentUser.current) return;
+          enqueueToDir(picked, "", new Set([...takenForCwd, ...existing.map((f) => f.name)]));
+          navigate({ kind: "folder", path: "" });
+        })
+        .catch((error) => onNotify(errorMessage(error), "error"));
+    },
+    [enqueueToCwd, enqueueToDir, route.kind, username, navigate, takenForCwd, onNotify],
+  );
 
   const openFilePicker = useCallback(() => {
     const input = document.createElement("input");
@@ -524,24 +546,24 @@ function Main({
       const picked = input.files ? Array.from(input.files) : [];
       input.value = "";
       input.remove();
-      if (picked.length) enqueueToCwd(picked);
+      if (!picked.length) return;
+      enqueuePicked(picked);
     };
     input.click();
-  }, [enqueueToCwd]);
+  }, [enqueuePicked]);
 
   const openFolderPicker = useCallback(async () => {
     const picked = await selectDirectoryFiles();
-    if (picked.length) enqueueToCwd(picked);
-  }, [enqueueToCwd]);
+    if (picked.length) enqueuePicked(picked);
+  }, [enqueuePicked]);
 
   const handleDownload = useCallback(
     (file: FileItem) => {
-      (file.isDir
-        ? downloadFolderArchive(file.key)
-        : downloadFile(file.key)
-      ).catch((error) => onNotify(errorMessage(error), "error"));
+      (file.isDir ? downloadFolderArchive(file.key) : downloadFile(file.key)).catch((error) =>
+        onNotify(errorMessage(error), "error"),
+      );
     },
-    [onNotify]
+    [onNotify],
   );
 
   const emptyMessage = useMemo(
@@ -551,9 +573,11 @@ function Main({
           variant="search"
           icon={<SearchOffIcon />}
           title={strings.noSearchResult}
-          actions={<Button variant="outlined" onClick={() => setTypeFilter("all")}>
-            {strings.resetFileFilter}
-          </Button>}
+          actions={
+            <Button variant="outlined" onClick={() => setTypeFilter("all")}>
+              {strings.resetFileFilter}
+            </Button>
+          }
         />
       ) : debouncedSearch ? (
         <EmptyState
@@ -585,7 +609,7 @@ function Main({
           }
         />
       ),
-    [debouncedSearch, onSearchChange, openFilePicker, typeFilter]
+    [debouncedSearch, onSearchChange, openFilePicker, typeFilter],
   );
 
   const handleSectionChange = (next: ExplorerSection) => {
@@ -597,27 +621,32 @@ function Main({
     }
   };
 
-  const cutKeys =
-    clipboard?.mode === "cut" ? new Set(clipboard.keys) : undefined;
-  const canPaste = Boolean(
-    clipboard && clipboard.keys.length > 0 && route.kind === "folder"
-  );
+  const cutKeys = clipboard?.mode === "cut" ? new Set(clipboard.keys) : undefined;
+  const canPaste = Boolean(clipboard && clipboard.keys.length > 0 && route.kind === "folder");
 
   useEffect(() => {
     if (!pendingOpen || listingPending) return;
-    const found = files.find((item) => item.key === pendingOpen);
+    if (pendingOpen.scope !== recentScope) {
+      setPendingOpen(null);
+      return;
+    }
+    if (route.kind !== "folder" || cwd !== parentKey(pendingOpen.key)) return;
+    const found = files.find((item) => item.key === pendingOpen.key);
     if (found) {
       if (isPreviewable(found)) setPreviewFile(found);
       else {
-        openFile(found.key).catch((error) =>
-          onNotify(errorMessage(error), "error")
-        );
+        openFile(found.key).catch((error) => onNotify(errorMessage(error), "error"));
       }
     } else {
-      onNotify(translate("recentMissing"), "error");
+      onNotify(translate("recentMissing"), "error", {
+        action: {
+          label: strings.removeShortcut,
+          onClick: () => removeRecent(recentScope, pendingOpen.key),
+        },
+      });
     }
     setPendingOpen(null);
-  }, [files, listingPending, onNotify, pendingOpen]);
+  }, [files, listingPending, onNotify, pendingOpen, route.kind, cwd, recentScope]);
 
   return (
     <Box
@@ -649,59 +678,82 @@ function Main({
             onNotify={onNotify}
           />
         )}
-        <ExplorerBar
-          onLibrary={() => setLibraryOpen(true)}
-          showSections={compactNavigation}
-          onOpenShortcut={async (item) => {
-            try {
-              await fetchPath(item.path);
-              onSearchChange("");
-              navigateFolder(item.path);
-            } catch {
-              onNotify(strings.shortcutUnavailable, "error", {
-                action: {
-                  label: strings.removeShortcut,
-                  onClick: () => shortcuts.remove(item.path),
-                },
-              });
-            }
-          }}
-          section={section}
-          onSectionChange={handleSectionChange}
-          onUploadFile={openFilePicker}
-          onUploadFolder={openFolderPicker}
-          onCreateFolder={() => setShowCreateFolder(true)}
-          onOpenTextPad={() => setShowTextPadDrawer(true)}
-          onOpenPasteShare={() => setShowPasteDialog(true)}
-          onPaste={handlePaste}
-          canPaste={canPaste}
-          clipboardCount={clipboard?.keys.length ?? 0}
-          clipboardMode={clipboard?.mode ?? null}
-          view={view}
-          onViewChange={onViewChange}
-          sort={sort}
-          onSortChange={onSortChange}
-          onOpenWebDav={() => setShowWebDav(true)}
-          onOpenApi={onOpenApi}
-          typeFilter={typeFilter}
-          onTypeFilterChange={setTypeFilter}
-          showHidden={showHidden}
-          onShowHiddenChange={setShowHidden}
-          density={density}
-          onDensityChange={setDensity}
-          recents={recents}
-          onClearRecent={() => clearRecent(recentScope)}
-          onOpenRecent={openRecent}
-        />
+        {route.kind !== "home" && (
+          <ExplorerBar
+            onLibrary={() => setLibraryOpen(true)}
+            showSections={compactNavigation}
+            onOpenShortcut={async (item) => {
+              try {
+                await fetchPath(item.path);
+                onSearchChange("");
+                navigateFolder(item.path);
+              } catch {
+                onNotify(strings.shortcutUnavailable, "error", {
+                  action: {
+                    label: strings.removeShortcut,
+                    onClick: () => shortcuts.remove(item.path),
+                  },
+                });
+              }
+            }}
+            section={section}
+            onSectionChange={handleSectionChange}
+            onUploadFile={openFilePicker}
+            onUploadFolder={openFolderPicker}
+            onCreateFolder={() => setShowCreateFolder(true)}
+            onOpenTextPad={() => setShowTextPadDrawer(true)}
+            onOpenPasteShare={() => setShowPasteDialog(true)}
+            onPaste={handlePaste}
+            canPaste={canPaste}
+            clipboardCount={clipboard?.keys.length ?? 0}
+            clipboardMode={clipboard?.mode ?? null}
+            view={view}
+            onViewChange={onViewChange}
+            sort={sort}
+            onSortChange={onSortChange}
+            onOpenWebDav={() => setShowWebDav(true)}
+            onOpenApi={onOpenApi}
+            typeFilter={typeFilter}
+            onTypeFilterChange={setTypeFilter}
+            showHidden={showHidden}
+            onShowHiddenChange={setShowHidden}
+            density={density}
+            onDensityChange={setDensity}
+            recents={recents}
+            onClearRecent={() => clearRecent(recentScope)}
+            onOpenRecent={openRecent}
+          />
+        )}
       </Box>
 
+      {route.kind === "home" && username && onGlobalSearch && onOpenShortcut && (
+        <Suspense fallback={<SectionLoading />}>
+          <WorkspaceHome
+            key={username}
+            user={username}
+            recents={recents}
+            shortcuts={shortcuts.items}
+            openFolder={onOpenShortcut}
+            openRecent={openRecent}
+            upload={openFilePicker}
+            navigate={navigate}
+            library={openBookmarks}
+            search={onGlobalSearch}
+            clear={() => clearRecent(recentScope)}
+          />
+        </Suspense>
+      )}
       {route.kind === "mounts" && (
         <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto" }}>
           {config?.mountsEnabled ? (
             <Suspense fallback={<SectionLoading />}>
               <MountPanel mode="browse" route={route} navigate={navigate} />
             </Suspense>
-          ) : <Box sx={{ p: 3 }}><a href="#/">{strings.files}</a></Box>}
+          ) : (
+            <Box sx={{ p: 3 }}>
+              <a href="#/">{strings.files}</a>
+            </Box>
+          )}
         </Box>
       )}
       {route.kind === "trash" && (
@@ -766,6 +818,7 @@ function Main({
           <Suspense fallback={<SectionLoading />}>
             {config?.mountsEnabled && <MountPanel mode="settings" navigate={navigate} />}
             <SettingsView
+              startupUser={!compactNavigation ? (username ?? undefined) : undefined}
               themeMode={themeMode}
               onThemeModeChange={onThemeModeChange}
               onNotify={onNotify}
@@ -867,11 +920,7 @@ function Main({
         </>
       )}
 
-      <WebDavPanel
-        open={showWebDav}
-        onClose={() => setShowWebDav(false)}
-        onNotify={onNotify}
-      />
+      <WebDavPanel open={showWebDav} onClose={() => setShowWebDav(false)} onNotify={onNotify} />
 
       <CreateFolderDialog
         open={showCreateFolder}
@@ -906,9 +955,7 @@ function Main({
       <FileActionSheet
         shortcutPinned={Boolean(
           contextMenu &&
-            shortcuts.items.some(
-              (item) => item.path === normalizeFolderPath(contextMenu.file.key)
-            )
+          shortcuts.items.some((item) => item.path === normalizeFolderPath(contextMenu.file.key)),
         )}
         file={contextMenu?.file ?? null}
         anchorPosition={contextMenu ? { top: contextMenu.y, left: contextMenu.x } : null}
@@ -1001,8 +1048,7 @@ function Main({
               py: 2,
               borderRadius: 2,
               backgroundColor: "background.paper",
-              boxShadow: (theme) =>
-                warmShadow(theme.palette.mode === "dark", "0 8px 24px", 0.12),
+              boxShadow: (theme) => warmShadow(theme.palette.mode === "dark", "0 8px 24px", 0.12),
             }}
           >
             <Typography variant="h6" sx={{ fontWeight: 700 }}>
@@ -1059,6 +1105,15 @@ function Main({
 
       <MobileNav
         visible={selectedKeys.length === 0}
+        homeActive={route.kind === "home"}
+        onHome={
+          !compactNavigation
+            ? () => {
+                onSearchChange("");
+                navigate({ kind: "home" });
+              }
+            : undefined
+        }
         filesActive={route.kind === "folder"}
         onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
         onUploadFile={openFilePicker}
@@ -1068,20 +1123,29 @@ function Main({
         onOpenPasteShare={() => setShowPasteDialog(true)}
       />
 
-      {organize && <OrganizeDialog files items={organize} onApply={moveFiles} onClose={() => {
-        setOrganize(undefined);
-        setSelectedKeys([]);
-        void loadListing();
-      }} />}
+      {organize && (
+        <OrganizeDialog
+          files
+          items={organize}
+          onApply={moveFiles}
+          onClose={() => {
+            setOrganize(undefined);
+            setSelectedKeys([]);
+            void loadListing();
+          }}
+        />
+      )}
       <MultiSelectToolbar
         onOrganize={() => {
           const picked = new Set(selectedKeys);
-          const batch = files.filter(f => picked.has(f.key) && !f.isDir && !f.key.startsWith("sites/"));
+          const batch = files.filter(
+            (f) => picked.has(f.key) && !f.isDir && !f.key.startsWith("sites/"),
+          );
           if (!batch.length || batch.length > 50 || batch.length !== picked.size) {
             onNotify(strings.aiFilesLimit, "info");
             return;
           }
-          setOrganize(batch.map(f => ({id:f.key,label:f.name})));
+          setOrganize(batch.map((f) => ({ id: f.key, label: f.name })));
         }}
         selectedKeys={selectedKeys}
         onClose={() => setSelectedKeys([])}
@@ -1136,7 +1200,7 @@ function Main({
             onNotify(translate("publishSiteOnlyFolder"), "error");
             return;
           }
-          setPublish({kind: "site", folder: file});
+          setPublish({ kind: "site", folder: file });
         }}
         onPublishDir={() => {
           if (selectedKeys.length !== 1) return;
@@ -1145,7 +1209,7 @@ function Main({
             onNotify(translate("publishSiteOnlyFolder"), "error");
             return;
           }
-          setPublish({kind: "dir", folder: file});
+          setPublish({ kind: "dir", folder: file });
         }}
         canPublishDocs={
           flags.sites &&
@@ -1163,16 +1227,19 @@ function Main({
           const { docs, ignored } = partitionMarkdownFiles(selected);
           if (docs.length === 0) {
             if (selected.length === 1 && selected[0].isDir) {
-              setPublish({kind:"docs", source:{ kind: "folder", folder: selected[0] }});
+              setPublish({ kind: "docs", source: { kind: "folder", folder: selected[0] } });
             }
             return;
           }
-          setPublish({kind:"docs", source:{
-            kind: "files",
-            files: docs,
-            ignored: ignored + (selectedKeys.length - selected.length),
-            title: docsTitleFor(cwd),
-          }});
+          setPublish({
+            kind: "docs",
+            source: {
+              kind: "files",
+              files: docs,
+              ignored: ignored + (selectedKeys.length - selected.length),
+              title: docsTitleFor(cwd),
+            },
+          });
         }}
         canPublishAlbum={
           flags.sites &&
@@ -1191,7 +1258,8 @@ function Main({
             onNotify(reason, "error");
             return;
           }
-          setPublish({kind:"album",
+          setPublish({
+            kind: "album",
             images,
             ignored: ignored + (selectedKeys.length - selected.length),
           });
@@ -1204,7 +1272,7 @@ function Main({
         onPublishPodcast={() => {
           if (selectedKeys.length !== 1) return;
           const file = files.find((item) => item.key === selectedKeys[0]);
-          if (file?.isDir) setPublish({kind: "podcast", folder: file});
+          if (file?.isDir) setPublish({ kind: "podcast", folder: file });
         }}
         canPublishDownloads={
           flags.sites &&
@@ -1214,7 +1282,7 @@ function Main({
         onPublishDownloads={() => {
           if (selectedKeys.length !== 1) return;
           const file = files.find((item) => item.key === selectedKeys[0]);
-          if (file?.isDir) setPublish({kind: "downloads", folder: file});
+          if (file?.isDir) setPublish({ kind: "downloads", folder: file });
         }}
         canPublishBookshelf={
           flags.sites &&
@@ -1224,7 +1292,7 @@ function Main({
         onPublishBookshelf={() => {
           if (selectedKeys.length !== 1) return;
           const file = files.find((item) => item.key === selectedKeys[0]);
-          if (file?.isDir) setPublish({kind: "bookshelf", folder: file});
+          if (file?.isDir) setPublish({ kind: "bookshelf", folder: file });
         }}
       />
     </Box>

@@ -8,7 +8,7 @@
 
 The Sponsor registration form is served by a separate Worker under `https://davflare.com/sponsor/`. Keep the page and center links under that path.
 
-The official site uses the `davflare-site` Worker with static assets only. Cloudflare Workers Builds watches the GitHub repository’s `main` branch. Changes to `website/*` (except this README), `docs/screenshots/*` or `public/logo144.png` trigger a production build. Branch previews are disabled. The Git connection and watch paths live in the Worker’s **Settings → Build**.
+The official site uses the `davflare-site` Worker with static assets and an isolated counter at `/events`. Cloudflare Workers Builds watches the GitHub repository’s `main` branch. Changes to `website/*` (except this README), `docs/screenshots/*` or `public/logo144.png` trigger a production build. Branch previews are disabled. The Git connection and watch paths live in the Worker’s **Settings → Build**.
 
 | Setting | Value |
 | --- | --- |
@@ -31,7 +31,7 @@ npx wrangler deploy --config website/wrangler.toml --dry-run
 npx wrangler deploy --config website/wrangler.toml
 ```
 
-Only `dist-site/` is published. The root `wrangler.toml` deploys the private drive as a separate Worker. Existing Pages projects use `pages/wrangler.toml`. For a fork, change the Worker name and custom domains before deploying. The manual GitHub Pages workflow remains available as an alternative after enabling Pages for GitHub Actions.
+Wrangler publishes the static files from `dist-site/` alongside `website/worker.mjs`. A GitHub Pages build publishes the static files alone. The root `wrangler.toml` deploys the private drive as a separate Worker. Existing Pages projects use `pages/wrangler.toml`. For a fork, change the Worker name and custom domains before deploying. The manual GitHub Pages workflow remains available as an alternative after enabling Pages for GitHub Actions.
 
 **Description**
 Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian publishing, independent bookmarks and AI-assisted organization.
@@ -44,7 +44,7 @@ Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian pub
 - Use the [Workers deploy button and Pages migration guide](../docs/deploy.md) in deployment announcements.
 - Record a two-device Obsidian sync and publish only the public notes.
 - Show WebDAV bookmark sync and JSON export in a separate walkthrough.
-- Track unique visitors, stars, forks and referral sources every two weeks. Do not collect drive or extension user activity.
+- Compare anonymous event totals with GitHub star snapshots and confirmed sponsorship totals every two weeks. Visitor identities and referral URLs are outside this report.
 
 ## Bilingual guides and search
 
@@ -57,3 +57,13 @@ Add paired Markdown files under `website/guides/en/` and `website/guides/zh/` wi
 - For URL-prefix verification, set the public meta tag content in the Workers **build environment** as `GOOGLE_SITE_VERIFICATION` or `BING_SITE_VERIFICATION`. Rebuild and verify the root homepage. Domain verification via DNS can also be used. Never put an account credential here.
 - Submit `https://davflare.com/sitemap.xml` to the verified properties after publishing. Inspect the homepages and a translated guide pair. Compare non-brand impressions and clicks by page and language over the next 28 days.
 - The canonical host is `davflare.com`. In Cloudflare Single Redirects, match `http.host eq "www.davflare.com"` and redirect to `concat("https://davflare.com", http.request.uri.path)` with status 301 and query preservation enabled. Check a nested guide path with a query. Keep the apex sponsor route on its dedicated Worker. Static [asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) do not match source domains.
+
+## Anonymous product site counts
+
+Only the two official website hosts send events. A request contains three enum values, `page`, `event` and `language`. No credentials or referrer are sent. The site stores UTC daily totals in the `DailyCounts` SQLite Durable Object. It does not store IP addresses, cookies, raw request bodies, file names, URLs or search terms. Older totals are pruned on the next write after 90 full days. Keep request logging off and review any account-level logging separately. A disabled or unavailable counter cannot block navigation.
+
+Run `node --test website/events.test.mjs` and `npx wrangler deploy -c website/wrangler.toml --dry-run` before publishing. Maintain the separate `/sponsor/*` route. The migration tag creates the counter on first deployment. Set a private random `COUNTS_READ_TOKEN` as a Worker secret for a maintainer. Without it, GET returns 404. Set `DISABLE_COUNTS=1` to stop reading and writing, and omit the events script to stop sending. Preserve the binding and migration when rolling back the frontend.
+
+For local reporting, use a private directory outside this repository. Read the official `/events` endpoint with a Bearer token from a trusted client and save the returned aggregate JSON as `counts.json`. Keep a separate `stars.json` object mapping UTC dates to observed GitHub star totals. For example, `{"2026-05-01":10,"2026-05-29":13}` uses fictional snapshots. Run `node website/report.mjs /private/counts.json /private/stars.json 2026-05-29` with the first day **excluded** from the report as the final argument. The default excludes today.
+
+Record snapshots every 14 days. Compare the last 28 complete days with the preceding 28. Match the dates to the sponsor admin report. Missing star snapshots and empty windows are unknown. Check daysWithCounts for partial data and document outages or campaigns before comparing. Counts include repeated visits and can include bots. Demo starts and completions count once per guided task round. Clicks indicate outbound intent only. A GitHub click cannot establish a Star, a successful deployment or a payment.

@@ -12,12 +12,14 @@ dialog.innerHTML = `<div class="sp-box">
   <span class="sp-medal" aria-hidden="true" hidden></span>
   <span class="sp-rank" hidden>${t("Davflare 赞助者", "Davflare Sponsor")}</span>
   <div class="sp-heading"><strong class="sp-title" id="sponsor-title"></strong><button type="button" aria-label="${t("关闭", "Close")}" class="sp-close">×</button></div>
-  <p class="sp-intro">${t("全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。", "All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key.")}</p>
+  <p class="sp-intro">${t("帮助维护同步、书签和备份恢复。全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。", "Support sync, bookmarks and recovery. All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key.")}</p>
   <p class="sp-message" hidden>${t("你的赞助让我能继续用心打磨 Davflare。", "Your sponsorship gives me more time to improve Davflare.")}</p>
   <div class="sp-links"><a class="sp-apply" href="${sponsorLink(zh)}" target="_blank" rel="noreferrer">${t("申请赞助", "Sponsor the author")} ↗</a>
   <a class="sp-support" href="${sponsorLink(zh, true)}" target="_blank" rel="noreferrer">${t("赞助者服务", "Sponsor support")} <span aria-hidden="true">↗</span></a></div>
   <p class="sp-scope"></p>
-  <textarea aria-label="Sponsor Key" placeholder="Sponsor Key · DFSP1.…" rows="3" spellcheck="false" autocomplete="off"></textarea>
+  <button class="sp-theme" type="button" hidden></button>
+  <details class="sp-key"><summary>${t("已有 Sponsor Key？", "Already have a Sponsor Key?")}</summary>
+  <textarea aria-label="Sponsor Key" placeholder="Sponsor Key · DFSP1.…" rows="3" spellcheck="false" autocomplete="off"></textarea></details>
   <div role="status"></div>
   <div class="sp-footer"><div class="sp-scope sp-details" hidden><span class="sp-state"></span><span class="sp-origin"></span><span class="sp-cached" hidden>${t("暂时无法同步，显示缓存状态。", "Sync unavailable. Showing cached status.")}</span></div>
     <button type="button" class="sp-submit"></button>
@@ -27,6 +29,37 @@ const field = dialog.querySelector("textarea"),
   action = dialog.querySelector(".sp-submit"),
   statusLine = dialog.querySelector("[role=status]");
 const scope = dialog.querySelector(".sp-scope");
+const themeButton = dialog.querySelector(".sp-theme");
+const duskKey = () => "davflare.dusk" + (driveOrigin ? ":" + driveOrigin : "");
+function showTheme() {
+  const pref = duskKey();
+  let dusk = false;
+  try {
+    dusk = active && localStorage.getItem(pref) === "1";
+  } catch {}
+  document.documentElement.classList.toggle("sponsor-dusk", dusk);
+  themeButton.hidden = !active;
+  themeButton.textContent = dusk
+    ? t("恢复默认配色", "Restore default colors")
+    : t("✦ 使用暮光纪念配色", "✦ Use Dusk colors");
+  themeButton.setAttribute("aria-pressed", String(dusk));
+  dialog.classList.toggle("has-badge", active);
+  dialog.querySelector(".sp-key").hidden = active;
+}
+themeButton.onclick = () => {
+  try {
+    localStorage.setItem(
+      duskKey(),
+      document.documentElement.classList.contains("sponsor-dusk") ? "0" : "1",
+    );
+    showTheme();
+  } catch {
+    statusLine.textContent = t("本地存储不可用", "Local storage unavailable");
+  }
+};
+window.addEventListener("storage", (e) => {
+  if (e.key === duskKey()) showTheme();
+});
 let active = false;
 let offline = false;
 let client;
@@ -66,6 +99,7 @@ function render(state) {
   action.classList.toggle("retry", offline);
   box.querySelector(".sp-cached").hidden = !offline;
   scope.hidden = active;
+  showTheme();
   field.hidden = active;
   field.disabled = offline;
   if (!active)
@@ -154,13 +188,18 @@ action.onclick = async () => {
       if (
         active &&
         !confirm(
-          t("从所有连接此网盘的客户端移除徽章？", "Remove the badge for all clients on this drive?"),
+          t(
+            "从所有连接此网盘的客户端移除徽章？",
+            "Remove the badge for all clients on this drive?",
+          ),
         )
       )
         return;
       await client.change(active ? null : field.value);
-    } else if (active) await removeBadge();
-    else if (!(await saveBadge(field.value))) throw Error("400");
+    } else if (active) {
+      if (!confirm(t("从本机移除赞助徽章？", "Remove the sponsor badge from this device?"))) return;
+      await removeBadge();
+    } else if (!(await saveBadge(field.value))) throw Error("400");
     if (current !== generation) return;
     field.value = "";
     statusLine.textContent = "";

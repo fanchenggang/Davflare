@@ -55,7 +55,7 @@ export function renderAlbumPage(options: {
     .map((image, index) => {
       const src = escapeHtml(image.src);
       const name = escapeHtml(image.name);
-      return `<li><button type="button" class="tile" data-i="${index}"><img src="${src}" alt="${name}"><span>${name}</span></button></li>`;
+      return `<li><button type="button" class="tile" data-i="${index}"><img src="${src}" alt="${name}" loading="${index<3?"eager":"lazy"}" decoding="async"><span>${name}</span></button></li>`;
     })
     .join("");
   const payload = safeJson(

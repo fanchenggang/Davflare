@@ -1,3 +1,4 @@
+main = "worker.mjs"
 # Public product site only. The drive uses the root Pages configuration.
 name = "davflare-site"
 compatibility_date = "2026-10-01"
@@ -12,3 +13,16 @@ routes = [
 directory = "../dist-site"
 html_handling = "auto-trailing-slash"
 not_found_handling = "none"
+binding = "ASSETS"
+run_worker_first = ["/events"]
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "COUNTS"
+class_name = "DailyCounts"
+
+[[migrations]]
+tag = "site-counts-v1"
+new_sqlite_classes = ["DailyCounts"]

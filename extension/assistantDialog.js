@@ -233,7 +233,15 @@ var AssistantDialog = (() => {
             { type: "button", disabled: true },
           );
           output.onchange = () => {
-            apply.disabled = !choices.some((c) => c.check.checked);
+            const count = choices.filter((c) => c.check.checked).length;
+            apply.disabled = !count;
+            apply.textContent =
+              tr("应用勾选的分类", "Apply checked folders") +
+              " (" +
+              count +
+              "/" +
+              choices.length +
+              ")";
           };
           apply.onclick = async () => {
             const changes = choices.filter((c) => c.check.checked);

@@ -395,6 +395,12 @@ function FileGrid({
         mx: 0.75,
         height: enabled ? range.pitch : undefined,
         minHeight: density === "compact" ? 36 : 44,
+        "&:focus-visible": {
+          outline: "2px solid",
+          outlineColor: "primary.main",
+          outlineOffset: -2,
+        },
+        "&:hover": { bgcolor: "action.hover" },
         borderRadius: 1.5,
         gap: 0.75,
         opacity: dimmedKeys?.has(file.key) ? 0.5 : 1,

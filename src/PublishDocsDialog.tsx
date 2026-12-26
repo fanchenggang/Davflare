@@ -16,6 +16,7 @@ import {
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
+import { useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
 import {
   DocsPrepared,
@@ -70,6 +71,7 @@ function PublishDocsDialog({
   const [progress, setProgress] = useState<DocsPublishProgress | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [publishedSlug, setPublishedSlug] = useState("");
+  const { sitesHost } = useFeatures();
   const slugGuard = useSiteSlugGuard("docs", null, { slug, enabled: open && !busy && !resultUrl });
   const [publishedCount, setPublishedCount] = useState(0);
 
@@ -252,19 +254,46 @@ function PublishDocsDialog({
                     })}
                   </Typography>
                 ) : null}
-                {prepared && <>
-                  <details><summary>{getLang()==="zh"?"公开内容清单":"Public files"}</summary>
-                    <Box component="ul" sx={{maxHeight:200,overflow:"auto",overflowWrap:"anywhere"}}>
-                      {[...prepared.docs,...prepared.images].map(f=><li key={f.key}>{f.key}</li>)}
-                    </Box>
-                  </details>
-                  <label>{getLang()==="zh"?"阅读主题":"Reading theme"}{" "}
-                    <select value={theme} onChange={e=>setTheme(e.target.value==="ink"?"ink":"default")}>
-                      <option value="default">{getLang()==="zh"?"默认":"Default"}</option>
-                      <option value="ink">{getLang()==="zh"?"墨色衬线":"Ink & serif"}</option>
-                    </select>
-                  </label>
-                </>}
+                {prepared && (
+                  <>
+                    <Alert
+                      severity={sitesHost ? "info" : "warning"}
+                      sx={{ overflowWrap: "anywhere" }}
+                    >
+                      {sitesHost
+                        ? (getLang() === "zh" ? "发布目标 · " : "Destination · ") +
+                          (isValidSiteSlug(slug.trim().toLowerCase())
+                            ? siteUrl(sitesHost, slug.trim().toLowerCase())
+                            : sitesHost)
+                        : getLang() === "zh"
+                          ? "未配置独立站点域名，发布后暂无公开地址。"
+                          : "Configure a separate sites host for a public address."}
+                    </Alert>
+                    <details>
+                      <summary>{getLang() === "zh" ? "公开内容清单" : "Public files"}</summary>
+                      <Box
+                        component="ul"
+                        sx={{ maxHeight: 200, overflow: "auto", overflowWrap: "anywhere" }}
+                      >
+                        {[...prepared.docs, ...prepared.images].map((f) => (
+                          <li key={f.key}>{f.key}</li>
+                        ))}
+                      </Box>
+                    </details>
+                    <label>
+                      {getLang() === "zh" ? "阅读主题" : "Reading theme"}{" "}
+                      <select
+                        value={theme}
+                        onChange={(e) => setTheme(e.target.value === "ink" ? "ink" : "default")}
+                      >
+                        <option value="default">{getLang() === "zh" ? "默认" : "Default"}</option>
+                        <option value="ink">
+                          {getLang() === "zh" ? "墨色衬线" : "Ink & serif"}
+                        </option>
+                      </select>
+                    </label>
+                  </>
+                )}
                 {source?.kind === "folder" ? (
                   <Typography variant="body2" color="text.secondary">
                     {strings.publishDocsFolderNote}
@@ -292,7 +321,9 @@ function PublishDocsDialog({
                 ) : null}
                 {prepared && prepared.shortenedImages > 0 ? (
                   <Typography variant="body2" color="text.secondary">
-                    {translate("publishDocsImageNamesShortened", { count: prepared.shortenedImages })}
+                    {translate("publishDocsImageNamesShortened", {
+                      count: prepared.shortenedImages,
+                    })}
                   </Typography>
                 ) : null}
                 {prepared ? (
@@ -307,16 +338,18 @@ function PublishDocsDialog({
                       {progressText(progress)}
                     </Typography>
                     <LinearProgress
-                      variant={progress && progress.phase === "upload" ? "determinate" : "indeterminate"}
+                      variant={
+                        progress && progress.phase === "upload" ? "determinate" : "indeterminate"
+                      }
                       value={percent}
                     />
                   </Box>
                 ) : null}
                 {error ? <Alert severity="error">{error}</Alert> : null}
                 {slugGuard.conflict ? (
-                <Alert severity="warning">{slugGuard.conflict.message}</Alert>
-              ) : null}
-              {prepared ? (
+                  <Alert severity="warning">{slugGuard.conflict.message}</Alert>
+                ) : null}
+                {prepared ? (
                   <TextField
                     autoFocus
                     fullWidth

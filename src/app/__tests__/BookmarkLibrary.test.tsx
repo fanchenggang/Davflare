@@ -46,6 +46,9 @@ test("Web client opens an extension library, edits, adds, searches, trashes and 
   const fill = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   await screen.findByText("Guide");
+  click("Compact list");
+  expect(localStorage.getItem("davflare.library.compact")).toBe("1");
+  click("Card view");
   click("Edit Guide");
   expect(document.activeElement).toBe(screen.getByLabelText("Title"));
   fireEvent.keyDown(screen.getByLabelText("Title"), { key: "Escape" });

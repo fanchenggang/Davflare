@@ -177,7 +177,9 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
       showBanner(bookmarksPermissionDeniedMessage());
       return;
     }
+    const scope = state.scope;
     var tree = await chrome.bookmarks.getTree();
+    if (scope !== state.scope) return showBanner(t.errConflict);
     var incoming = [];
     function walk(nodes, folderPath) {
       for (var i = 0; i < nodes.length; i++) {
@@ -203,6 +205,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
 
     const stats = {};
     const next = Bookmarks.mergeModels(state.model, { bookmarks: incoming }, stats);
+    if (!(await reviewBookmarkImport(next, stats, incoming.length))) return;
     if (await Studio.commit(next) === "saved")
       flashStatus(fmt(t.importSummary, { total: incoming.length, ...stats }));
   }
@@ -243,7 +246,9 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
       return;
     }
     const stats = {};
+    if (state.scope !== LibraryTools.scope(made.cfg)) return showBanner(t.errConflict);
     const next = Bookmarks.mergeModels(state.model, result.model, stats);
+    if (!(await reviewBookmarkImport(next, stats, result.model.bookmarks.length))) return;
     if (await Studio.commit(next) === "saved")
       flashStatus(fmt(t.importSummary, { total: result.model.bookmarks.length, ...stats }));
   }
