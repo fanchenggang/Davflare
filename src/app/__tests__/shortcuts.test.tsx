@@ -237,6 +237,7 @@ test("breadcrumb and folder menu expose a working pin/unpin action", () => {
         cwd="docs/"
         onNavigate={vi.fn()}
         stats=""
+        itemCount={0}
         searchScope="folder"
         onSearchScopeChange={vi.fn()}
         searchQuery=""
@@ -267,4 +268,64 @@ test("breadcrumb and folder menu expose a working pin/unpin action", () => {
     "shortcut",
     expect.objectContaining({ key: "docs" }),
   );
+});
+
+test("mobile path actions keep stats, pins and sibling navigation available", async () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  }));
+  const transfer = await import("../transfer");
+  const fetch = vi
+    .spyOn(transfer, "fetchPath")
+    .mockResolvedValueOnce([
+      {
+        key: "other",
+        name: "Other",
+        isDir: true,
+        size: 0,
+        uploaded: "",
+        contentType: "application/x-directory",
+      },
+    ])
+    .mockRejectedValueOnce(new Error("offline"));
+  const navigate = vi.fn(),
+    notify = vi.fn();
+  try {
+    render(
+      <FolderShortcutsProvider>
+        <PathBar
+          cwd="docs/"
+          onNavigate={navigate}
+          stats="3 folders, 4 files"
+          itemCount={7}
+          searchScope="folder"
+          searchQuery="docs"
+          onSearchScopeChange={vi.fn()}
+          onNotify={notify}
+        />
+      </FolderShortcutsProvider>,
+    );
+    fireEvent.click(screen.getByText("7 项"));
+    expect(screen.getByText("3 folders, 4 files")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(strings.pathActions));
+    fireEvent.click(screen.getByText(strings.addShortcut));
+    expect(loadShortcuts(scope())).toEqual([{ path: "docs/", name: "docs" }]);
+    fireEvent.click(screen.getByLabelText(strings.pathActions));
+    fireEvent.click(screen.getByText(strings.copyPath));
+    expect(notify).toHaveBeenCalledWith(strings.copyFailed, "error");
+    fireEvent.click(screen.getByLabelText(strings.siblingFolders));
+    fireEvent.click(await screen.findByText("Other"));
+    expect(navigate).toHaveBeenCalledWith("other");
+    fireEvent.click(screen.getByLabelText(strings.siblingFolders));
+    expect(
+      await screen.findByText(strings.noSiblingFolder),
+    ).toBeInTheDocument();
+  } finally {
+    fetch.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Davflare</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="start.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon48.png" width="34" height="34" alt="" /><strong
+        >Davflare</strong
+      >
+      <a id="library" href="bookmarks.html?view=bookmarks">Full library</a>
+      <a id="settings" href="bookmarks.html?view=settings">Settings</a>
+    </header>
+    <main>
+      <h1 id="heading">Open a bookmark</h1>
+      <label class="search">
+        <svg
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="6.6" />
+          <path d="m15 15 6 6" />
+        </svg>
+        <input id="query" type="search" spellcheck="false" autocomplete="off" />
+      </label>
+      <div class="toolbar">
+        <nav>
+          <button id="pinned">Pinned</button
+          ><button id="later">Read later</button
+          ><button id="visited">Recent</button>
+        </nav>
+        <span id="sync" role="status"></span
+        ><button id="refresh" hidden>Retry</button>
+      </div>
+      <div id="links"></div>
+      <p id="empty" hidden></p>
+      <button id="more" hidden>Show more</button>
+    </main>
+    <script src="url.js"></script>
+    <script src="bookmarks.js"></script>
+    <script src="libraryTools.js"></script>
+    <script src="dav.js"></script>
+    <script src="start.js"></script>
+  </body>
+</html>

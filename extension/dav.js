@@ -262,6 +262,8 @@ var DavflareDav = (function () {
       return { ok: false, kind: mapStatusKind(res.status), status: res.status };
     }
 
+    // A sidecar changed independently of this HTML must not be silently replaced.
+    let lastPair;
     /**
      * Load the bookmark library. Fetches html + json in parallel (#69).
      * options.ifNoneMatch → conditional GET; 304 yields { notModified: true }.
@@ -328,6 +330,10 @@ var DavflareDav = (function () {
           return { ok: false, kind: "invalidMetadata" };
         }
       }
+      lastPair = {
+        html: html.etag,
+        metadata: jres.status === 404 ? null : etagForIfMatch(jres.etag) || undefined,
+      };
       return {
         ok: true,
         missing: Boolean(html.missing),
@@ -335,6 +341,67 @@ var DavflareDav = (function () {
         etag: html.etag,
         jsonText: jsonText,
       };
+    }
+
+    // Only keep a repair copy after the HTML commit failed to pair with JSON.
+    // The Web client uses the current tab. Extension pages and the worker share
+    // extension-local storage. No password, session token or auth header is stored.
+    const recoveryKey = "davflare.pending." + JSON.stringify([base, basePath, opts.recoveryUser ?? username]);
+    const extensionStore = opts.recoveryUser === undefined && globalThis.chrome?.storage?.local;
+    async function pendingWrite() {
+      try {
+        const saved = extensionStore
+          ? (await extensionStore.get([recoveryKey]))[recoveryKey]
+          : opts.recoveryUser !== undefined && JSON.parse(sessionStorage.getItem(recoveryKey));
+        if (saved?.revision && JSON.parse(saved.json).davflareRevision === saved.revision) return saved;
+      } catch { /* unavailable storage or malformed local draft */ }
+      return null;
+    }
+    async function rememberPending(saved) {
+      try {
+        if (extensionStore) await extensionStore.set({ [recoveryKey]: saved });
+        else if (opts.recoveryUser !== undefined) sessionStorage.setItem(recoveryKey, JSON.stringify(saved));
+        else return false;
+        return true;
+      } catch { return false; }
+    }
+    async function forgetPending(saved) {
+      if ((await pendingWrite())?.revision !== saved.revision) return;
+      if (extensionStore) await extensionStore.remove(recoveryKey);
+      else sessionStorage.removeItem(recoveryKey);
+    }
+    async function retryMetadata(saved) {
+      // Read the sidecar first, then validate the paired HTML immediately before
+      // the conditional PUT. Never replay an entire stale HTML document.
+      const meta = await request("GET", dir + JSON_PATH);
+      if (!meta.ok && meta.status !== 404) return { ok: false, kind: meta.kind };
+      const html = await getFile(HTML_PATH, { headers: { Range: "bytes=0-" } });
+      if (!html.ok) return html;
+      const marker = /<!-- Davflare revision ([\w-]+) paired -->\s*$/.exec(html.text || "");
+      if (!marker || marker[1] !== saved.revision || !html.etag ||
+          (saved.etag && saved.etag !== html.etag) ||
+          JSON.parse(saved.json).davflareRevision !== saved.revision)
+        return { ok: false, kind: "conflict" };
+      let metaEtag = meta.etag;
+      if (meta.text !== saved.json) {
+        if (saved.previousMetadata !== undefined &&
+            (meta.status === 404 ? null : meta.etag || undefined) !== saved.previousMetadata)
+          return { ok: false, kind: "conflict" };
+        const match = etagForIfMatch(meta.etag);
+        if (meta.status !== 404 && !match) return { ok: false, kind: "conflict" };
+        const result = await request("PUT", dir + JSON_PATH, {
+          body: saved.json,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            ...(meta.status === 404 ? { "If-None-Match": "*" } : { "If-Match": match }),
+          },
+        });
+        if (!result.ok) return { ok: false, kind: result.kind };
+        metaEtag = result.etag;
+      }
+      lastPair = { html: html.etag, metadata: etagForIfMatch(metaEtag) || undefined };
+      await forgetPending(saved);
+      return { ok: true, etag: html.etag, jsonSaved: true };
     }
 
     /** Write html (with If-Match when we know the etag), then json best-effort. */
@@ -364,13 +431,25 @@ var DavflareDav = (function () {
       if (res.status === 412) return { ok: false, kind: "conflict" };
       if (!res.ok) return { ok: false, kind: res.kind, status: res.status };
 
+      const previousMetadata = lastPair && lastPair.html === (payload.etag || null)
+        ? lastPair.metadata : undefined;
       var jsonSaved = false;
       if (typeof payload.json === "string") {
         var jres = await request("PUT", dir + JSON_PATH, {
           body: json,
-          headers: { "Content-Type": "application/json; charset=utf-8" },
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            ...(previousMetadata === null ? { "If-None-Match": "*" }
+              : previousMetadata ? { "If-Match": previousMetadata } : {}),
+          },
         });
         jsonSaved = jres.ok;
+        if (jsonSaved) lastPair = { html: res.etag, metadata: etagForIfMatch(jres.etag) || undefined };
+      }
+      if (!jsonSaved && json && json !== payload.json) {
+        const pending = { revision: JSON.parse(json).davflareRevision, json, etag: res.etag, previousMetadata };
+        const stored = await rememberPending(pending);
+        return { ok: true, jsonSaved: false, etag: res.etag, pending, stored };
       }
       return { ok: true, jsonSaved: jsonSaved, etag: res.etag || null };
     }
@@ -379,6 +458,7 @@ var DavflareDav = (function () {
       deleteFile: deleteFile,
       ensureDir: ensureDir,
       getFile: getFile,
+      pendingWrite, retryMetadata, forgetPending,
       getBookmarks: getBookmarks,
       paths: { root: root, dir: dir, html: dir + HTML_PATH, json: dir + JSON_PATH },
       probe: probe,

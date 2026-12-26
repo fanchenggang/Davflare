@@ -559,3 +559,5 @@ summary {
   background: transparent;
   font-size: 12px;
 }
+#captureExtras summary { padding-block: 5px; }
+#captureExtras[open] summary { color: var(--orange-dark); }

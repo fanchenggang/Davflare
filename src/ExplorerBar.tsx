@@ -97,6 +97,7 @@ function ExplorerBar({
   density,
   onDensityChange,
   recents,
+  onClearRecent,
   onOpenRecent,
 }: {
   onLibrary?: () => void;
@@ -126,6 +127,7 @@ function ExplorerBar({
   density: Density;
   onDensityChange: (density: Density) => void;
   recents: RecentEntry[];
+  onClearRecent?: () => void;
   onOpenRecent: (entry: RecentEntry) => void;
 }) {
   const { pending, run } = usePendingAction();
@@ -320,6 +322,12 @@ function ExplorerBar({
                 </Typography>
               </MenuItem>
             ))
+          )}
+          {recents.length > 0 && onClearRecent && (
+            <MenuItem divider={false} sx={{ borderTop: 1, borderColor: "divider", color: "text.secondary" }}
+              onClick={() => { setRecentAnchor(null); onClearRecent(); }}>
+              {strings.clearRecent}
+            </MenuItem>
           )}
         </Menu>
         {inFolder && (

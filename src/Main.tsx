@@ -42,7 +42,8 @@ import { Route } from "./app/route";
 import { ThemeModePreference, Density, FileTypeFilter, SortPref, usePersistedState, ViewMode } from "./app/prefs";
 import { useFolderShortcuts, normalizeFolderPath } from "./app/shortcuts";
 import { Z_INDEX, warmShadow } from "./app/theme";
-import { pushRecent, RecentEntry, useRecent } from "./app/recent";
+import { useAuth, getApiBase } from "./app/auth";
+import { clearRecent, recentKey, pushRecent, RecentEntry, useRecent } from "./app/recent";
 import { strings, translate } from "./app/strings";
 import {
   albumPublishBlockReason,
@@ -135,7 +136,9 @@ function Main({
     cut: cutToClipboard,
     clear: clearClipboard,
   } = useClipboard();
-  const recents = useRecent();
+  const { username } = useAuth();
+  const recentScope = recentKey(getApiBase(), username ?? "");
+  const recents = useRecent(recentScope);
   const shortcuts = useFolderShortcuts();
   const { flags, config } = useFeatures();
 
@@ -319,6 +322,9 @@ function Main({
   });
   folderCountsSetterRef.current = setFolderCounts;
   clearSelectionRef.current = () => setSelectedKeys([]);
+  useEffect(() => {
+    clearSelection();
+  }, [clearSelection, debouncedSearch, searchScope, typeFilter, showHidden]);
 
   useEffect(() => {
     if (focusedKey && !visibleFiles.some((file) => file.key === focusedKey)) {
@@ -351,10 +357,10 @@ function Main({
   const rememberFolder = useCallback((key: string) => {
     const file = files.find((item) => item.key === key);
     if (file?.isDir) {
-      pushRecent({ key: file.key, name: file.name, isDir: true });
+      pushRecent(recentScope, { key: file.key, name: file.name, isDir: true });
     }
     navigateFolder(key);
-  }, [files, navigateFolder]);
+  }, [files, navigateFolder, recentScope]);
 
   const handleOpenMenu = useCallback(
     (position: { clientX: number; clientY: number }, file: FileItem) => {
@@ -371,14 +377,14 @@ function Main({
     (key: string) => {
       const file = files.find((item) => item.key === key);
       if (!file) return;
-      pushRecent({ key: file.key, name: file.name, isDir: false });
+      pushRecent(recentScope, { key: file.key, name: file.name, isDir: false });
       if (isPreviewable(file)) {
         setPreviewFile(file);
       } else {
         openFile(key).catch((error) => onNotify(errorMessage(error), "error"));
       }
     },
-    [files, onNotify]
+    [files, onNotify, recentScope]
   );
 
   const previewSiblings = useMemo(() => {
@@ -647,6 +653,7 @@ function Main({
             cwd={cwd}
             onNavigate={navigateFolder}
             stats={listingStats}
+            itemCount={visibleFiles.length}
             searchScope={searchScope}
             onSearchScopeChange={setSearchScope}
             searchQuery={debouncedSearch}
@@ -694,6 +701,7 @@ function Main({
           density={density}
           onDensityChange={setDensity}
           recents={recents}
+          onClearRecent={() => clearRecent(recentScope)}
           onOpenRecent={openRecent}
         />
       </Box>
@@ -1061,7 +1069,7 @@ function Main({
           file={previewFile}
           siblings={previewSiblings}
           onSibling={(file) => {
-            pushRecent({ key: file.key, name: file.name, isDir: false });
+            pushRecent(recentScope, { key: file.key, name: file.name, isDir: false });
             setPreviewFile(file);
           }}
           onClose={() => setPreviewFile(null)}

@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Davflare Bookmarks</title>
+    <script src="startRoute.js"></script>
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="bookmarks.css" />
     <script src="theme.js"></script>
@@ -209,6 +210,10 @@
             <div class="spacer"></div>
           </header>
           <div id="bannerSettings" class="banner hidden"></div>
+          <section id="startChoice" class="settingsCard appearanceCard" hidden>
+            <label for="startMode" id="startLabel">New tab</label>
+            <select id="startMode"><option value="light">Quick access</option><option value="full">Full library</option></select>
+          </section>
           <section class="settingsCard appearanceCard"><label id="appearanceLabel" for="themePreference">Appearance</label><select id="themePreference"></select></section>
           <section class="settingsCard">
             <form id="settingsForm" novalidate>
@@ -634,6 +639,7 @@
     <script src="tabRules.js"></script>
     <script src="hamhome.js"></script>
     <script src="snapshots.js"></script>
+    <script src="libraryActions.js"></script>
     <script src="virtualRows.js"></script><script src="studioTools.js"></script><script src="studio.js"></script>
     <script src="intelligence.js"></script>
     <script src="assistantDialog.js"></script>

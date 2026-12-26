@@ -11,6 +11,12 @@ var LibraryTools = (() => {
   ];
   const scope = (cfg) =>
     JSON.stringify([cfg.instanceUrl, cfg.basePath, cfg.username]);
+  function domainOf(url) {
+    try {
+      const u = new URL(url);
+      return ["http:", "https:"].includes(u.protocol) ? u.hostname : "";
+    } catch { return ""; }
+  }
   const index = new WeakMap();
   function matches(item, options, pinyin, view) {
     const {
@@ -66,7 +72,7 @@ var LibraryTools = (() => {
         text: [item.title, item.url, item.folder, item.note, ...item.tags]
           .join("\n")
           .toLowerCase(),
-        host: view.domainOf(item.url).toLowerCase(),
+        host: domainOf(item.url).toLowerCase(),
         hits: new Map(),
       };
       index.set(item, doc);
@@ -162,7 +168,8 @@ var LibraryTools = (() => {
       ? storage.getKeys()
       : Object.keys(await storage.get(null));
   }
-  return { split, scope, matches, merge, suggest, change, localKeys };
+  return { domainOf, split, scope, matches, merge, suggest, change, localKeys };
 })();
 if (typeof module !== "undefined" && module.exports)
   module.exports = LibraryTools;
+if (typeof window !== "undefined") window.DavflareLibraryTools = LibraryTools;
