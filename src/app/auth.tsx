@@ -30,6 +30,12 @@ const listeners = new Set<() => void>();
 
 function load(): Credentials | null {
   try {
+    if (import.meta.env.VITE_EXTENSION_BUILD) {
+      // The extension owns a separate credential store. Clean up old mirrors.
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
     const raw = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Credentials) : null;
   } catch {
@@ -38,6 +44,7 @@ function load(): Credentials | null {
 }
 
 function persist(credentials: Credentials | null) {
+  if (import.meta.env.VITE_EXTENSION_BUILD) return;
   try {
     sessionStorage.removeItem(STORAGE_KEY);
     if (credentials?.session) {

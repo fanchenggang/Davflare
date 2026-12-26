@@ -18,6 +18,7 @@ const { loadWorkspaces, persistWorkspaces, renderWorkspaces, saveCurrentWindow, 
       renderWorkspaces();
       return;
     }
+    appState.workspacesScope = LibraryTools.scope(made.cfg);
     appState.workspacesEtag = res.etag;
     var parsed = null;
     if (res.text) {
@@ -38,13 +39,20 @@ const { loadWorkspaces, persistWorkspaces, renderWorkspaces, saveCurrentWindow, 
       showWsBanner(t.needConfig, t.openSettings, openSettings);
       return false;
     }
+    if (appState.workspacesScope !== LibraryTools.scope(made.cfg)) {
+      showWsBanner(t.errConflict);
+      return false;
+    }
     var put = await made.client.putFile(
       WS_FILE,
       JSON.stringify(appState.workspaces, null, 2),
       "application/json; charset=utf-8",
       appState.workspacesEtag
     );
-    if (put.ok) return true;
+    if (put.ok) {
+      appState.workspacesEtag = put.etag;
+      return true;
+    }
     if (put.kind === "conflict") {
       showWsBanner(t.errConflict);
       await loadWorkspaces();
@@ -320,7 +328,7 @@ const { loadWorkspaces, persistWorkspaces, renderWorkspaces, saveCurrentWindow, 
     var titles = Object.keys(groupsByTitle);
     for (var j = 0; j < titles.length; j++) {
       try {
-        var gid = await chrome.tabGroups.group({ tabIds: groupsByTitle[titles[j]].tabIds });
+        var gid = await chrome.tabs.group({ tabIds: groupsByTitle[titles[j]].tabIds });
         await chrome.tabGroups.update(gid, {
           title: titles[j],
           color: groupsByTitle[titles[j]].color,

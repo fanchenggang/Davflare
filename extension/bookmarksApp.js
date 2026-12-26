@@ -37,7 +37,7 @@ void (async function () {
   if (requested && VALID_VIEWS.indexOf(requested) !== -1) {
     switchView(requested);
   } else {
-    var stored = await chrome.storage.sync.get(["instanceUrl", "toolbarMode"]);
+    var stored = await librarySettings();
     switchView(resolveToolbarTarget(stored).action);
   }
   // Omnibox deep-link: ?q= forces the library view with the search box filled.

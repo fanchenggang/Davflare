@@ -17,6 +17,7 @@ const { loadTabRules, persistTabRules, renderTabRules, applyGroupsToCurrentWindo
       renderTabRules();
       return;
     }
+    appState.rulesScope = LibraryTools.scope(made.cfg);
     appState.rulesEtag = res.etag;
     var parsed = null;
     if (res.text) {
@@ -36,13 +37,20 @@ const { loadTabRules, persistTabRules, renderTabRules, applyGroupsToCurrentWindo
       showRulesBanner(t.needConfig, t.openSettings, openSettings);
       return false;
     }
+    if (appState.rulesScope !== LibraryTools.scope(made.cfg)) {
+      showRulesBanner(t.errConflict);
+      return false;
+    }
     var put = await made.client.putFile(
       RULES_FILE,
       JSON.stringify(appState.tabRules, null, 2),
       "application/json; charset=utf-8",
       appState.rulesEtag
     );
-    if (put.ok) return true;
+    if (put.ok) {
+      appState.rulesEtag = put.etag;
+      return true;
+    }
     if (put.kind === "conflict") {
       showRulesBanner(t.errConflict);
       await loadTabRules();
@@ -144,7 +152,7 @@ const { loadTabRules, persistTabRules, renderTabRules, applyGroupsToCurrentWindo
       if (!plan.tabIds.length) continue;
       if (plan.kind === "domain" && plan.tabIds.length < 2) continue;
       try {
-        var gid = await chrome.tabGroups.group({ tabIds: plan.tabIds });
+        var gid = await chrome.tabs.group({ tabIds: plan.tabIds });
         await chrome.tabGroups.update(gid, {
           title: plan.title || "Group",
           color: plan.color,

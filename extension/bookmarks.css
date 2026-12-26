@@ -2233,7 +2233,7 @@ dialog textarea {
 #viewSettings .settingsCard { max-width: 800px; box-shadow: none; }
 #viewSettings .appearanceCard { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 #viewSettings .appearanceCard label { margin: 0; }
-#themePreference { background: var(--paper-soft); color: var(--text); border: 1px solid var(--line-strong); padding: 8px 12px; border-radius: 8px; font: inherit; }
+#startMode, #themePreference { background: var(--paper-soft); color: var(--text); border: 1px solid var(--line-strong); padding: 8px 12px; border-radius: 8px; font: inherit; }
 .filterSummary { display: flex; align-items: center; gap: 12px; padding: 0 4px 16px; color: var(--muted); font-size: 13px; }
 .filterSummary[hidden], .libraryActions[hidden] { display: none; }
 #filterSummaryText { overflow-wrap: anywhere; min-width: 0; }
@@ -2270,3 +2270,9 @@ dialog textarea {
 }
 
 body.navigationOpen { overflow: hidden; }
+
+#switchDrive[hidden], #driveBtn[hidden], #publishNavBtn[hidden],
+#batchPublishNav[hidden], #viewSettings #startChoice[hidden] { display: none; }
+#privacyPolicy { color: var(--orange-dark); }
+
+#settingsForm [hidden], #importDialog [hidden], #exportDialog [hidden] { display: none; }

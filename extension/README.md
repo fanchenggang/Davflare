@@ -4,14 +4,24 @@
 
 ← [README](../README.md)
 
-Choose **WebDAV** to supply a complete WebDAV root with Basic auth, MKCOL, ETags and conditional writes. Use HTTPS. **Davflare** adds the embedded drive and site publishing. Switching modes keeps the libraries separate. Export and import to migrate between them.
+Choose library storage in Settings.
+
+- **Davflare (default)** connects to your own instance for bookmark sync, the embedded drive and site publishing.
+- **Standalone WebDAV** takes a complete WebDAV root with Basic auth, MKCOL, ETags and conditional writes. Use HTTPS for remote servers. HTTP is allowed on loopback.
+- **Local trial** stores bookmarks, workspaces, grouping rules and snapshots in IndexedDB in this browser profile. Export a JSON bookmark backup before uninstalling or clearing extension data.
+
+Switching modes keeps libraries separate. After connecting a server, choose More → Import → Import from local trial in the full library. Confirm the destination and count to copy bookmarks with folder paths, tags, notes and covers. Existing server URLs (including trash) are skipped. Local copies stay intact. Trash, empty folders, snapshots, workspaces and rules are excluded.
+
+### Chrome Web Store build
+
+Run `npm run package:store` to create one new-tab extension. Choose Full library or Quick access at installation and switch under Settings → New tab. Disable the extension in Chrome to restore the previous new tab. PDF uploads skip thumbnail generation in the extension. Re-enter legacy Davflare credentials that were not bound to a server. [Privacy policy](../docs/extension-privacy.md) · [Submission materials](../docs/chrome-store/README.md)
 
 ### Davflare mode
 
 - **Settings live in the main page** — there is no standalone options page. The first launch of the extension page opens the settings view directly: paste your instance URL (Workers / Pages / custom domain, starts empty — no built-in site), bookmark directory, and WebDAV credentials; after saving and granting access you land in the drive/bookmarks view (HamHome-style: configure first, then use). The sidebar "Settings" view is always available for changes.
 - **Toolbar modes:** both click-actions open the extension's own page — *drive* (default) **mounts the same React components as the web UI** to render the file manager natively (no iframe involved, so the instance's `X-Frame-Options: DENY` no longer matters), *bookmarks* opens the bookmark library view. Pick the default in Settings; right-click the toolbar icon to switch anytime. With no instance configured, a toolbar click opens the settings view directly. The first visit to the drive view asks for host permission on the instance origin (the `/api/*` endpoints send no CORS headers, so search/trash/etc. need the grant; `/webdav` is CORS-open already); an "Open in new tab" button stays as a fallback.
 - **Save this page** appears in the page context menu — it merges the current tab’s title + URL into your WebDAV bookmark file. A **Save link** item does the same for any link (title = the link text, read from the right-clicked frame via `activeTab` + `scripting` — no extra host permission; falls back to the selection, then the URL), and `Alt+Shift+S` opens the save popup from any page (both shortcuts configurable at chrome://extensions/shortcuts).
-- WebDAV credentials (same values as your deployment’s `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`) are stored **only** in `chrome.storage.local`; they never sync to a Google account. Saving an instance URL asks for per-site host permission (optional permissions — nothing is pre-granted).
+- WebDAV credentials (same values as your deployment’s `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`) are encrypted locally and bound to the configured endpoint; they never sync to a Google account. Saving an instance URL asks for per-site host permission (optional permissions — nothing is pre-granted).
 - The standard package leaves your new tab unchanged. A separate opt-in build is described below.
 
 One zip on the GitHub Release: `davflare-extension.zip` (toolbar + in-shell settings + bookmark library + drive view).

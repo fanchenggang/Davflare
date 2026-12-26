@@ -27,16 +27,8 @@
   const status = $("sync");
   status.textContent = tr("正在读取…", "Loading…");
   const groups = ["pinned", "later", "visited"];
-  const settings = mergeSettings(
-    await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]),
-  );
-  const local = await libraryCredentials(settings.instanceUrl);
-  const cfg = {
-    instanceUrl: settings.instanceUrl,
-    basePath: settings.bookmarkPath,
-    username: local.davUsername || "",
-    password: local.davPassword || "",
-  };
+  const cfg = await readLibraryConfig();
+  const trial = cfg.instanceUrl === DavflareLocal.url;
   if (!cfg.instanceUrl) {
     location.replace("bookmarks.html?view=settings");
     return;
@@ -147,7 +139,7 @@
     );
     syncedAt = cache.syncedAt;
     status.textContent =
-      tr("上次同步 ", "Last sync ") + new Date(syncedAt).toLocaleString();
+      trial ? tr("本地体验 · 仅此浏览器", "Local trial · This browser only") : tr("上次同步 ", "Last sync ") + new Date(syncedAt).toLocaleString();
     $("refresh").hidden = true;
     render();
   }
@@ -179,11 +171,12 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
       (area === "sync" && (changes.instanceUrl || changes.bookmarkPath)) ||
-      (area === "local" && (changes.davUsername || changes.davPassword || changes.standaloneDav))
+      (area === "local" && (changes.localTrial || changes.driveAccount || changes.webdavAccount))
     ) {
       $("links").replaceChildren();
       location.reload();
-    } else if (area === "local" && changes.bookmarksCache)
+    } else if (trial && area === "local" && changes.trialRevision) sync(true);
+    else if (area === "local" && changes.bookmarksCache)
       showCache(changes.bookmarksCache.newValue);
   });
   window.addEventListener("storage", (e) => {
@@ -192,7 +185,7 @@
       render();
     }
   });
-  const cached = async () =>
+  const cached = async () => trial ? null :
     (await chrome.storage.local.get(["bookmarksCache"])).bookmarksCache;
   async function sync(force = false) {
     $("refresh").hidden = true;
@@ -241,6 +234,7 @@
           : (result.html || "").length + (result.jsonText || "").length,
       };
       showCache(next);
+      if (trial) return;
       try {
         await chrome.storage.local.set({ bookmarksCache: next });
       } catch {

@@ -37,20 +37,20 @@ function sanitizeBookmarkPath(raw) {
 function mergeSettings(stored) {
   var src = stored && typeof stored === "object" ? stored : {};
   return {
-    instanceUrl: typeof src.instanceUrl === "string" ? src.instanceUrl : "",
+    instanceUrl: normalizeEndpoint(src.instanceUrl),
     toolbarMode: src.toolbarMode === "bookmarks" ? "bookmarks" : "drive",
     bookmarkPath: sanitizeBookmarkPath(src.bookmarkPath),
   };
 }
 
-// Never reuse a Davflare account with a third-party WebDAV host. Sync stores
-// only the selected endpoint, while each device owns its credentials.
-async function libraryCredentials(instanceUrl) {
-  if (instanceUrl?.startsWith("webdav+")) {
-    const { standaloneDav } = await chrome.storage.local.get(["standaloneDav"]);
-    return standaloneDav?.endpoint === instanceUrl ? standaloneDav : {};
-  }
-  return chrome.storage.local.get(["davUsername", "davPassword"]);
+function libraryCredentials(instanceUrl) {
+  return DavflareCredentials.read(normalizeEndpoint(instanceUrl));
+}
+
+function normalizeEndpoint(raw) {
+  const standalone = typeof raw === "string" && raw.startsWith("webdav+");
+  const url = normalizeInstanceUrl(standalone ? raw.slice(7) : raw);
+  return standalone && url ? "webdav+" + url : url;
 }
 
 function normalizeInstanceUrl(raw) {
@@ -70,8 +70,9 @@ function normalizeInstanceUrl(raw) {
     return "";
   }
 
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
-  if (!parsed.hostname) return "";
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+  if (parsed.protocol !== "https:" && !(loopback && parsed.protocol === "http:")) return "";
+  if (!parsed.hostname || parsed.username || parsed.password || parsed.search) return "";
 
   parsed.hash = "";
   var href = parsed.toString();
@@ -107,4 +108,28 @@ if (typeof module !== "undefined" && module.exports) {
     resolveToolbarTarget: resolveToolbarTarget,
     sanitizeBookmarkPath: sanitizeBookmarkPath,
   };
+}
+
+// The trial selection belongs to this profile only. Never derive it from a
+// synced URL or overwrite another device's server and toolbar preferences.
+async function librarySettings() {
+  const { localTrial } = await chrome.storage.local.get(["localTrial"]);
+  if (localTrial === true) return { ...DEFAULT_SETTINGS, instanceUrl: DavflareLocal.url, toolbarMode: "bookmarks" };
+  return mergeSettings(await chrome.storage.sync.get(["instanceUrl", "bookmarkPath", "toolbarMode"]));
+}
+
+async function readLibraryConfig() {
+  const settings = await librarySettings();
+  if (settings.instanceUrl === "local:") return { ...DavflareLocal.config };
+  const account = await libraryCredentials(settings.instanceUrl);
+  return {
+    instanceUrl: settings.instanceUrl, basePath: settings.bookmarkPath,
+    username: account.davUsername || "", password: account.davPassword || "",
+  };
+}
+
+function localStorageError(language) {
+  return language.startsWith("zh")
+    ? "无法读写本地书签，请检查浏览器存储空间和权限。"
+    : "Cannot access local bookmarks. Check browser storage space and permissions.";
 }

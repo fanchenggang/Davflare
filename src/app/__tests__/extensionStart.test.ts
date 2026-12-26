@@ -76,3 +76,19 @@ test("search respects host boundaries, tags, and recent visit eligibility", () =
     true,
   );
 });
+
+test.each(["light", "full"])("first run remembers %s and deep-links to settings", layout => {
+  const html = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../extension/welcome.html"), "utf8");
+  const script = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../extension/welcome.js"), "utf8");
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const replace = vi.fn(), setItem = vi.fn();
+  new Function("document", "location", "localStorage", "navigator", script)(
+    doc, { replace }, { getItem: () => null, setItem }, { language: "zh-CN" },
+  );
+  const form = doc.querySelector("form")!;
+  (form.querySelector('input[value="' + layout + '"]') as HTMLInputElement).checked = true;
+  form.dispatchEvent(new Event("submit", { cancelable: true }));
+  expect(setItem).toHaveBeenCalledWith("davflare.newTabLayout", layout);
+  expect(replace).toHaveBeenCalledWith("bookmarks.html?view=settings");
+  expect(doc.documentElement.lang).toBe("zh-CN");
+});

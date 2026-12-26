@@ -3,6 +3,8 @@
 const { loadPresets, loadFavorites, renderFavoritesNav, ensurePinnedFavoriteStar, makeFavoriteStar, refreshStoragePanel, renderPresetSelect, applyPreset, openPresetDialog, submitPreset, deleteActivePreset } = (() => {
   /* ---------- filter presets (#63 P2) ---------- */
 
+  const preferences = librarySettings().then(settings =>
+    settings.instanceUrl === DavflareLocal.url ? chrome.storage.local : chrome.storage.sync);
   var PRESETS_KEY = "bookmarkPresets";
   var FAVORITES_KEY = "bookmarkFavorites";
 
@@ -19,7 +21,7 @@ const { loadPresets, loadFavorites, renderFavoritesNav, ensurePinnedFavoriteStar
 
   async function loadPresets() {
     try {
-      var stored = await chrome.storage.sync.get([PRESETS_KEY]);
+      var stored = await (await preferences).get([PRESETS_KEY]);
       appState.presets = BookmarksView.normalizePresets(stored && stored[PRESETS_KEY]);
     } catch (err) {
       appState.presets = [];
@@ -31,14 +33,14 @@ const { loadPresets, loadFavorites, renderFavoritesNav, ensurePinnedFavoriteStar
   async function savePresets() {
     var payload = {};
     payload[PRESETS_KEY] = appState.presets;
-    await chrome.storage.sync.set(payload);
+    await (await preferences).set(payload);
   }
 
   /* ---------- sidebar favorites (phase 3) ---------- */
 
   async function loadFavorites() {
     try {
-      var stored = await chrome.storage.sync.get([FAVORITES_KEY]);
+      var stored = await (await preferences).get([FAVORITES_KEY]);
       appState.favorites = BookmarksView.normalizeFavorites(
         stored && stored[FAVORITES_KEY]
       );
@@ -51,7 +53,7 @@ const { loadPresets, loadFavorites, renderFavoritesNav, ensurePinnedFavoriteStar
     var payload = {};
     payload[FAVORITES_KEY] = appState.favorites;
     try {
-      await chrome.storage.sync.set(payload);
+      await (await preferences).set(payload);
     } catch (err) {
       /* ignore quota */
     }
@@ -235,6 +237,7 @@ const { loadPresets, loadFavorites, renderFavoritesNav, ensurePinnedFavoriteStar
       return utf8Bytes(res.text || "");
     }
 
+    if (made.cfg.instanceUrl === DavflareLocal.url) bookmarks = await sizeOf("bookmarks.json");
     workspaces = await sizeOf(WS_FILE);
     tabRules = await sizeOf(RULES_FILE);
 

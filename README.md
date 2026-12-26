@@ -49,7 +49,7 @@ Press `Alt+Shift+S` to save the current page or `Alt+Shift+F` to search bookmark
 
 1. Download and extract `davflare-extension.zip` from [GitHub Releases](https://github.com/fanchenggang/Davflare/releases/latest). Choose `davflare-bookmark-newtab.zip` instead if you want new tabs to open your bookmark library.
 2. Open `chrome://extensions` in Chrome, enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
-3. Enter your Davflare instance URL or a standalone WebDAV root and your WebDAV credentials. Choose the same bookmark folder in the web app and the extension. Both default to `bookmarks`.
+3. Enter your Davflare instance URL or a standalone WebDAV root and your WebDAV credentials. Choose the same bookmark folder in the web app and the extension. Both default to `bookmarks`. Starting with 2.3.0, you can also select Local trial to keep bookmarks in this browser without a server.
 
 The [extension guide](extension/README.md) also covers offline saves, library health checks and tab groups.
 
@@ -83,7 +83,7 @@ The extension’s AI features are opt-in. Semantic search and folder suggestions
 
 1. Enable R2, click **Deploy to Cloudflare** above and connect GitHub.
 2. Confirm the private R2 bucket bound as `BUCKET`. Set `WEBDAV_USERNAME` and a strong, unique `WEBDAV_PASSWORD`.
-3. Sign in and visit `https://<your-host>/#/setup` to check the deployment. Keep WebDAV enabled for the web bookmark library and extension.
+3. Sign in and visit `https://<your-host>/#/setup` to check the deployment. Keep WebDAV enabled for Davflare bookmark sync.
 
 Workers is the default. Existing Pages deployments can stay on Pages or migrate with the same bucket. [CLI, Pages and migration guide](docs/deploy.md) · [Storage limits](docs/storage-limits.md)
 

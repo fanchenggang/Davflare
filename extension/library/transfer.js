@@ -387,6 +387,15 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
   function openImportDialog() {
     setImportStatus("");
     $("importFile").value = "";
+    const trialButton = $("importTrialBtn");
+    trialButton.hidden = true;
+    if (state.scope && state.scope !== LibraryTools.scope(DavflareLocal.config)) {
+      trialButton.textContent = lang === "zh" ? "从本地体验导入" : "Import from local trial";
+      trialButton.onclick = () => runImport(importTrial);
+      chrome.storage.local.get(["localTrial", "trialRevision"]).then(({ localTrial, trialRevision }) => {
+        trialButton.hidden = localTrial || !trialRevision;
+      });
+    }
     $("importDialog").showModal();
   }
 
@@ -462,11 +471,59 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     setImportStatus(fmt(t.importSummary, { total, ...stats }), "ok");
   }
 
+  async function importTrial() {
+    const { cfg, client } = await makeClient();
+    const scope = LibraryTools.scope(cfg);
+    if (!cfg.instanceUrl || cfg.instanceUrl === DavflareLocal.url || scope !== state.scope ||
+        state.pending || inflightSync) return setImportStatus(t.errConflict, "err");
+    const source = await DavflareLocal.createClient().getBookmarks();
+    if (!source.ok) return setImportStatus(errorText(source.kind), "err");
+    if (await client.pendingWrite()) return setImportStatus(t.errConflict, "err");
+    const latest = await client.getBookmarks();
+    if (!latest.ok) return setImportStatus(errorText(latest.kind), "err");
+    if (!latest.missing && !latest.etag) return setImportStatus(t.importNoVersion, "err");
+    const current = Bookmarks.parseRemoteLibrary(latest);
+    const seen = new Set(current.bookmarks.map(item => Bookmarks.urlKey(item.url)));
+    const additions = [];
+    for (const item of Bookmarks.parseRemoteLibrary(source).bookmarks) {
+      const key = Bookmarks.urlKey(item.url);
+      if (item.deleted || !Bookmarks.isWebUrl(item.url) || seen.has(key)) continue;
+      seen.add(key);
+      additions.push({ ...item, id: Bookmarks.makeId() });
+    }
+    const n = additions.length;
+    const zh = lang === "zh";
+    if (!n) return setImportStatus(zh ? "没有可新增的本地书签。" : "No new local bookmarks.", "ok");
+    const destination = cfg.instanceUrl.replace(/^webdav\+/, "") + "/" +
+      (storageMode(cfg.instanceUrl) === "davflare" ? "webdav/" : "") + cfg.basePath;
+    const message = zh
+      ? `将 ${n} 条本地书签（含文件夹、标签、备注和封面）复制到 ${destination}？本地副本会保留。跳过重复网址、回收站、快照和工作区。`
+      : `Copy ${n} local bookmarks with folders, tags, notes and covers to ${destination}? Local copies stay here. Duplicates, trash, snapshots and workspaces are skipped.`;
+    if (!confirm(message)) return setImportStatus("");
+    if (scope !== state.scope || inflightSync || state.pending) return setImportStatus(t.errConflict, "err");
+    state.model = current;
+    state.etag = latest.etag;
+    state.pair = latest.pair;
+    setImportStatus(fmt(t.importSaving, { n }));
+    const next = Bookmarks.normalizeModel({
+      bookmarks: current.bookmarks.concat(additions),
+      folders: current.folders.concat(additions.map(item => item.folder).filter(Boolean)),
+    });
+    const result = await Studio.commit(next, null);
+    if (result === "partial") return setImportStatus(Studio.partial(), "err");
+    if (result !== "saved") return setImportStatus($("banner").firstChild?.textContent || t.errOther, "err");
+    setImportStatus(zh ? `已复制 ${n} 条书签，本地副本已保留。` : `Copied ${n} bookmarks. Local copies retained.`, "ok");
+  }
+
   async function onImportFilePicked(event) {
     const file = event.target.files && event.target.files[0];
     event.target.value = "";
+    if (file) await runImport(() => importBookmarkFile(file));
+  }
+
+  async function runImport(operation) {
     const dialog = $("importDialog");
-    if (!file || dialog.hasAttribute("aria-busy")) return;
+    if (dialog.hasAttribute("aria-busy")) return;
     const buttons = dialog.querySelectorAll("button:enabled");
     const blockCancel = event => event.preventDefault();
     dialog.addEventListener("cancel", blockCancel);
@@ -474,7 +531,7 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     buttons.forEach(button => { button.disabled = true; });
     setImportStatus(t.importReading);
     try {
-      await importBookmarkFile(file);
+      await operation();
     } catch {
       setImportStatus(t.errOther, "err");
     } finally {

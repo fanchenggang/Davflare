@@ -130,6 +130,7 @@ const { refresh, persist } = (() => {
       renderAll();
     } finally {
       inflightSync--;
+      flushTrialRevision();
     }
   }
 
@@ -174,6 +175,7 @@ const { refresh, persist } = (() => {
       return false;
     } finally {
       inflightSync--;
+      flushTrialRevision();
     }
   }
   return { refresh, persist };
