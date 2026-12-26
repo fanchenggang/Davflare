@@ -282,11 +282,11 @@ const { wireEvents } = (() => {
     $("importFile").addEventListener("change", onImportFilePicked);
     $("importBrowserBtn").addEventListener("click", function () {
       $("importDialog").close();
-      importChromeBookmarks();
+      importChromeBookmarks().catch(() => showBanner(t.errOther));
     });
     $("importHamHomeBtn").addEventListener("click", function () {
       $("importDialog").close();
-      importHamHome();
+      importHamHome().catch(() => showBanner(t.errOther));
     });
     $("importCancel").addEventListener("click", function () {
       $("importDialog").close();

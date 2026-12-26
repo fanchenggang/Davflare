@@ -42,7 +42,7 @@ import {
   readResponseTextCapped,
   TEXT_PREVIEW_MAX_BYTES,
 } from "./app/preview";
-import { strings, translate } from "./app/strings";
+import { getLang, strings, translate } from "./app/strings";
 import { MOTION, Z_INDEX, warmShadow } from "./app/theme";
 import { FileItem } from "./app/types";
 import { downloadFile } from "./app/transfer";
@@ -84,6 +84,8 @@ function PreviewDialog({
     originalUrl: string | null;
   } | null>(null);
   const url = loaded && file && loaded.key === file.key ? loaded.url : null;
+  const [loadError, setLoadError] = useState("");
+  const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(false);
   // #190：带 Title 的 blob 就绪后，Chrome 阅读器仍可能先用 blob UUID 填工具栏再去解析 Title。
   // 大文件刚拆掉时这段空窗约 1 秒。iframe 先盖住，等 load + 按体积估算的解析缓冲后再揭开。
@@ -158,6 +160,7 @@ function PreviewDialog({
     let originalObjectUrl: string | null = null;
     let canceled = false;
     const controller = new AbortController();
+    setLoadError("");
     setLoading(true);
     setLoaded(null);
     setPdfCovered(false);
@@ -230,6 +233,7 @@ function PreviewDialog({
         setLoaded({ key: file.key, url: objectUrl, originalUrl: originalObjectUrl });
       } catch (error) {
         if (canceled || (error as Error).name === "AbortError") return;
+        setLoadError(errorMessage(error));
         onNotify(errorMessage(error), "error");
       } finally {
         if (!canceled) setLoading(false);
@@ -246,7 +250,7 @@ function PreviewDialog({
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       if (originalObjectUrl) URL.revokeObjectURL(originalObjectUrl);
     };
-  }, [file]);
+  }, [file, attempt]);
 
   useEffect(() => {
     if (!file || !showPager) return;
@@ -548,9 +552,7 @@ function PreviewDialog({
             sx={{ ml: 1.5, fontWeight: 500 }}
           >
             {humanReadableSize(file.size)}
-            {showPager && index >= 0
-              ? ` · ${index + 1}/${siblings.length}`
-              : ""}
+            {showPager && index >= 0 ? ` · ${index + 1}/${siblings.length}` : ""}
           </Typography>
         )}
       </DialogTitle>
@@ -580,6 +582,13 @@ function PreviewDialog({
           >
             <CircularProgress />
           </Box>
+        ) : loadError ? (
+          <Box sx={{ p: 4, m: "auto", textAlign: "center", overflowWrap: "anywhere" }}>
+            <Typography role="alert">{loadError}</Typography>
+            <Button onClick={() => retry((n) => n + 1)}>
+              {getLang() === "zh" ? "重新加载预览" : "Retry preview"}
+            </Button>
+          </Box>
         ) : tooLarge ? (
           <Box
             sx={{
@@ -598,11 +607,7 @@ function PreviewDialog({
                 size: humanReadableSize(largeSize || file?.size || 0),
               })}
             </Typography>
-            <Button
-              startIcon={<DownloadIcon />}
-              onClick={download}
-              variant="contained"
-            >
+            <Button startIcon={<DownloadIcon />} onClick={download} variant="contained">
               {strings.download}
             </Button>
           </Box>
@@ -682,22 +687,24 @@ function PreviewDialog({
                   maxWidth: "100%",
                   maxHeight: "100%",
                   objectFit: "contain",
-                  cursor: dragging
-                    ? "grabbing"
-                    : zoom > 1.01
-                    ? "grab"
-                    : "zoom-in",
+                  cursor: dragging ? "grabbing" : zoom > 1.01 ? "grab" : "zoom-in",
                   userSelect: "none",
                   touchAction: "none",
                   transform: `translate(${offset.x}px, ${offset.y}px) rotate(${rotation}deg) scale(${(zoom * rotFit).toFixed(4)})`,
-                  transition: dragging
-                    ? "none"
-                    : "transform 0.15s ease-out",
+                  transition: dragging ? "none" : "transform 0.15s ease-out",
                 }}
               />
             </Box>
           ) : isVideo ? (
-            <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, width: "100%" }}>
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 1,
+                width: "100%",
+              }}
+            >
               <video
                 ref={videoRef}
                 src={url}
@@ -722,7 +729,9 @@ function PreviewDialog({
           ) : isAudio ? (
             <audio src={url} controls style={{ width: "100%" }} />
           ) : isPdf ? (
-            <Box sx={{ position: "relative", width: "100%", height: "100%", flex: 1, minHeight: 0 }}>
+            <Box
+              sx={{ position: "relative", width: "100%", height: "100%", flex: 1, minHeight: 0 }}
+            >
               {pdfCovered && (
                 <Box
                   sx={{
@@ -749,7 +758,7 @@ function PreviewDialog({
                   // 大文件拆掉后阅读器进程还在消化时，小文件也会先闪 UUID；按「上一份/这一份」体积估缓冲
                   const settleMs = Math.min(
                     1500,
-                    Math.ceil(Math.max(prevPdfBytesRef.current, nextBytes) / 25_000)
+                    Math.ceil(Math.max(prevPdfBytesRef.current, nextBytes) / 25_000),
                   );
                   prevPdfBytesRef.current = nextBytes;
                   if (settleMs <= 0) {

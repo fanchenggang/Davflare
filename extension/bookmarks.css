@@ -2276,3 +2276,13 @@ body.navigationOpen { overflow: hidden; }
 #privacyPolicy { color: var(--orange-dark); }
 
 #settingsForm [hidden], #importDialog [hidden], #exportDialog [hidden] { display: none; }
+
+.card:focus-within, .card:hover { border-color: var(--orange); }
+.card:focus-within {box-shadow:0 0 0 2px var(--orange-soft)}
+.cardMain { min-width: 0; }
+.cardMeta { font-variant-numeric:tabular-nums; }
+.importReview { width:min(92vw,540px); color:var(--text); background:var(--paper); padding:22px; border-radius:18px; border:1px solid var(--line-strong) }
+.importReview::backdrop {background:#11182766}
+.importReview ol {padding-inline-start:20px;max-height:36vh;overflow:auto;overflow-wrap:anywhere}
+.importReview li {padding:8px 0;border-bottom:1px solid var(--line);white-space:pre-line}
+.importReview footer {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}

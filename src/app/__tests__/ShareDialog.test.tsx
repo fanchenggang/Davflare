@@ -174,3 +174,98 @@ describe("ShareDialog", () => {
     );
   });
 });
+
+import { fetchPath } from "../transfer";
+vi.mock("../transfer", () => ({ fetchPath: vi.fn() }));
+test("recipient preview is local, locked by code and retryable", async () => {
+  const list = vi
+    .mocked(fetchPath)
+    .mockRejectedValueOnce(Error("offline"))
+    .mockResolvedValueOnce([file, { ...file, name: "sub", key: "sub", isDir: true }]);
+  render(
+    <ShareDialog
+      open
+      file={{ ...file, key: "docs", isDir: true }}
+      onClose={vi.fn()}
+      onNotify={vi.fn()}
+    />,
+  );
+  const code = screen.getByLabelText(strings.extractCodeOptional);
+  fireEvent.change(code, { target: { value: "private" } });
+  fireEvent.click(screen.getByText("预览收件人视图"));
+  expect(await screen.findByText("需要提取码")).toBeVisible();
+  expect(list).not.toHaveBeenCalled();
+  fireEvent.change(code, { target: { value: "" } });
+  fireEvent.click(await screen.findByText("重新读取目录"));
+  expect(await screen.findByText("sub/")).toBeVisible();
+  expect(mockCreateShare).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("收起预览"));
+  expect(screen.queryByText("sub/")).toBeNull();
+});
+test("limited file preview does not generate a link until confirmed", async () => {
+  mockCreateShare.mockResolvedValue(share);
+  render(<ShareDialog open file={file} onClose={vi.fn()} onNotify={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText(strings.limitDownloads), { target: { value: "2" } });
+  fireEvent.click(screen.getByText("预览收件人视图"));
+  expect(screen.getByText("仅供下载")).toBeVisible();
+  expect(mockCreateShare).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText(strings.createShareLink));
+  await waitFor(() =>
+    expect(mockCreateShare).toHaveBeenCalledWith(file.key, undefined, undefined, 2),
+  );
+});
+
+vi.mock("../../AuthThumbnail", () => ({
+  default: () => <span>Stored thumbnail</span>,
+  LazyThumbnail: () => <span>Lazy thumbnail</span>,
+}));
+test("English image preview hides thumbnails behind an access code or limit", async () => {
+  setLang("en");
+  const sample = {
+    ...file,
+    name: "photo.jpg",
+    key: "photo.jpg",
+    contentType: "image/jpeg",
+    thumbnail: "digest",
+  };
+  const view = render(<ShareDialog open file={sample} onClose={vi.fn()} onNotify={vi.fn()} />);
+  fireEvent.click(screen.getByText("Preview as recipient"));
+  expect(await screen.findByText("Stored thumbnail")).toBeVisible();
+  const input = screen.getByLabelText(strings.limitDownloads);
+  fireEvent.change(input, { target: { value: "1000001" } });
+  expect(input).toHaveValue("");
+  fireEvent.change(input, { target: { value: "1" } });
+  expect(screen.queryByText("Stored thumbnail")).toBeNull();
+  expect(screen.getByText("Download only")).toBeVisible();
+  fireEvent.change(screen.getByLabelText(strings.extractCodeOptional), {
+    target: { value: "secret" },
+  });
+  expect(screen.getByText("Access code required")).toBeVisible();
+  fireEvent.click(screen.getByText("Hide preview"));
+  view.rerender(
+    <ShareDialog
+      open
+      file={{ ...sample, thumbnail: undefined }}
+      onClose={vi.fn()}
+      onNotify={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByText("Preview as recipient"));
+  expect(await screen.findByText("Lazy thumbnail")).toBeVisible();
+  expect(mockCreateShare).not.toHaveBeenCalled();
+});
+test.each(["en", "zh"] as const)("empty directory preview in %s", async (lang) => {
+  setLang(lang);
+  vi.mocked(fetchPath).mockResolvedValueOnce([{ ...file, name: "_$flaredrive$" }]);
+  render(
+    <ShareDialog
+      open
+      file={{ ...file, key: "empty", isDir: true }}
+      onClose={vi.fn()}
+      onNotify={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByText(lang === "zh" ? "预览收件人视图" : "Preview as recipient"));
+  expect(await screen.findByText(lang === "zh" ? "空文件夹" : "Empty folder")).toBeVisible();
+  expect(mockCreateShare).not.toHaveBeenCalled();
+});

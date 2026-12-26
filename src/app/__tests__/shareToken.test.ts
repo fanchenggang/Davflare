@@ -798,3 +798,21 @@ it("validates themes and atomically counts limited raw and download requests", a
   expect(Number(meta.downloads)).toBe(2);
   expect(Date.parse(meta.expiresAt)).toBeGreaterThan(Date.now());
 });
+
+test("a limited folder link shares one counter across child files and ZIP downloads", async () => {
+  const bucket = new InMemoryBucket();
+  bucket.seed([{ key: "docs/note.txt", body: "sample text", contentType: "text/plain" }]);
+  const create = (limit: number) =>
+    sharesCreate(
+      makeContext(jsonRequest("/api/shares", "POST", { key: "docs", limit }), sharesEnv(bucket)),
+    );
+  for (const value of [-1, 1.5, 1000001]) expect((await create(value)).status).toBe(400);
+  const created = await create(1);
+  expect(created.status).toBe(200);
+  const { token } = (await created.json()) as { token: string };
+  expect(await (await callShareGet(bucket, token, "?path=note.txt")).text()).not.toContain(
+    "sample text",
+  );
+  expect((await callShareGet(bucket, token, "?path=note.txt&download=1")).status).toBe(200);
+  expect((await callShareGet(bucket, token, "?download=1")).status).toBe(410);
+});

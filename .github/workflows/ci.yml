@@ -36,6 +36,8 @@ jobs:
         run: |
           npm run build:site
           node website/check.mjs
+          node --test website/events.test.mjs
+          npx wrangler deploy --dry-run --config website/wrangler.toml
           npm ci --prefix adapters
           npm ci --prefix deployment
           npm run test:adapters

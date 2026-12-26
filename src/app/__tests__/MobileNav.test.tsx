@@ -119,3 +119,25 @@ describe("MobileNav", () => {
     expect(container.querySelector(".MuiCircularProgress-root")).not.toBeNull();
   });
 });
+
+test.each(["en", "zh"] as const)("standalone workspace is reachable in %s", (lang) => {
+  setLang(lang);
+  const home = vi.fn();
+  render(
+    <MobileNav
+      visible
+      onHome={home}
+      homeActive
+      onGoFiles={vi.fn()}
+      onUploadFile={vi.fn()}
+      onUploadFolder={vi.fn()}
+      onCreateFolder={vi.fn()}
+      onOpenTextPad={vi.fn()}
+      onOpenPasteShare={vi.fn()}
+    />,
+  );
+  const button = screen.getByRole("button", { name: lang === "zh" ? "工作台" : "Workspace" });
+  expect(button).toHaveAttribute("aria-current", "page");
+  fireEvent.click(button);
+  expect(home).toHaveBeenCalledTimes(1);
+});

@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import {
   Box,
+  Button,
   CircularProgress,
   Dialog,
   InputBase,
@@ -18,6 +19,7 @@ import {
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import {
+  BookmarkBorder,
   DarkMode as DarkModeIcon,
   Delete as DeleteIcon,
   Image as ImageIcon,
@@ -33,13 +35,15 @@ import MimeIcon from "./MimeIcon";
 import { useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
 import { Route } from "./app/route";
-import { strings } from "./app/strings";
+import type { Entry } from "./useBookmarkSync";
+import { getLang, strings } from "./app/strings";
 import { MOTION, warmShadow } from "./app/theme";
 import { openFile, searchFiles } from "./app/transfer";
 import { FileItem } from "./app/types";
 import { errorMessage } from "./app/utils";
 
 interface CommandPaletteProps {
+  bookmarkUser?: string;
   open: boolean;
   onClose: () => void;
   /** 路由跳转：文件夹结果与「前往xx」类命令共用 */
@@ -60,12 +64,21 @@ interface PaletteCommand {
 }
 
 type PaletteItem =
+  | { type: "bookmark"; entry: Entry }
   | { type: "file"; file: FileItem }
   | { type: "command"; command: PaletteCommand; label: string };
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+function identity(item: PaletteItem) {
+  return item.type === "file"
+    ? "f:" + item.file.key
+    : item.type === "bookmark"
+      ? "b:" + item.entry.id
+      : "c:" + item.command.id;
+}
 function CommandPalette({
+  bookmarkUser,
   open,
   onClose,
   onNavigate,
@@ -81,7 +94,47 @@ function CommandPalette({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<FileItem[]>([]);
   const [searching, setSearching] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [selection, select] = useState("");
+  const [books, setBooks] = useState<Entry[]>([]);
+  const [bookState, setBookState] = useState<"busy" | "failed" | "pending" | "ready">("ready");
+  const [bookRetry, setBookRetry] = useState(0);
+  const [fileRetry, setFileRetry] = useState(0);
+  const [fileError, setFileError] = useState(false);
+  const [cursor, setCursor] = useState<string>();
+  const [after, setAfter] = useState<string>();
+  const zh = getLang() === "zh";
+  const folder = bookmarkUser
+    ? localStorage.getItem("davflare.library.path." + bookmarkUser) || "bookmarks"
+    : "";
+  useEffect(() => {
+    setBooks([]);
+    setBookState("ready");
+    if (!open || !bookmarkUser || !folder) return;
+    let alive = true;
+    setBookState("busy");
+    import("./useBookmarkSync")
+      .then((m) => m.readForSearch(bookmarkUser, folder))
+      .then(({ entries, pending }) => {
+        if (alive) {
+          setBooks(entries);
+          setBookState(pending ? "pending" : "ready");
+        }
+      })
+      .catch(() => {
+        if (alive) setBookState("failed");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, bookmarkUser, folder, bookRetry]);
+  const bookItems = useMemo(() => {
+    if (!bookmarkUser || !query.trim() || !books.length) return [];
+    const match = window.DavflareLibraryTools.createMatcher({
+      query,
+      group: "",
+    });
+    return books.filter((b) => !b.deleted && /^https?:\/\//i.test(b.url) && match(b)).slice(0, 12);
+  }, [query, books, bookmarkUser]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // 命令注册表：结构化数组，App 能真实接线的命令才进表
@@ -152,25 +205,28 @@ function CommandPalette({
         return true;
       })
       .map((command) => ({ command, label: strings[command.labelKey] }))
-      .filter(
-        (item) => !keyword || item.label.toLowerCase().includes(keyword)
-      );
+      .filter((item) => !keyword || item.label.toLowerCase().includes(keyword));
   }, [commands, flags.sites, flags.imageHost, flags.mcp, flags.apiKey, query]);
 
-  const fileItems = useMemo(
-    () => (query.trim() ? results : []),
-    [query, results]
-  );
+  const fileItems = useMemo(() => (query.trim() ? results : []), [query, results]);
 
   const flatItems = useMemo<PaletteItem[]>(
     () => [
       ...fileItems.map((file): PaletteItem => ({ type: "file", file })),
-      ...commandItems.map(
-        ({ command, label }): PaletteItem => ({ type: "command", command, label })
-      ),
+      ...bookItems.map((entry): PaletteItem => ({ type: "bookmark", entry })),
+      ...commandItems.map(({ command, label }): PaletteItem => ({
+        type: "command",
+        command,
+        label,
+      })),
     ],
-    [fileItems, commandItems]
+    [fileItems, bookItems, commandItems],
   );
+  const activeIndex = selection ? flatItems.findIndex((item) => identity(item) === selection) : 0;
+  useEffect(() => {
+    if (!selection && flatItems.length && flatItems[0].type !== "command" && query.trim())
+      select(identity(flatItems[0]));
+  }, [flatItems, selection, query]);
 
   // 每次打开清空上次的关键词与结果
   useEffect(() => {
@@ -178,7 +234,10 @@ function CommandPalette({
       setQuery("");
       setResults([]);
       setSearching(false);
-      setActiveIndex(0);
+      select("");
+      setCursor(undefined);
+      setAfter(undefined);
+      setFileError(false);
     }
   }, [open]);
 
@@ -191,14 +250,22 @@ function CommandPalette({
       return;
     }
     setSearching(true);
+    setFileError(false);
+    const controller = new AbortController();
     let stale = false;
     const timer = window.setTimeout(() => {
-      searchFiles(keyword)
+      searchFiles(keyword, after, 100, undefined, { signal: controller.signal })
         .then((res) => {
-          if (!stale) setResults(res.items);
+          if (!stale) {
+            setResults((prev) => (after ? [...prev, ...res.items] : res.items));
+            setCursor(res.hasMore ? res.nextCursor : undefined);
+          }
         })
         .catch((error: unknown) => {
-          if (!stale) onNotify(errorMessage(error), "error");
+          if (!stale) {
+            setFileError(true);
+            onNotify(errorMessage(error), "error");
+          }
         })
         .finally(() => {
           if (!stale) setSearching(false);
@@ -206,20 +273,14 @@ function CommandPalette({
     }, SEARCH_DEBOUNCE_MS);
     return () => {
       stale = true;
+      controller.abort();
       window.clearTimeout(timer);
     };
-  }, [open, query, onNotify]);
-
-  // 列表内容变化时重置 roving 索引并滚回顶部
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [flatItems]);
+  }, [open, query, onNotify, after, fileRetry]);
 
   // roving 索引滚动跟随
   useEffect(() => {
-    const el = scrollRef.current?.querySelector<HTMLElement>(
-      `[data-index="${activeIndex}"]`
-    );
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`);
     el?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, flatItems]);
 
@@ -230,26 +291,27 @@ function CommandPalette({
         item.command.handler();
         return;
       }
+      if (item.type === "bookmark") {
+        window.open(item.entry.url, "_blank", "noopener,noreferrer");
+        return;
+      }
       const { file } = item;
       if (file.isDir) {
         onNavigate({ kind: "folder", path: file.key });
         return;
       }
-      openFile(file.key).catch((error: unknown) =>
-        onNotify(errorMessage(error), "error")
-      );
+      openFile(file.key).catch((error: unknown) => onNotify(errorMessage(error), "error"));
     },
-    [onClose, onNavigate, onNotify]
+    [onClose, onNavigate, onNotify],
   );
 
   const handleInputKeyDown = (event: React.KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (flatItems.length === 0) return;
       const delta = event.key === "ArrowDown" ? 1 : -1;
-      setActiveIndex(
-        (i) => (i + delta + flatItems.length) % flatItems.length
-      );
+      select(identity(flatItems[(activeIndex + delta + flatItems.length) % flatItems.length]));
     } else if (event.key === "Enter") {
       event.preventDefault();
       const item = flatItems[activeIndex];
@@ -294,7 +356,7 @@ function CommandPalette({
           boxShadow: `${warmShadow(dark, "0 12px 32px", 0.22)}, ${warmShadow(
             dark,
             "0 2px 8px",
-            0.14
+            0.14,
           )}`,
         },
       }}
@@ -314,21 +376,69 @@ function CommandPalette({
         <InputBase
           autoFocus
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            select("");
+            setAfter(undefined);
+            setCursor(undefined);
+            setResults([]);
+            setFileError(false);
+          }}
           onKeyDown={handleInputKeyDown}
-          placeholder={strings.commandPalettePlaceholder}
+          placeholder={
+            bookmarkUser
+              ? zh
+                ? "搜索文件、书签和命令"
+                : "Search files, bookmarks and actions"
+              : strings.commandPalettePlaceholder
+          }
           sx={{ flex: 1, minWidth: 0, fontSize: "1rem" }}
           inputProps={{ "aria-label": strings.commandPalettePlaceholder }}
         />
         {searching && <CircularProgress size={16} sx={{ mr: 0.5 }} />}
       </Box>
       <Box ref={scrollRef} sx={{ maxHeight: 320, overflowY: "auto", py: 0.5 }}>
+        {bookmarkUser && query.trim() && bookState === "failed" && (
+          <Button onClick={() => setBookRetry((n) => n + 1)}>
+            {zh ? "书签不可用，重试" : "Bookmarks unavailable · Retry"}
+          </Button>
+        )}
+        {bookmarkUser &&
+          bookState === "pending" &&
+          renderSectionHeader(zh ? "书签使用本地待同步版本" : "Showing local pending bookmarks")}
+        {!!bookmarkUser &&
+          !!query.trim() &&
+          bookState === "busy" &&
+          renderSectionHeader(zh ? "正在读取书签…" : "Loading bookmarks…")}
+        {!!bookmarkUser &&
+          !!query.trim() &&
+          bookState === "ready" &&
+          !bookItems.length &&
+          fileItems.length > 0 &&
+          renderSectionHeader(zh ? "没有匹配的书签" : "No matching bookmarks")}
+        {!!query.trim() &&
+          !searching &&
+          !fileError &&
+          !cursor &&
+          !fileItems.length &&
+          bookItems.length > 0 &&
+          renderSectionHeader(zh ? "没有匹配的文件" : "No matching files")}
+        {fileError && (
+          <Button onClick={() => setFileRetry((n) => n + 1)}>
+            {zh ? "重试文件搜索" : "Retry file search"}
+          </Button>
+        )}
         {flatItems.length === 0 ? (
-          <Typography
-            color="text.secondary"
-            sx={{ px: 2, py: 3, textAlign: "center" }}
-          >
-            {strings.commandNoResults}
+          <Typography color="text.secondary" sx={{ px: 2, py: 3, textAlign: "center" }}>
+            {searching || bookState === "busy"
+              ? "…"
+              : cursor || fileError
+                ? ""
+                : bookmarkUser
+                  ? zh
+                    ? "没有匹配的结果"
+                    : "No matches"
+                  : strings.commandNoResults}
           </Typography>
         ) : (
           <List disablePadding>
@@ -342,11 +452,7 @@ function CommandPalette({
                 sx={itemSx}
               >
                 <ListItemIcon sx={{ minWidth: 40 }}>
-                  <MimeIcon
-                    contentType={file.contentType}
-                    name={file.name}
-                    fontSize="small"
-                  />
+                  <MimeIcon contentType={file.contentType} name={file.name} fontSize="small" />
                 </ListItemIcon>
                 <ListItemText
                   primary={file.name}
@@ -356,31 +462,54 @@ function CommandPalette({
                 />
               </ListItemButton>
             ))}
-            {commandItems.length > 0 &&
-              renderSectionHeader(strings.commandActions)}
+            {bookItems.length > 0 && renderSectionHeader(zh ? "书签" : "Bookmarks")}
+            {bookItems.map((entry, i) => (
+              <ListItemButton
+                key={"bm:" + entry.id}
+                data-index={fileItems.length + i}
+                selected={activeIndex === fileItems.length + i}
+                onClick={() => activateItem({ type: "bookmark", entry })}
+                sx={itemSx}
+              >
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <BookmarkBorder />
+                </ListItemIcon>
+                <ListItemText
+                  primary={entry.title || entry.url}
+                  secondary={entry.url}
+                  primaryTypographyProps={{ noWrap: true }}
+                  secondaryTypographyProps={{ noWrap: true }}
+                />
+              </ListItemButton>
+            ))}
+            {commandItems.length > 0 && renderSectionHeader(strings.commandActions)}
             {commandItems.map((item, index) => {
-              const flatIndex = fileItems.length + index;
+              const flatIndex = fileItems.length + bookItems.length + index;
               return (
                 <ListItemButton
                   key={`command-${item.command.id}`}
                   data-index={flatIndex}
                   selected={flatIndex === activeIndex}
                   onClick={() =>
-                    activateItem({ type: "command", command: item.command, label: item.label })
+                    activateItem({
+                      type: "command",
+                      command: item.command,
+                      label: item.label,
+                    })
                   }
                   sx={itemSx}
                 >
-                  <ListItemIcon sx={{ minWidth: 40 }}>
-                    {item.command.icon}
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={item.label}
-                    primaryTypographyProps={{ noWrap: true }}
-                  />
+                  <ListItemIcon sx={{ minWidth: 40 }}>{item.command.icon}</ListItemIcon>
+                  <ListItemText primary={item.label} primaryTypographyProps={{ noWrap: true }} />
                 </ListItemButton>
               );
             })}
           </List>
+        )}
+        {cursor && !fileError && (
+          <Button disabled={searching} onClick={() => setAfter(cursor)}>
+            {zh ? "继续搜索文件" : "Search more files"}
+          </Button>
         )}
       </Box>
     </Dialog>

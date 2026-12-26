@@ -561,3 +561,9 @@ summary {
 }
 #captureExtras summary { padding-block: 5px; }
 #captureExtras[open] summary { color: var(--orange-dark); }
+
+.popHead { border-bottom:1px solid var(--line);padding-bottom:10px }
+#pageTitle { overflow-wrap:anywhere;line-height:1.4 }
+.saveDock {border-top:1px solid var(--line);padding-block:8px}
+#saveForm input:focus-visible,#saveForm button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+#saveForm {scroll-padding-bottom:64px}

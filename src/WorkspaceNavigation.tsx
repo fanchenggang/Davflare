@@ -9,6 +9,7 @@ import {
   Typography,
 } from "@mui/material";
 import {
+  HomeOutlined,
   BookmarksOutlined,
   Close,
   FolderOutlined,
@@ -45,11 +46,12 @@ export default function WorkspaceNavigation({
   const { flags, config } = useFeatures();
   const { items, remove } = useFolderShortcuts();
   type Link = {
-    kind: "folder" | "shares" | "trash" | "sites" | "images" | "mounts";
+    kind: "home" | "folder" | "shares" | "trash" | "sites" | "images" | "mounts";
     label: string;
     icon: JSX.Element;
   };
   const workspace: Link[] = [
+    { kind: "home", label: getLang() === "zh" ? "工作台" : "Home", icon: <HomeOutlined /> },
     { kind: "folder", label: strings.files, icon: <FolderOutlined /> },
     { kind: "shares", label: strings.shares, icon: <ShareOutlined /> },
     { kind: "trash", label: strings.trash, icon: <DeleteOutline /> },

@@ -123,3 +123,10 @@ dialog.sponsor-dialog [hidden] {
 .sponsor-dialog .sp-thanks .sp-links {
   display: contents;
 }
+
+.sponsor-dialog .sp-key summary {cursor:pointer; padding:6px 0}
+.sponsor-dialog:not(.has-badge) .sp-links a:first-child,.sponsor-dialog.has-badge .sp-links a:last-child {background:#b54b0c;color:white;padding:10px 14px;border-radius:10px}
+.sponsor-dialog .sp-theme {background:linear-gradient(110deg,#714499,#984c79);color:#fff;padding:11px 14px;border:0;border-radius:12px;cursor:pointer}
+.sponsor-dialog .sp-box .sp-submit {background:transparent;color:inherit;border:1px solid var(--line-strong,var(--edge));box-shadow:none}
+:root.sponsor-dusk {--orange:#794497;--orange-dark:#64337e;--orange-soft:#ae77c425;--tint:#f3e6fa;--accent:#743a94;--bg:#faf6ff}
+:root.sponsor-dusk:is(.dark,[data-theme=dark]) {--orange:#edbcff;--orange-dark:#edbcff;--accent:#edbcff;--tint:#40264b;--bg:#1c1826}

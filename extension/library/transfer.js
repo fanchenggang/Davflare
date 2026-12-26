@@ -1,4 +1,56 @@
 "use strict";
+// Show only local text. Commit still uses the original revision validators.
+async function reviewBookmarkImport(next, stats, total, base = state.model, destination = "") {
+  const {scope, model, etag, pair} = state;
+  const zh = lang === "zh";
+  const dialog = document.createElement("dialog");
+  dialog.className = "importReview";
+  dialog.setAttribute("aria-labelledby","importReviewTitle");
+  const append = (parent, tag, value = "") => {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    parent.append(el);
+    return el;
+  };
+  append(dialog,"h2",zh?"预览导入变更":"Preview import").id = "importReviewTitle";
+  if (destination) append(dialog,"p",destination);
+  append(dialog,"p",fmt(t.importSummary, {total, ...stats}));
+  const previous = new Map(base.bookmarks.map(b=>[b.id,b]));
+  const examples = append(dialog,"ol");
+  const describe = b => [b.folder,...b.tags,b.note].filter(Boolean).join(" · ").slice(0,160)||"—";
+  let added = 0, merged = 0;
+  for (const b of next.bookmarks) {
+    const old = previous.get(b.id);
+    if (old && (merged>=3 || (old.note===b.note && JSON.stringify(old.tags)===JSON.stringify(b.tags)))) continue;
+    if (!old && added>=3) continue;
+    if (old) merged++; else added++;
+    const change = old ? describe(old)+" → "+describe(b) : describe(b);
+    append(examples,"li",(b.title||b.url).slice(0,100)+"\n"+change);
+    if(merged===3 && added===3)break;
+  }
+  const footer=append(dialog,"footer");
+  const cancel=append(footer,"button",t.cancel);
+  cancel.className="ghost";
+  const apply=append(footer,"button",zh?"确认导入":"Confirm import");
+  apply.className="primary";
+  document.body.append(dialog);
+  const confirmed=await new Promise(resolve=>{
+    dialog.onclose=()=>resolve(dialog.returnValue==="apply");
+    cancel.onclick=()=>dialog.close("cancel");
+    apply.onclick=()=>dialog.close("apply");
+    dialog.showModal();
+    cancel.focus();
+  }).finally(()=>dialog.remove());
+  if(!confirmed)return false;
+  const current=await makeClient();
+  if(scope!==state.scope || scope!==LibraryTools.scope(current.cfg) || model!==state.model ||
+     etag!==state.etag || pair!==state.pair || inflightSync || state.pending){
+    showBanner(t.errConflict);
+    return false;
+  }
+  return true;
+}
+
 
 const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissionCache, bookmarksPermissionDeniedMessage, ensureBookmarksPermission, closeChromeConflictDialog, exportChromeWrite, exportHamHomeWrite, openImportDialog, openExportDialog, onImportFilePicked } = (() => {
   function exportHtml() {
@@ -458,6 +510,7 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     stats.skipped += res.skipped;
     const total = res.model.bookmarks.length + res.failed + res.skipped;
     if (added || stats.merged || next.folders.length !== state.model.folders.length) {
+      if (!(await reviewBookmarkImport(next,stats,total))) return setImportStatus("");
       setImportStatus(fmt(t.importSaving, { n: added }));
       const result = await Studio.commit(next, null, { clear: false });
       if (result === "failed") {
@@ -499,16 +552,17 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     const message = zh
       ? `将 ${n} 条本地书签（含文件夹、标签、备注和封面）复制到 ${destination}？本地副本会保留。跳过重复网址、回收站、快照和工作区。`
       : `Copy ${n} local bookmarks with folders, tags, notes and covers to ${destination}? Local copies stay here. Duplicates, trash, snapshots and workspaces are skipped.`;
-    if (!confirm(message)) return setImportStatus("");
+    const next = Bookmarks.normalizeModel({
+      bookmarks: current.bookmarks.concat(additions),
+      folders: current.folders.concat(additions.map(item => item.folder).filter(Boolean)),
+    });
+    const total = Bookmarks.parseRemoteLibrary(source).bookmarks.length;
+    if (!(await reviewBookmarkImport(next,{added:n,merged:0,failed:0,skipped:total-n},total,current,message))) return setImportStatus("");
     if (scope !== state.scope || inflightSync || state.pending) return setImportStatus(t.errConflict, "err");
     state.model = current;
     state.etag = latest.etag;
     state.pair = latest.pair;
     setImportStatus(fmt(t.importSaving, { n }));
-    const next = Bookmarks.normalizeModel({
-      bookmarks: current.bookmarks.concat(additions),
-      folders: current.folders.concat(additions.map(item => item.folder).filter(Boolean)),
-    });
     const result = await Studio.commit(next, null);
     if (result === "partial") return setImportStatus(Studio.partial(), "err");
     if (result !== "saved") return setImportStatus($("banner").firstChild?.textContent || t.errOther, "err");

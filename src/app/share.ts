@@ -5,9 +5,11 @@ import { ShareInfo } from "./types";
 export async function createShare(
   key: string,
   expiresInHours?: number,
-  extractCode?: string
+  extractCode?: string,
+  limit?: number,
 ): Promise<ShareInfo> {
   const body: Record<string, unknown> = { key };
+  if (limit) body.limit = limit;
   if (expiresInHours) body.expiresInHours = expiresInHours;
   const code = extractCode?.trim();
   if (code) body.extractCode = code;

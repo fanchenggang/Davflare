@@ -205,9 +205,7 @@ function TransferManager({
                       {task.status === "completed" && (
                         <CheckCircleOutlineIcon color="success" fontSize="small" />
                       )}
-                      {task.status === "in-progress" && (
-                        <CircularProgress size={16} />
-                      )}
+                      {task.status === "in-progress" && <CircularProgress size={16} />}
                       <Typography sx={{ flexGrow: 1 }} noWrap title={task.name}>
                         {task.name}
                       </Typography>
@@ -224,13 +222,21 @@ function TransferManager({
                       {statusLabel(task)}
                     </Typography>
                     <LinearProgress
-                      variant={
-                        unknownSize ? "indeterminate" : "determinate"
+                      variant={unknownSize ? "indeterminate" : "determinate"}
+                      value={
+                        task.total > 0
+                          ? Math.min(100, (task.loaded / task.total) * 100)
+                          : task.status === "completed"
+                            ? 100
+                            : 0
                       }
-                      value={task.total > 0 ? Math.min(100, (task.loaded / task.total) * 100) : task.status === "completed" ? 100 : 0}
                     />
                     {task.error && (
-                      <Typography variant="caption" color="error">
+                      <Typography
+                        variant="caption"
+                        color="error"
+                        sx={{ overflowWrap: "anywhere", display: "block", mt: 0.5 }}
+                      >
                         {task.error}
                       </Typography>
                     )}
@@ -246,8 +252,7 @@ function TransferManager({
                         </Button>
                       )}
                       {task.type === "upload" &&
-                        (task.status === "pending" ||
-                          task.status === "in-progress") && (
+                        (task.status === "pending" || task.status === "in-progress") && (
                           <Button
                             size="small"
                             variant="outlined"
@@ -267,17 +272,16 @@ function TransferManager({
                           {strings.resume}
                         </Button>
                       )}
-                      {task.status !== "completed" &&
-                        task.status !== "canceled" && (
-                          <Button
-                            size="small"
-                            color="error"
-                            startIcon={<CancelIcon />}
-                            onClick={() => actions.cancel(task.id)}
-                          >
-                            {strings.cancelTransfer}
-                          </Button>
-                        )}
+                      {task.status !== "completed" && task.status !== "canceled" && (
+                        <Button
+                          size="small"
+                          color="error"
+                          startIcon={<CancelIcon />}
+                          onClick={() => actions.cancel(task.id)}
+                        >
+                          {strings.cancelTransfer}
+                        </Button>
+                      )}
                     </Stack>
                   </Stack>
                 );

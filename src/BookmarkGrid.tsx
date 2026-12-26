@@ -9,6 +9,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Entry } from "./useBookmarkSync";
 
 type Props = {
+  compact?: boolean;
   items: Entry[];
   panel: RefObject<HTMLDivElement>;
   restore?: { id: string; scroll: number };
@@ -21,18 +22,20 @@ export default function BookmarkGrid(props: Props) {
       <div
         style={{
           display: "grid",
-          gap: 12,
-          gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,280px),1fr))",
+          gap: props.compact ? 6 : 12,
+          gridTemplateColumns: props.compact
+            ? "1fr"
+            : "repeat(auto-fill,minmax(min(100%,280px),1fr))",
         }}
       >
         {props.items.map(props.children)}
       </div>
     );
-  return <WindowedGrid {...props} />;
+  return <WindowedGrid key={String(props.compact)} {...props} />;
 }
 
 // Measure whole rows so wrapped notes and tags never overlap the next row.
-function WindowedGrid({ items, panel, children, restore }: Props) {
+function WindowedGrid({ items, panel, children, restore, compact }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState({ cols: 1, margin: 0 });
   const { cols, margin } = layout;
@@ -41,30 +44,25 @@ function WindowedGrid({ items, panel, children, restore }: Props) {
       container = panel.current!;
     const measure = () => {
       const width = grid.clientWidth;
-      const cols = Math.max(1, Math.floor((width + 12) / 292));
+      const cols = compact ? 1 : Math.max(1, Math.floor((width + 12) / 292));
       const margin = Math.round(
         grid.getBoundingClientRect().top -
           container.getBoundingClientRect().top +
           container.scrollTop,
       );
-      setLayout((old) =>
-        old.cols === cols && old.margin === margin ? old : { cols, margin },
-      );
+      setLayout((old) => (old.cols === cols && old.margin === margin ? old : { cols, margin }));
     };
     measure();
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(grid);
     observer?.observe(grid.parentElement!);
     return () => observer?.disconnect();
-  }, [panel]);
+  }, [panel, compact]);
   const rows = useVirtualizer({
     count: Math.ceil(items.length / cols),
     getScrollElement: () => panel.current,
     getItemKey: (index) => items[index * cols].id,
-    estimateSize: () => 160,
+    estimateSize: () => (compact ? 94 : 160),
     initialOffset: restore?.scroll || 0,
     initialRect: { width: window.innerWidth, height: window.innerHeight },
     scrollMargin: margin,
@@ -77,8 +75,7 @@ function WindowedGrid({ items, panel, children, restore }: Props) {
   useLayoutEffect(() => {
     if (!restore?.id || !margin) return;
     const index = items.findIndex((item) => item.id === restore.id);
-    if (index >= 0)
-      rows.scrollToIndex(Math.floor(index / cols), { align: "auto" });
+    if (index >= 0) rows.scrollToIndex(Math.floor(index / cols), { align: "auto" });
   }, [rows, restore, items, cols, margin]);
   return (
     <div

@@ -2,13 +2,19 @@
 
 [English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [教程中心](https://davflare.com/zh/guides/) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ 赞助作者](https://davflare.com/sponsor/?lang=zh)
 
-**自己的文件，自己的云盘。** 可以在 Cloudflare Workers + R2 上自建，或用 Docker 连接 S3 兼容存储。通过 WebDAV 同步 Obsidian 和浏览器书签，选择笔记发布为知识库。
+**在自己的云里管理文件、收藏和知识。** 打开个人工作台，按 `Ctrl / ⌘ + K` 同时搜索文件和书签。通过 WebDAV 同步笔记，把选中的内容发布成知识库或相册。支持 Cloudflare Workers + R2 和 Docker + S3 兼容存储。
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 [**官网**](https://davflare.com/zh/) · [**在线体验**](https://davflare.com/zh/demo/) · [**Pages 向导**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**同步发布与 AI 整理**](docs/workflows.md) · [**存储插件**](adapters/README.md)
 
-![上传、预览、分享和恢复文件的演示](docs/screenshots/demo.gif)
+免注册试用　[搜索 R2](https://davflare.com/zh/demo/?view=files) · [预览书签合并](https://davflare.com/zh/demo/?view=bookmarks) · [查看共享相册](https://davflare.com/zh/demo/?view=share)
+
+![个人工作台中的最近文件、常用目录、书签和站点](docs/screenshots/workspace.png)
+
+在设置里为这台设备选择工作台、网盘或书签库作为启动页。直接打开文件夹链接时仍会进入对应目录。
+
+如果 Davflare 帮你找回了文件或整理了收藏，欢迎在 GitHub 点 **Star**。[自愿赞助](https://davflare.com/sponsor/?lang=zh)可获得纪念徽章和暮光配色，按邮件申请署名或参与路线图投票。全部功能永久免费。
 
 | 使用方式 | 需要的账号 | 数据位置 |
 | --- | --- | --- |
@@ -17,7 +23,9 @@
 | Cloudflare Workers / Pages | 已开通 R2 的 Cloudflare 账号 | R2 |
 | Docker | 有专用桶的 S3 兼容服务账号 | S3 兼容存储 |
 
-<details><summary>查看网盘界面</summary>
+<details><summary>查看网盘界面和文件操作演示</summary>
+
+![上传、预览、分享和恢复文件的演示](docs/screenshots/demo.gif)
 
 ![Davflare 网盘的文件夹、文件预览缩略图和全盘搜索](docs/screenshots/drive-home.png)
 
@@ -42,7 +50,7 @@
 
 - **分类与检索**　用文件夹区分项目，用标签跨目录筛选。按标题、网址、标签或备注搜索，再用插件或 CLI 批量移动书签、添加标签。
 - **去重与恢复**　重复收藏或导入时合并标签和备注。全库去重保留最早的书签，其余移入回收站，永久删除需确认。匹配时忽略常见跟踪参数，保留网址片段。
-- **导入与导出**　可导入浏览器书签 HTML、Davflare JSON 和 HamHome 备份。导出 HTML 可迁移到其他浏览器，JSON 可保留标签、备注和回收站记录。[迁移指南](docs/bookmarks-portability.zh-CN.md)
+- **导入与导出**　扩展在写入前展示新增、合并、跳过和失败数量，可核对标签与备注变化后再确认。可导入浏览器书签 HTML、Davflare JSON 和 HamHome 备份。导出 HTML 可迁移到其他浏览器，JSON 可保留标签、备注和回收站记录。[迁移指南](docs/bookmarks-portability.zh-CN.md)
 
 <details>
 <summary>安装浏览器插件</summary>

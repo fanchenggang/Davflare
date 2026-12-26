@@ -968,3 +968,23 @@ pre {
     min-height: 36px;
   }
 }
+
+.scenarios,.tutorial {
+  background:var(--surface); border:1px solid var(--edge);border-radius:18px;
+  display:flex;gap:12px; flex-wrap:wrap;justify-content:space-around;
+  padding:18px;margin:0 0 28px;
+}
+.tutorial {display:grid;justify-content:stretch;margin:20px 0;background:linear-gradient(115deg,var(--tint),var(--surface))}
+.tutorial nav {flex-wrap:wrap;gap:6px}
+.tutorial nav button {font-size:14px;padding:8px 12px}
+.tutorial .row {justify-content:space-between}
+.scenarios a,.tutorial a {color:var(--accent);font-weight:650}
+#complete {padding-top:12px;border-top:1px solid var(--edge)}
+#files article small {color:var(--muted);padding-inline:12px}
+.frame:has(img[src$="workspace.png"], img[src$="workspace-en.png"]) {aspect-ratio:1440/910}
+@media(max-width:620px){.scenarios{align-items:start;flex-direction:column}.tutorial{padding:12px}.tutorial nav button{padding:8px}}
+.sample-album {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.sample-album button {display:grid;gap:4px;min-width:0;overflow:hidden}
+.sample-album button:first-child {grid-column:1/-1}
+.sample-album button img {width:100%;height:auto;max-height:25vh;object-fit:contain}
+@media(max-width:480px){.switcher{display:grid;grid-template-columns:1fr 1fr;max-width:100%}.switcher button{padding:7px 10px}}
