@@ -7,7 +7,10 @@ import {
   useBookmarkVisibility,
 } from "../bookmarkPreference";
 import { authFetch } from "../auth";
-vi.mock("../auth", () => ({ authFetch: vi.fn() }));
+vi.mock("../auth", async () => ({
+  ...(await vi.importActual("../auth")),
+  authFetch: vi.fn(),
+}));
 const api = vi.mocked(authFetch);
 beforeEach(() => {
   setLang("en");

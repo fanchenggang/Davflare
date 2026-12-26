@@ -14,6 +14,12 @@ Owner feature flags live in R2 (`_$flaredrive$/config.json`). `GET /api/config` 
 
 Internal `_$flaredrive$/` keys are rejected. Operations covering more than 1000 objects return **400** and must be batched.
 
+### Drive sponsor badge
+
+Update the server and browser extension, sign in as the drive owner, open **Sponsor**, enter your Sponsor Key and select **Activate drive badge**. Enter a previously saved key once to share it. The client never uploads old browser keys automatically. Clients on the same drive refresh the badge when opened, focused or reconnected. Offline clients can only display cached status. Removing the badge affects every client on the drive. Local and standalone WebDAV modes keep their badges in the browser.
+
+Activate only on a trusted drive. After verifying the signature, the server stores the full key and activation time in the private R2 object `_$flaredrive$/sponsor.json`. Storage administrators with direct read access can see the key. The `/api/sponsor` endpoint requires an owner session or owner Basic credentials. Use `GET` to check status, `PUT` with `{"sponsorKey":"DFSP1.…"}` to activate or `DELETE` to remove the record. Both writes require the `X-Davflare-UI: 1` header. Successful responses contain only the boolean field `active`.
+
 ### Upload
 
 Default `POST /api/upload` uniqueNames collisions (`name (2).ext`). Add `?overwrite=1` (or `true`) to PUT/replace the same path + filename.

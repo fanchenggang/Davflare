@@ -20,6 +20,7 @@ import * as session from "../functions/api/session";
 import * as setup from "../functions/api/setup";
 import * as shares from "../functions/api/shares";
 import * as sites from "../functions/api/sites";
+import * as sponsor from "../functions/api/sponsor";
 import * as stat from "../functions/api/stat";
 import * as storage from "../functions/api/storage";
 import * as trash from "../functions/api/trash";
@@ -58,6 +59,7 @@ export const routes: ReadonlyMap<string, Methods> = new Map<string, Methods>([
   ["/api/setup", { GET: setup.onRequestGet }],
   ["/api/shares", { GET: shares.onRequestGet, POST: shares.onRequestPost, DELETE: shares.onRequestDelete, PATCH: shares.onRequestPatch }],
   ["/api/sites", { GET: sites.onRequestGet, POST: sites.onRequestPost, DELETE: sites.onRequestDelete }],
+  ["/api/sponsor", { "*": sponsor.onRequest }],
   ["/api/stat", { GET: stat.onRequestGet }],
   ["/api/storage", { "*": storage.onRequest }],
   ["/api/trash", { GET: trash.onRequestGet, POST: trash.onRequestPost, DELETE: trash.onRequestDelete }],

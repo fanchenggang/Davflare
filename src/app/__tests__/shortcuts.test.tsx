@@ -19,7 +19,8 @@ import { DEFAULT_FEATURE_FLAGS } from "../features";
 let user: string | null = "alice";
 let instance = "https://one.example";
 let flags = { ...DEFAULT_FEATURE_FLAGS };
-vi.mock("../auth", () => ({
+vi.mock("../auth", async () => ({
+  ...(await vi.importActual("../auth")),
   useAuth: () => ({ username: user }),
   getApiBase: () => instance,
   authFetch: vi.fn(),
