@@ -512,3 +512,9 @@ npx wrangler pages dev build       # http://localhost:8788，前端 + functions 
 | MUI v7 | @mui/material、@mui/icons-material ^5.15 → ^7.3（emotion 11 不动）；FileGrid 旧 Grid API → `<Grid size={{ xs, sm, md, lg }}>`；Typography `textAlign` system prop → `sx`；Switch 的 `inputProps` v7 已不透传 → `slotProps.input`，且 input 显式 `role="switch"`（原隐式 checkbox），相关测试查询同步更新 | ✅ |
 | e2e 陈旧断言修正 | 「dir share HEAD 200 zip」是 8150589 改 HEAD 语义（默认落地页 text/html）前的残留，在基线 2ad064f 上用 CRA 产物复跑同样失败（170/171）；按 TESTING.md 已记载的现行语义改为「默认 text/html + ?download=1 为 zip」，并把 ?download=1 的 HEAD 单独断言（171 → 172 条） | ✅ **172 断言全过** |
 | 体积对比 | build JS 总量：CRA 766,362 B raw / 231,577 B gzip → Vite+MUI7 731,560 B raw / 229,938 B gzip（raw -4.5%、gzip -0.7%） | ✅ |
+
+### 书签写入恢复
+
+API、CLI 和 MCP 共用 `POST /api/bookmarks`。收到 `partial: true` 后保存响应中的 `library` 和 `revision`，不要重复提交原编辑。用 `davflare bm repair --library bookmarks --revision <revision>` 或 MCP 的 `bookmarks` 工具传入 `{"action":"repair","library":"bookmarks","revision":"<revision>"}`。只会补写 JSON。已恢复时返回 `repaired: false`，远端版本变化会拒绝覆盖并返回 409。
+
+服务端写入前将本轮 JSON 暂存在受保护的 R2 内部目录，计入配额，成功后删除。部分失败时保留到补写完成。若配额不足请先释放空间。客户端直接使用 WebDAV 写入时，仍应在原浏览器页签或原扩展中恢复。

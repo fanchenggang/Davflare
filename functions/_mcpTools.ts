@@ -458,8 +458,9 @@ export const MCP_TOOLS = [
         action: { type: "string", enum: [
           "list", "search", "get", "add", "update", "delete", "move", "tag", "pin", "unpin",
           "folders", "folder-add", "folder-rename", "folder-delete", "duplicates", "dedupe",
-          "trash", "restore", "purge", "empty-trash", "import", "export",
+          "trash", "restore", "purge", "empty-trash", "import", "export", "repair",
         ] },
+        revision: { type: "string", description: "Required for repair. Use the revision from a partial write response to retry metadata only." },
         library: { type: "string", default: "bookmarks", description: "Drive directory containing the library" },
         version: { type: "string", description: "Pass the version from a previous read to guard writes" },
         id: { type: "string", description: "Bookmark id for get, update or a single selection" },

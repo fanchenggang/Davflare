@@ -3,7 +3,7 @@ import { snapshot } from "./_history";
 
 export const STORAGE_KEY = "_$flaredrive$/storage.json";
 
-type Pending = { keys: string[]; bytes: number; startedAt: string; failed?: boolean };
+type Pending = { keys: string[]; bytes: number; startedAt: string; failed?: boolean; previousBytes?: number };
 type Upload = { key: string; parts: Record<string, { size: number; etag: string }> };
 type StorageState = {
   version: 1;
@@ -152,6 +152,26 @@ export async function recountStorage(input: R2Bucket, recover = false) {
   return storageStatus(bucket);
 }
 
+/** Reconcile one failed single-object PUT. Its reservation excludes concurrent
+ * writes until the accounting CAS succeeds. Never clear a live or multipart entry. */
+export async function reconcileFailedPut(input: R2Bucket, key: string) {
+  const bucket = storageBucket(input);
+  const loaded = await readState(bucket);
+  if (!loaded) return;
+  const failed = Object.entries(loaded.state.pending).find(([, item]) =>
+    item.failed && item.previousBytes !== undefined &&
+    item.keys.length === 1 && item.keys[0] === "object:" + key);
+  if (!failed) return;
+  const [id] = failed;
+  const actual = await bucket.head(key);
+  await mutate(bucket, state => {
+    const item = state.pending[id];
+    if (!item?.failed || item.previousBytes === undefined) return;
+    state.usedBytes += (actual?.size ?? 0) - item.previousBytes;
+    delete state.pending[id];
+  });
+}
+
 export function withStorageQuota(
   input: R2Bucket,
   request: Request,
@@ -209,10 +229,14 @@ export function withStorageQuota(
     }
   }
 
-  async function write<T>(id: string, action: () => Promise<T>): Promise<T> {
+  async function write<T>(id: string, action: () => Promise<T>, previousBytes?: number): Promise<T> {
     try { return await action(); }
     catch (error) {
-      await mutate(bucket, (state) => { if (state.pending[id]) state.pending[id].failed = true; });
+      await mutate(bucket, (state) => { const pending = state.pending[id];
+        if (pending) {
+          pending.failed = true;
+          pending.previousBytes = previousBytes;
+        } });
       throw error;
     }
   }
@@ -288,7 +312,7 @@ export function withStorageQuota(
           const object = await bucket.put(key, value, options);
           await finish(id, (state) => { if (object) state.usedBytes += object.size - (previous?.size || 0); });
           return object;
-        });
+        }, previous?.size ?? 0);
       });
       if (property === "delete") return (keys: string | string[]) => guarded(async () => {
         const selected = [...new Set(Array.isArray(keys) ? keys : [keys])];
