@@ -4,7 +4,7 @@
 
 **Your files, your cloud.** Host a private drive on Cloudflare Pages and R2, or run it with Docker and S3-compatible storage. Sync Obsidian and browser bookmarks over WebDAV and publish selected notes.
 
-[**Try the local demo**](docs/self-host.md) · [**Guided deploy**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**Obsidian & AI**](docs/workflows.md) · [**Adapters**](adapters/README.md)
+[**Website**](https://davflare.com/) · [**Try the demo**](https://davflare.com/demo/) · [**Guided deploy**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**Obsidian & AI**](docs/workflows.md) · [**Adapters**](adapters/README.md)
 
 ![Davflare sandbox, from upload and sharing to restoring a file](docs/screenshots/demo.gif)
 

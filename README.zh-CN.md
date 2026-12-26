@@ -4,7 +4,7 @@
 
 **自己的文件，自己的云盘。** 可以在 Cloudflare Pages + R2 上自建，或用 Docker 连接 S3 兼容存储。通过 WebDAV 同步 Obsidian 和浏览器书签，选择笔记发布为知识库。
 
-[**体验本地 Demo**](docs/self-host.md) · [**引导部署**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**同步发布与 AI 整理**](docs/workflows.md) · [**存储插件**](adapters/README.md)
+[**官网**](https://davflare.com/zh/) · [**在线体验**](https://davflare.com/zh/demo/) · [**引导部署**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**同步发布与 AI 整理**](docs/workflows.md) · [**存储插件**](adapters/README.md)
 
 ![上传、预览、分享和恢复文件的演示](docs/screenshots/demo.gif)
 

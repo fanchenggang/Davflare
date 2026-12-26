@@ -6,7 +6,19 @@
 
 [English](https://davflare.com/) · [中文](https://davflare.com/zh/) · [Demo](https://davflare.com/zh/demo/)
 
-The official site uses the `davflare-site` Worker with static assets only. From a clean checkout of `main`, sign in to the Cloudflare account that owns `davflare.com` and run these commands at the repository root.
+The official site uses the `davflare-site` Worker with static assets only. Cloudflare Workers Builds watches the GitHub repository’s `main` branch. Changes to `website/*` (except this README), `docs/screenshots/*` or `public/logo144.png` trigger a production build. Branch previews are disabled. The Git connection and watch paths live in the Worker’s **Settings → Build**.
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `website` |
+| Build | `cd .. && node website/build.mjs` |
+| Deploy | `npx --yes wrangler@4.152.0 deploy --config wrangler.toml` |
+
+Keep the Wrangler version in the dashboard aligned with the repository when upgrading. If a new asset comes from outside the watched paths, update the watch paths too.
+
+### Manual recovery
+
+From a clean checkout of `main`, sign in to the Cloudflare account that owns `davflare.com` and run these commands at the repository root.
 
 ```sh
 npm ci

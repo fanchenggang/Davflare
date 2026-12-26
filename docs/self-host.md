@@ -10,9 +10,9 @@ npm run build:site
 python3 -m http.server 8711 --bind 127.0.0.1 -d dist-site
 ```
 
-Open [English](http://127.0.0.1:8711/) or [中文体验](http://127.0.0.1:8711/zh/demo/). Publish only `dist-site/` on a separate static origin. The manual **Publish product site and local demo** workflow publishes the main branch to GitHub Pages once Pages is configured for Actions.
+The [official site](https://davflare.com/) is deployed by [Workers Builds](../website/README.md) from main. For local testing, open [English](http://127.0.0.1:8711/) or [中文体验](http://127.0.0.1:8711/zh/demo/). Publish only `dist-site/` on a separate static origin. The manual **Publish product site and local demo** workflow publishes the main branch to GitHub Pages once Pages is configured for Actions.
 
-演示文件仅在标签页内存中，分享按钮展示收件人视角。刷新会重置。样例 PDF 和视频随站点提供，本地选取的文本只读取前 64 KiB。只发布 `dist-site/`，不要将整个仓库、私有网盘构建产物或配置目录作为官网。GitHub Pages 工作流只接受手动触发，不会随推送上线。
+[官网](https://davflare.com/zh/)由 Workers Builds 跟踪 main 分支的官网相关改动，自动构建发布。演示文件仅在标签页内存中，分享按钮展示收件人视角。刷新会重置。样例 PDF 和视频随站点提供，本地选取的文本只读取前 64 KiB。只发布 `dist-site/`，不要将整个仓库、私有网盘构建产物或配置目录作为官网。GitHub Pages 工作流只接受手动触发，不会随推送上线。
 
 ## Cloudflare Pages
 
