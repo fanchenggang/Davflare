@@ -1,3 +1,5 @@
+@import "./sponsorThanks.css";
+
 button[data-sponsor] {
   background: none;
   border: 0;
@@ -60,7 +62,7 @@ dialog.sponsor-dialog [hidden] {
   gap: 8px;
   flex-wrap: wrap;
 }
-.sponsor-dialog strong {
+.sponsor-dialog .sp-box strong {
   font-size: 18px;
 }
 .sponsor-dialog .sp-scope {
@@ -87,7 +89,7 @@ dialog.sponsor-dialog [hidden] {
   border-radius: 10px;
   resize: vertical;
 }
-.sponsor-dialog .sp-close {
+.sponsor-dialog .sp-box .sp-close {
   border: 0;
   background: transparent;
   color: inherit;
@@ -95,7 +97,7 @@ dialog.sponsor-dialog [hidden] {
   cursor: pointer;
   padding: 0 6px;
 }
-.sponsor-dialog .sp-submit {
+.sponsor-dialog .sp-box .sp-submit {
   border: 0;
   background: #a63f09;
   color: white;
@@ -115,4 +117,9 @@ dialog.sponsor-dialog [hidden] {
   header nav:has([data-sponsor]) .github {
     display: none;
   }
+}
+.sponsor-dialog .sp-box .sp-footer,
+.sponsor-dialog .sp-thanks .sp-heading,
+.sponsor-dialog .sp-thanks .sp-links {
+  display: contents;
 }

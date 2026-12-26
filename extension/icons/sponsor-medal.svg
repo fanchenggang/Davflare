@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 112" fill="none">
+  <defs>
+    <linearGradient id="silk" x2=".2" y2="1">
+      <stop stop-color="#a6380a"/><stop offset="1" stop-color="#f36c24"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".2" x2=".7" y2="1">
+      <stop stop-color="#fff2ac"/><stop offset=".4" stop-color="#ffba42"/>
+      <stop offset=".69" stop-color="#ffdf74"/><stop offset="1" stop-color="#f19a21"/>
+    </linearGradient>
+    <linearGradient id="amber" x1=".2" x2=".65" y2="1">
+      <stop stop-color="#ffb331"/><stop offset="1" stop-color="#ec5610"/>
+    </linearGradient>
+    <path id="star" d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8" fill="#ffa12a"/>
+    <path id="heart" d="M100 65C95 60 81 52 81 42C81 32 93 28 100 37C107 28 119 32 119 42C119 52 105 60 100 65Z"/>
+  </defs>
+  <g fill="url(#silk)" stroke="#d3540b" stroke-linejoin="round">
+    <path d="M79 61 64 99 79 95 87 107 100 70Z"/>
+    <path d="M121 61 136 99 121 95 113 107 100 70Z"/>
+  </g>
+  <path d="m83 66-11 28m45-28 11 28" stroke="#ffb358" stroke-width="2"/>
+  <circle cx="100" cy="48" r="39" fill="#d3690e"/>
+  <circle cx="100" cy="46" r="39" fill="url(#gold)" stroke="#f9a321"/>
+  <circle cx="100" cy="46" r="35" stroke="#fff1b2" stroke-width="1.5"/>
+  <circle cx="100" cy="46" r="30" fill="url(#amber)" stroke="#e98013" stroke-width="2"/>
+  <path d="M71 40A30 30 0 0 1 124 28" stroke="#ffdd7f" stroke-linecap="round" stroke-width="2"/>
+  <use href="#heart" y="2" fill="#dc570d"/>
+  <use href="#heart" fill="#fff8de"/>
+  <use href="#star" x="38" y="42"/><use href="#star" x="160" y="63"/>
+  <use href="#star" transform="translate(147 17) scale(.72)"/><use href="#star" transform="translate(52 80) scale(.62)"/>
+  <g stroke="#f89429" stroke-width="3" stroke-linecap="round">
+    <path d="m54 25-6-5m4 41-9 3m108-27 8-4m-16 44 4 5"/>
+  </g>
+  <g fill="#ffbe45"><circle cx="20" cy="62" r="2.5"/><circle cx="180" cy="44" r="2.5"/><circle cx="69" cy="9" r="2"/></g>
+</svg>

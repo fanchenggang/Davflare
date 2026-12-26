@@ -9,13 +9,19 @@ const dialog = document.createElement("dialog");
 dialog.className = "sponsor-dialog";
 dialog.setAttribute("aria-labelledby", "sponsor-title");
 dialog.innerHTML = `<div class="sp-box">
-  <div class="sp-heading"><strong id="sponsor-title"></strong><button type="button" aria-label="${t("关闭", "Close")}" class="sp-close">×</button></div>
-  <p>${t("全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。", "All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key.")}</p>
-  <div class="sp-links"><a href="${sponsorLink(zh)}" target="_blank" rel="noreferrer">${t("申请赞助", "Sponsor the author")} ↗</a>
-  <a href="${sponsorLink(zh, true)}" target="_blank" rel="noreferrer">${t("赞助者服务", "Sponsor support")} ↗</a></div>
+  <span class="sp-medal" aria-hidden="true" hidden></span>
+  <span class="sp-rank" hidden>${t("Davflare 赞助者", "Davflare Sponsor")}</span>
+  <div class="sp-heading"><strong class="sp-title" id="sponsor-title"></strong><button type="button" aria-label="${t("关闭", "Close")}" class="sp-close">×</button></div>
+  <p class="sp-intro">${t("全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。", "All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key.")}</p>
+  <p class="sp-message" hidden>${t("你的赞助让我能继续用心打磨 Davflare。", "Your sponsorship gives me more time to improve Davflare.")}</p>
+  <div class="sp-links"><a class="sp-apply" href="${sponsorLink(zh)}" target="_blank" rel="noreferrer">${t("申请赞助", "Sponsor the author")} ↗</a>
+  <a class="sp-support" href="${sponsorLink(zh, true)}" target="_blank" rel="noreferrer">${t("赞助者服务", "Sponsor support")} <span aria-hidden="true">↗</span></a></div>
   <p class="sp-scope"></p>
   <textarea aria-label="Sponsor Key" placeholder="Sponsor Key · DFSP1.…" rows="3" spellcheck="false" autocomplete="off"></textarea>
-  <div role="status"></div><button type="button" class="sp-submit"></button></div>`;
+  <div role="status"></div>
+  <div class="sp-footer"><div class="sp-scope sp-details" hidden><span class="sp-state"></span><span class="sp-origin"></span><span class="sp-cached" hidden>${t("暂时无法同步，显示缓存状态。", "Sync unavailable. Showing cached status.")}</span></div>
+    <button type="button" class="sp-submit"></button>
+  </div></div>`;
 document.body.append(dialog);
 const field = dialog.querySelector("textarea"),
   action = dialog.querySelector(".sp-submit"),
@@ -29,7 +35,10 @@ let unsubscribe;
 let generation = 0;
 
 function render(state) {
-  if (active !== state.active) field.value = "";
+  if (active !== state.active) {
+    field.value = "";
+    statusLine.textContent = "";
+  }
   active = state.active;
   offline = state.offline;
   const label = active ? "❤️ Sponsor ✓" : t("❤️ 赞助作者", "❤️ Sponsor");
@@ -37,22 +46,42 @@ function render(state) {
     b.textContent = label;
     b.classList.toggle("is-sponsor", active);
   }
-  dialog.querySelector("strong").textContent = active ? t("❤️ 感谢赞助", "❤️ Thank you") : label;
+  const box = dialog.firstElementChild;
+  box.className = active ? "sp-thanks" : "sp-box";
+  box.querySelector(".sp-title").textContent = active
+    ? t("感谢你的支持", "Thank you for your support")
+    : label;
+  for (const item of box.querySelectorAll(".sp-medal,.sp-rank,.sp-message,.sp-details"))
+    item.hidden = !active;
+  for (const item of box.querySelectorAll(".sp-intro,.sp-apply")) item.hidden = active;
+  const stateLabel = box.querySelector(".sp-state");
+  stateLabel.hidden = offline;
+  stateLabel.textContent = client
+    ? t("网盘徽章已激活", "Active on this drive")
+    : t("本地徽章已激活", "Active in this browser");
+  const origin = box.querySelector(".sp-origin");
+  origin.hidden = !client || offline;
+  origin.textContent = client ? new URL(driveOrigin).host : "";
+  origin.title = driveOrigin;
+  action.classList.toggle("retry", offline);
+  box.querySelector(".sp-cached").hidden = !offline;
+  scope.hidden = active;
   field.hidden = active;
   field.disabled = offline;
-  scope.textContent = offline
-    ? t(
-        "暂时无法同步，仅显示缓存。请检查登录、网盘版本和站点权限。",
-        "Sync unavailable. Showing cached status. Check sign-in, drive version and site access.",
-      )
-    : client
+  if (!active)
+    scope.textContent = offline
       ? t(
-          "仅在信任的网盘激活。密钥将保存在 " + driveOrigin + "，所有连接的客户端共享徽章。",
-          "Activate only on a trusted drive. " +
-            driveOrigin +
-            " will store the key and share the badge with all connected clients.",
+          "暂时无法同步，仅显示缓存。请检查登录、网盘版本和站点权限。",
+          "Sync unavailable. Showing cached status. Check sign-in, drive version and site access.",
         )
-      : t("徽章仅保存在当前浏览器。", "This badge stays in this browser.");
+      : client
+        ? t(
+            "仅在信任的网盘激活。密钥将保存在 " + driveOrigin + "，所有连接的客户端共享徽章。",
+            "Activate only on a trusted drive. " +
+              driveOrigin +
+              " will store the key and share the badge with all connected clients.",
+          )
+        : t("徽章仅保存在当前浏览器。", "This badge stays in this browser.");
   action.textContent = offline
     ? t("重试同步", "Retry sync")
     : client
@@ -68,6 +97,7 @@ function render(state) {
 // for the previous drive to a new origin, or fall back to storing it locally.
 async function connect() {
   const current = ++generation;
+  driveOrigin = "";
   client?.stop();
   client = undefined;
   unsubscribe?.();
