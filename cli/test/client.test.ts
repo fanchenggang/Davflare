@@ -469,3 +469,16 @@ describe("DavflareClient sites API", () => {
     });
   });
 });
+
+it("bookmarks sends optimistic versions unchanged and surfaces 409 without retrying a mutation", async () => {
+  const body = { action: "update", id: "a", version: "v1", title: "更新" };
+  const send = vi.fn().mockResolvedValueOnce(jsonRes({ version: "v2" }))
+    .mockResolvedValueOnce(textRes("stale edit", 409));
+  vi.stubGlobal("fetch", send);
+  const client = new DavflareClient(SERVER, "local-test");
+  expect(await client.bookmarks(body)).toEqual({ version: "v2" });
+  expect(new URL(send.mock.calls[0][0]).pathname).toBe("/api/bookmarks");
+  expect(send.mock.calls[0][1]).toMatchObject({ method: "POST", body: JSON.stringify(body) });
+  await expect(client.bookmarks(body)).rejects.toMatchObject({ status: 409 });
+  expect(send).toHaveBeenCalledTimes(2);
+});

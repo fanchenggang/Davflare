@@ -1,6 +1,6 @@
 import { vi } from "vitest";
-import studio from "../../../extension/studio.js?raw";
-import app from "../../../extension/bookmarksApp.js?raw";
+import { createRequire } from "node:module";
+const actions = createRequire(import.meta.url)("../../../extension/libraryActions.js");
 import html from "../../../extension/bookmarks.html?raw";
 
 function fixture() {
@@ -18,24 +18,11 @@ function fixture() {
   const clearSelection = vi.fn();
   const showUndoToast = vi.fn();
   const renderAll = vi.fn();
-  const save = new Function(
-    "$",
-    "state",
-    "persist",
-    "clearSelection",
-    "renderAll",
-    "showUndoToast",
-    "t",
-    studio +
-      "\n" +
-      app.slice(
-        app.indexOf("async function saveLibraryDialog("),
-        app.indexOf("function openAddDialog("),
-      ) +
-      "\nreturn saveLibraryDialog;",
-  )($, state, persist, clearSelection, renderAll, showUndoToast, {
-    undo: "Undo",
-  });
+  const t = { undo: "Undo", errNetwork: "Network error" };
+  const showBanner = vi.fn();
+  const deps = { state, persist, clearSelection, renderAll, showUndoToast, showBanner, t,
+    tr: (_zh: string, en: string) => en };
+  const commit = (...args: unknown[]) => actions.commit(deps, ...args);
   return {
     doc,
     state,
@@ -46,7 +33,8 @@ function fixture() {
     persist,
     clearSelection,
     showUndoToast,
-    submit: () => save(dialog.id, next, "Moved"),
+    showBanner,
+    submit: () => actions.saveLibraryDialog({ $, t, commit }, dialog.id, next, "Moved"),
   };
 }
 
@@ -106,4 +94,16 @@ test("a partial HTML write keeps metadata for retry and never offers undo", asyn
   expect(f.state.model).toBe(f.next);
   expect(f.dialog.close).toHaveBeenCalledOnce();
   expect(f.showUndoToast).not.toHaveBeenCalled();
+});
+
+test("a rejected write leaves the form usable and honours later edits on undo", async () => {
+  const f = fixture();
+  f.persist.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(true);
+  expect(await f.submit()).toBe(false);
+  expect(f.showBanner).toHaveBeenCalledWith("Network error");
+  expect(f.dialog.hasAttribute("aria-busy")).toBe(false);
+  expect(await f.submit()).toBe(true);
+  f.state.model = { title: "later edit" };
+  expect(f.showUndoToast.mock.calls[0][0].restore()).toContain("skipped");
+  expect(f.state.model.title).toBe("later edit");
 });

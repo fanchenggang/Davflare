@@ -77,6 +77,9 @@ describe("MoveDialog", () => {
     // 根目录不是源目录，按钮可用；切到 docs/ 后按钮禁用
     const moveButton = screen.getByRole("button", { name: strings.moveHere });
     expect(moveButton).not.toBeDisabled();
+    fireEvent.click(await screen.findByText("docs"));
+    await waitFor(() => expect(moveButton).toBeDisabled());
+    expect(mockFetchPath).toHaveBeenLastCalledWith("docs/");
   });
 
   test("点击移动调用 onMove 当前目录", async () => {

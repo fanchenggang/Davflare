@@ -251,7 +251,7 @@ describe("Main 全盘搜索加载更多", () => {
       // 第二页带 cursor
       const secondCall = mockSearch.mock.calls[1];
       expect(secondCall[1]).toBe("c1");
-      await waitFor(() => expect(screen.getByText("b.txt")).toBeInTheDocument());
+      expect(screen.getByText("b.txt")).toBeInTheDocument();
       expect(screen.getByText(strings.allLoaded)).toBeInTheDocument();
       // 已加载完：滚动不再触发新的请求
       await act(async () => {
@@ -280,14 +280,12 @@ describe("Main 全盘搜索加载更多", () => {
       await act(async () => {
         vi.runOnlyPendingTimers();
       });
-      await waitFor(() =>
-        expect(onNotify).toHaveBeenCalledWith(
-          "page-2-fail",
-          "error",
-          expect.objectContaining({
-            action: expect.objectContaining({ onClick: expect.any(Function) }),
-          })
-        )
+      expect(onNotify).toHaveBeenCalledWith(
+        "page-2-fail",
+        "error",
+        expect.objectContaining({
+          action: expect.objectContaining({ onClick: expect.any(Function) }),
+        })
       );
     } finally {
       vi.useRealTimers();
@@ -654,7 +652,7 @@ describe("Main 空目录入口", () => {
       await act(async () => {
         vi.advanceTimersByTime(400);
       });
-      await waitFor(() => expect(screen.getByText(strings.clearSearch)).toBeInTheDocument());
+      expect(screen.getByText(strings.clearSearch)).toBeInTheDocument();
       fireEvent.click(screen.getByText(strings.clearSearch));
       expect(onSearchChange).toHaveBeenCalledWith("");
     } finally {

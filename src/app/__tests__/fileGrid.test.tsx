@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 
 import FileGrid from "../../FileGrid";
@@ -90,13 +90,14 @@ describe("FileGrid list row", () => {
     expect(props.onNavigate).not.toHaveBeenCalled();
   });
 
-  test("⋯ 菜单按 Enter 不触发预览或进入目录", () => {
+  test("⋯ 菜单按 Enter 不触发预览或进入目录", async () => {
     const { props } = renderList();
     const more = screen.getByRole("button", {
       name: translate("fileActionsLabel", { name: file.name }),
     });
-    more.focus();
+    React.act(() => more.focus());
     fireEvent.keyDown(more, { key: "Enter" });
+    await act(async () => {});
     expect(props.onOpen).not.toHaveBeenCalled();
     expect(props.onNavigate).not.toHaveBeenCalled();
   });

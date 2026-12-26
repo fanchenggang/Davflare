@@ -513,3 +513,18 @@ describe("sites API album publish", () => {
     expect(bucket.has("sites/album/index.html")).toBe(false);
   });
 });
+
+test("failed site configuration changes leave the published mapping and password intact", async () => {
+  const bucket = new InMemoryBucket();
+  bucket.seed([{ key: "sites/docs/index.html", body: "live" }, { key: "sites/other/index.html", body: "other" }]);
+  const save = (body: object) => onRequestPost(makeContext(post({ slug: "docs", ...body }), makeEnv(bucket)));
+  expect((await save({ hostname: "docs.example.org", password: "demo", spa: false })).status).toBe(200);
+  for (const patch of [{ password: false }, { hostname: 42 }, { hostname: "bad host" }, { hostname: "sites.example.com" }]) {
+    expect((await save({ spa: true, ...patch })).status).toBe(400);
+    const current = await bucket.asBucket().get("_$flaredrive$/sites/docs.json");
+    expect(await current!.json()).toMatchObject({ hostname: "docs.example.org", spa: false, passwordHash: expect.any(String) });
+  }
+  expect((await save({ hostname: "new.example.org" })).status).toBe(200);
+  const reuse = await onRequestPost(makeContext(post({ slug: "other", hostname: "docs.example.org" }), makeEnv(bucket)));
+  expect(reuse.status).toBe(200);
+});

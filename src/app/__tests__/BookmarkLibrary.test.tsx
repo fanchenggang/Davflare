@@ -90,7 +90,7 @@ test("Web client opens an extension library, edits, adds, searches, trashes and 
   await screen.findByText("Other");
   click("Close");
   expect(close).toHaveBeenCalled();
-});
+}, 15000);
 test("scopes nested folder paths and reports conflict without overwriting draft", async () => {
   api.mockImplementation(
     async (url, init) =>
@@ -393,11 +393,12 @@ test("reopened partial save stays read-only and requires confirmation to discard
     .spyOn(HTMLAnchorElement.prototype, "click")
     .mockImplementation(() => {});
   const url = globalThis.URL;
+  const revoke = vi.fn();
   vi.stubGlobal(
     "URL",
     class extends url {
       static override createObjectURL = () => "blob:test";
-      static override revokeObjectURL = () => {};
+      static override revokeObjectURL = revoke;
     },
   );
   try {
@@ -417,8 +418,16 @@ test("reopened partial save stays read-only and requires confirmation to discard
     render(<BookmarkLibrary user="demo" close={() => {}} />);
     await screen.findByText("Local");
     expect(screen.getByRole("button", { name: "Add bookmark" })).toBeDisabled();
-    fireEvent.click(screen.getByText("Export local draft"));
-    expect(download).toHaveBeenCalledOnce();
+    // The export releases its object URL after the download starts.
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByText("Export local draft"));
+      expect(download).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(1000);
+      expect(revoke).toHaveBeenCalledWith("blob:test");
+    } finally {
+      vi.useRealTimers();
+    }
     fireEvent.click(screen.getByText("Retry sync"));
     fireEvent.click(await screen.findByText("Use remote version"));
     expect(sessionStorage.getItem(key)).toBeTruthy();

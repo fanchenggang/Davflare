@@ -398,41 +398,11 @@ var Studio = (() => {
       renderNav();
     };
   }
-  async function commit(next, message, { clear = true } = {}) {
-    const prev = state.model;
-    state.model = next;
-    // A partial write already changed HTML. Keep that model for metadata
-    // retry. A conflict refresh may instead have installed a newer model.
-    let partialWrite = false;
-    let saved = false;
-    try {
-      saved = await persist(() => {
-        partialWrite = true;
-      });
-    } catch {
-      showBanner(t.errNetwork);
-    }
-    if (!saved && !partialWrite) {
-      if (state.model === next) state.model = prev;
-      return "failed";
-    }
-    if (clear) clearSelection();
-    if (clear || partialWrite) renderAll();
-    if (partialWrite) return "partial";
-    if (!message) return "saved";
-    showUndoToast({
-      message,
-      restore() {
-        if (state.model !== next)
-          return tr(
-            "数据已变化，未覆盖后续修改",
-            "Library changed. Undo skipped.",
-          );
-        state.model = prev;
-        return t.undo;
-      },
-    });
-    return "saved";
+  function commit(next, message, options) {
+    return LibraryActions.commit(
+      { state, persist, showBanner, clearSelection, renderAll, showUndoToast, tr, t },
+      next, message, options,
+    );
   }
   function mergeButton(host, g) {
     host.append(

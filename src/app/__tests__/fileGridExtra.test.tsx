@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 
 import FileGrid, { FileGridSkeleton } from "../../FileGrid";
@@ -174,7 +174,7 @@ describe("FileGrid extras", () => {
     expect(onOpen).toHaveBeenCalledWith(file.key);
   });
 
-  test("checkbox and more button stop propagation on pointer/mouse down", () => {
+  test("checkbox and more button stop propagation on pointer/mouse down", async () => {
     const onToggle = vi.fn();
     const onOpenMenu = vi.fn();
     wrap(
@@ -194,16 +194,18 @@ describe("FileGrid extras", () => {
     );
     fireEvent.pointerDown(checkbox);
     fireEvent.mouseDown(checkbox);
+    await act(async () => {});
     const more = screen.getByLabelText(
       translate("fileActionsLabel", { name: file.name })
     );
     fireEvent.pointerDown(more);
     fireEvent.mouseDown(more);
+    await act(async () => {});
     fireEvent.click(more);
     expect(onOpenMenu).toHaveBeenCalled();
   });
 
-  test("more button wrapper stops propagation on pointer/mouse down", () => {
+  test("more button wrapper stops propagation on pointer/mouse down", async () => {
     const onOpenMenu = vi.fn();
     wrap(
       <FileGrid
@@ -223,6 +225,7 @@ describe("FileGrid extras", () => {
     const wrapper = more.parentElement!;
     fireEvent.pointerDown(wrapper);
     fireEvent.mouseDown(wrapper);
+    await act(async () => {});
     fireEvent.click(wrapper);
     expect(onOpenMenu).toHaveBeenCalled();
 

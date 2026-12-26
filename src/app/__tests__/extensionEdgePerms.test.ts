@@ -386,3 +386,19 @@ describe("#137 UI wiring (popup / edgePanel / settings)", () => {
     expect(manifest.host_permissions || []).toEqual([]);
   });
 });
+
+test("save shortcut opens the popup, falls back to the active tab and matches the page context menu", async () => {
+  const bg = loadBackground();
+  const tab = { url: PAGE, title: "Focused" };
+  const popup = vi.spyOn(bg.chrome.action, "openPopup");
+  await bg.chrome.commands.onCommand.fire("save-current-page");
+  expect(popup).toHaveBeenCalledOnce();
+  expect(bg.calls.saved).toEqual([]);
+  popup.mockRejectedValueOnce(new Error("popup unavailable"));
+  Object.assign(bg.chrome.tabs, { query: async () => [tab] });
+  await bg.chrome.commands.onCommand.fire("save-current-page");
+  await bg.chrome.contextMenus.onClicked.fire({ menuItemId: "davflare-save-page" }, tab);
+  expect(bg.calls.saved).toEqual([tab, tab]);
+  await bg.chrome.commands.onCommand.fire("unknown");
+  expect(bg.calls.saved).toHaveLength(2);
+});

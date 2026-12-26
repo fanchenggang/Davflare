@@ -17,12 +17,18 @@ export default defineConfig({
     environmentOptions: {
       jsdom: { url: "http://localhost/" },
     },
-    // 测试全部位于 src/app/__tests__/（与原 CRA testMatch 范围一致），
+    // Pages handlers 使用 Node 自带的 fetch/crypto；依赖 DOM 的前端和 HTML 解析测试保留 jsdom。
+    environmentMatchGlobs: [
+      ["src/app/__tests__/{api[A-Z]*,apikeys,archiveApi,functionsLoader,mcp,mcpEndpoint,middleware}.test.ts", "node"],
+      ["src/app/__tests__/{shareToken,shareFolders,storageQuota,trashApi,uploadApi,webdav*,workspaceApi}.test.ts", "node"],
+      ["src/app/__tests__/{sites*Api,sitePages,siteManifestDir,sitePublishDocs}.test.ts", "node"],
+    ],
+    // 包含 Web 和扩展网盘入口。
     // cli/ 是独立的 vitest 包，不要被根配置扫描到。
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "html"],
+      reporter: ["text", "html", "json-summary"],
       // 与原 jest collectCoverageFrom 对齐：src + functions 全量，
       // 排除测试基建（index.js 已随 CRA 迁移删除）。
       include: ["src/**/*.{js,jsx,ts,tsx}", "functions/**/*.ts"],
@@ -36,29 +42,12 @@ export default defineConfig({
         "src/app/notify.ts",
         "functions/webdav/davTypes.ts",
       ],
-      // 阈值 = v8 provider 实测值 - 0.5 棘轮（istanbul 与 v8 口径不同，
-      // 不能沿用 jest 字段里的旧数字；分组聚合以 coverage-final.json 汇总为准，
-      // 注意 text 报告的目录行只聚合该层直属文件，不是分组总量）。迁移实测（2026-09）：
-      //   global      84.55 / 84.01 / 81.46 / 84.55
-      //   src/**      96.81 / 88.96 / 85.83 / 96.81
-      //   functions   65.77 / 76.10 / 72.72 / 65.77
-      // 2026-09 补 functions/api 端点直测（apiListStat/apiMutations/
-      // apiDownloadSearchCounts/apiKeysConfig/apiImagesSites/mcpEndpoint）：
-      //   global      93.8060 / 84.7413 / 89.6016 / 93.8060
-      //   src/**      96.6025 / 88.5115 / 85.8220 / 96.6025
-      //   functions   89.5880 / 80.6063 / 96.4481 / 89.5880
-      // 2026-09 二轮：大文件拆分（_mcp/webdav 协议层/Main/transfer/strings）
-      // + _setup/webdav 工具层/mcp pull-push 直测（apiSetup/webdavHelpers 等）：
-      //   global      94.8433 / 86.2098 / 90.3382 / 94.8433
-      //   src/**      96.7529 / 88.7599 / 85.9492 / 96.7529
-      //   functions   91.9428 / 83.5253 / 98.3607 / 91.9428
+      // Vitest 2 将嵌套的 global 解释为文件 glob。全局阈值必须直接放在 thresholds 下。
       thresholds: {
-        global: {
-          statements: 94.34,
-          branches: 85.7,
-          functions: 89.83,
-          lines: 94.34,
-        },
+        statements: 94.34,
+        branches: 85.7,
+        functions: 89.83,
+        lines: 94.34,
         "src/**": {
           statements: 96.25,
           branches: 88.25,

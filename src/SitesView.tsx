@@ -222,6 +222,7 @@ function SiteCard({
       }
     >
       <ListItemText
+        secondaryTypographyProps={{ component: "div" }}
         primary={
           <Stack direction="row" spacing={1} alignItems="center">
             <Typography component="span" sx={{ fontWeight: 600 }}>

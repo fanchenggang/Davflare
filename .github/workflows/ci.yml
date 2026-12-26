@@ -18,23 +18,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Unit tests
-        run: npm run test:ci
-
-      # v8 覆盖率 + global/src/functions 三组阈值校验（见 vite.config.ts coverage.thresholds）
-      - name: Coverage thresholds
+      - name: Web, Pages and extension tests with coverage
         run: npm run test:coverage
 
-      - name: Build
+      - name: Typecheck and build
         run: npm run build
 
   cli:
@@ -48,15 +41,18 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: cli/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Test
-        run: npm test
+      - name: CLI coverage
+        run: npm run test:coverage
+
+      - name: PicGo plugin
+        run: npm --prefix ../picgo-plugin-davflare test
 
   e2e:
     name: E2E (wrangler pages dev + api-e2e)
@@ -66,16 +62,22 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # scripts/run-e2e.sh 通过 npx 调 wrangler；这里先装一个固定大版本，
-      # 避免 CI 每次漂移到未知的新版 wrangler。
-      - name: Install pinned wrangler
-        run: npm install --no-save wrangler@4
+      - name: Build test clients and Pages assets
+        run: |
+          npm ci --prefix cli
+          npx --no-install vite build
 
-      - name: Build + run e2e suite
-        run: npm run test:e2e
+      - name: Install WebDAV conformance suite
+        run: sudo apt-get update -qq && sudo apt-get install -y litmus
+
+      - name: API, WebDAV, bookmark interoperability and Litmus
+        run: SKIP_BUILD=1 npm run test:e2e
+
+      - name: Isolated service binding and mount shares
+        run: SKIP_BUILD=1 npm run test:mounts

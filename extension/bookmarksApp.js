@@ -4171,36 +4171,8 @@ async function deleteSnapshot(entry) {
 
 /* ---------- tag / note editing ---------- */
 
-// Keep the draft and selection until the write succeeds. On partial success
-// the library banner owns the retry, since resubmitting could duplicate an add.
-async function saveLibraryDialog(dialogId, next, undoMessage) {
-  const dialog = $(dialogId);
-  const form = dialog.querySelector("form");
-  if (form.inert) return false;
-  const error = form.querySelector(".status.err");
-  const trigger = document.activeElement;
-  const blockCancel = event => event.preventDefault();
-  dialog.addEventListener("cancel", blockCancel);
-  form.inert = true;
-  dialog.setAttribute("aria-busy", "true");
-  error.textContent = "";
-  let result;
-  try {
-    result = await Studio.commit(next, undoMessage, { clear: !!undoMessage });
-  } finally {
-    form.inert = false;
-    dialog.removeAttribute("aria-busy");
-    dialog.removeEventListener("cancel", blockCancel);
-  }
-  if (result === "failed") {
-    error.textContent = $("banner").firstChild?.textContent || t.errNetwork;
-    error.classList.remove("hidden");
-    trigger?.focus({ preventScroll: true });
-    error.scrollIntoView({ block: "nearest" });
-    return false;
-  }
-  dialog.close();
-  return result === "saved";
+function saveLibraryDialog(dialogId, next, undoMessage) {
+  return LibraryActions.saveLibraryDialog({ $, t, commit: Studio.commit }, dialogId, next, undoMessage);
 }
 
 function openAddDialog() {
