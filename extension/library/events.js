@@ -29,7 +29,7 @@ const { wireEvents } = (() => {
     // 显式刷新入口（#77）：条件 GET，未变更时 304 秒回；外部写入漏报
     // （如缓存写入失败）时用它兜底。
     $("libRefresh").addEventListener("click", function () {
-      refresh();
+      refresh(true);
     });
     $("driveExternal").addEventListener("click", async function () {
       var cfg = await loadConfig();

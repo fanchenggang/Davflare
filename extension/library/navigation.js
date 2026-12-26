@@ -460,22 +460,7 @@ const { renderFilterSummary, renderAll, setCurrentAttr, navButton, liveBookmarks
     letter.className = "letter";
     letter.textContent = BookmarksView.fallbackLetter(item);
     wrap.appendChild(letter);
-    // Never send the user's library to a third-party favicon service.
-    if (globalThis.driveLibrary) return wrap;
-    var img = document.createElement("img");
-    img.alt = "";
-    img.width = 20;
-    img.height = 20;
-    img.loading = "lazy";
-    img.src =
-      chrome.runtime.getURL("_favicon/?pageUrl=") + encodeURIComponent(item.url) + "&size=64";
-    img.addEventListener("load", function () {
-      wrap.classList.add("hasIcon");
-    });
-    img.addEventListener("error", function () {
-      img.remove();
-    });
-    wrap.appendChild(img);
+    SiteIcons.attach(wrap, item);
     return wrap;
   }
 

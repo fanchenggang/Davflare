@@ -12,7 +12,7 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushT
   }
 
   function saveCache() {
-    if (globalThis.driveLibrary || state.scope === LibraryTools.scope(DavflareLocal.config)) return;
+    if (state.scope === LibraryTools.scope(DavflareLocal.config)) return;
     var payload = {};
     payload[CACHE_KEY] = {
       scope: state.scope,
@@ -21,6 +21,10 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushT
       syncedAt: state.syncedAt,
       bytes: state.bytes,
     };
+    if (globalThis.driveLibrary) {
+      driveLibrary.cache.write(payload[CACHE_KEY]);
+      return;
+    }
     chrome.storage.local.set(payload).catch(()=>flashStatus(Studio.partialCache()));
   }
 

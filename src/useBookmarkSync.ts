@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { libraryPath } from "./app/bookmarkPreference";
-import { authFetch } from "./app/auth";
+import { authFetch, getCredentials } from "./app/auth";
 import { useLang } from "./app/strings";
 import "../extension/bookmarks.js";
 import "../extension/dav.js";
@@ -19,7 +19,67 @@ export type Entry = {
   reading?: string;
 };
 type Model = { bookmarks: Entry[]; folders: string[] };
-type Result = { ok: boolean; etag?: string; missing?: boolean };
+type Pair = {
+  html: string | null;
+  metadata?: string | null;
+  revision?: string;
+};
+type Result = {
+  ok: boolean;
+  etag?: string;
+  missing?: boolean;
+  notModified?: boolean;
+  pair?: Pair;
+  html?: string;
+  jsonText?: string;
+};
+type Snapshot = {
+  model: Model;
+  etag?: string;
+  pair?: Pair;
+  syncedAt: number;
+  bytes: number;
+};
+// Keep only the active library in memory. Signing back in creates a different
+// credentials object, even for the same username. Never retain the password.
+type IconIndex = { icons: Map<string, string>; etag?: string };
+const snapshots = new WeakMap<
+  object,
+  { key: string; value: Snapshot; icons?: IconIndex }
+>();
+export function libraryCache(user: string, path: string) {
+  const session = getCredentials();
+  const key = JSON.stringify([location.origin, user, path]);
+  const active = () =>
+    session?.username === user && session === getCredentials();
+  return {
+    read() {
+      const entry = session && active() && snapshots.get(session);
+      return entry && entry.key === key ? entry.value : undefined;
+    },
+    write(value: Snapshot) {
+      if (!session || !active()) return;
+      const current = snapshots.get(session);
+      snapshots.set(session, {
+        key,
+        value,
+        icons: current?.key === key ? current.icons : undefined,
+      });
+    },
+    icons: {
+      read() {
+        const current =
+          session && active() ? snapshots.get(session) : undefined;
+        return current?.key === key ? current.icons : undefined;
+      },
+      write(icons: IconIndex) {
+        const current =
+          session && active() ? snapshots.get(session) : undefined;
+        if (current?.key === key) current.icons = structuredClone(icons);
+      },
+    },
+  };
+}
 declare global {
   interface Window {
     DavflareBookmarks: {
@@ -36,7 +96,10 @@ declare global {
     DavflareDav: {
       createDavClient(cfg: ReturnType<typeof libraryConfig>): {
         pendingWrite(): Promise<{ json: string } | null>;
-        getBookmarks(): Promise<Result>;
+        getBookmarks(options?: {
+          ifNoneMatch: string;
+          pair?: Pair;
+        }): Promise<Result>;
       };
     };
   }
@@ -59,13 +122,26 @@ export async function readForSearch(user: string, path: string) {
         .bookmarks,
       pending: true,
     };
-  const result = await client.getBookmarks();
+  const cache = libraryCache(user, path);
+  const previous = cache.read();
+  const result = await client.getBookmarks(
+    previous?.etag
+      ? { ifNoneMatch: previous.etag, pair: previous.pair }
+      : undefined,
+  );
+  if (result.notModified && previous)
+    return { entries: previous.model.bookmarks, pending: false };
   if (!result.ok || (!result.etag && !result.missing))
     throw Error("Unavailable library");
-  return {
-    entries: window.DavflareBookmarks.parseRemoteLibrary(result).bookmarks,
-    pending: false,
-  };
+  const model = window.DavflareBookmarks.parseRemoteLibrary(result);
+  cache.write({
+    model,
+    etag: result.etag,
+    pair: result.pair,
+    syncedAt: Date.now(),
+    bytes: (result.html?.length || 0) + (result.jsonText?.length || 0),
+  });
+  return { entries: model.bookmarks, pending: false };
 }
 
 // The workspace preview and command palette are read-only consumers. All

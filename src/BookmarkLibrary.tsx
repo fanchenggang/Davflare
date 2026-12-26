@@ -5,7 +5,7 @@ import { authFetch, getCredentials } from "./app/auth";
 import { useLang } from "./app/strings";
 import type { ThemeModePreference } from "./app/prefs";
 import SponsorButton from "./SponsorButton";
-import { libraryConfig } from "./useBookmarkSync";
+import { libraryConfig, libraryCache } from "./useBookmarkSync";
 import { libraryPath, libraryPathKey } from "./app/bookmarkPreference";
 
 type Props = {
@@ -24,9 +24,40 @@ export function driveLibraryHost(
   const { user } = props;
   const config = libraryConfig(user, path);
   const prefix = "davflare.library.prefs." + JSON.stringify([user, path]) + ".";
+  const session = getCredentials();
+  const cache = libraryCache(user, path);
   let connected = true;
+  // Overlap the first WebDAV round trip with loading the frame's JS and CSS.
+  // A warm library already has something to paint and uses both ETags instead.
+  type Client = ReturnType<typeof window.DavflareDav.createDavClient>;
+  let initial:
+    | Promise<Awaited<ReturnType<Client["getBookmarks"]>> | undefined>
+    | undefined;
   return {
     lang,
+    icons: cache.icons,
+    preload() {
+      if (cache.read()) return;
+      const client = window.DavflareDav.createDavClient(this.config);
+      initial = client
+        .pendingWrite()
+        .then((pending) =>
+          pending || !connected ? undefined : client.getBookmarks(),
+        )
+        .catch(() => undefined);
+    },
+    takeInitial() {
+      const request = initial;
+      initial = undefined;
+      return request;
+    },
+    cache: {
+      read: () => (connected ? cache.read() : undefined),
+      write: (value: Parameters<typeof cache.write>[0]) => {
+        // Do not retain the frame or its editable objects once closed.
+        if (connected) cache.write(structuredClone(value));
+      },
+    },
     settings: {
       instanceUrl: location.origin,
       bookmarkPath: path,
@@ -35,11 +66,14 @@ export function driveLibraryHost(
     config: {
       ...config,
       username: user,
-      async fetchImpl(input: string, init: RequestInit) {
-        const url = new URL(input);
+      async fetchImpl(input: RequestInfo | URL, init: RequestInit = {}) {
+        const url = new URL(
+          typeof input === "string" || input instanceof URL ? input : input.url,
+        );
         if (
           !connected ||
-          getCredentials()?.username !== user ||
+          session?.username !== user ||
+          getCredentials() !== session ||
           url.origin !== location.origin ||
           !(
             url.pathname.startsWith("/webdav/") || url.pathname === "/api/sites"
@@ -92,6 +126,7 @@ export default function BookmarkLibrary(props: Props) {
       host.current?.disconnect();
       if (!frame) return;
       host.current = driveLibraryHost(current.current, path, lang, setPath);
+      host.current.preload();
       Object.assign(frame, { davflareLibrary: host.current });
       frame.srcdoc = libraryHtml;
     },

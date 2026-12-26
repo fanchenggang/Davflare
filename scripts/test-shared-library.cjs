@@ -59,6 +59,26 @@ async function run() {
     await plugin.fill("#addFolder", "资料/指南");
     await plugin.click("#addSave");
     await plugin.locator("#cards h3").waitFor();
+    // Chrome returns a local placeholder for this unvisited site. Exercise
+    // the real _favicon service and the WebDAV index without visiting it.
+    await plugin.waitForFunction(
+      async () => {
+        const cfg = await readLibraryConfig();
+        const res = await DavflareDav.createDavClient(cfg).getFile(
+          "davflare-favicons.json",
+          { optional: true },
+        );
+        return (
+          res.ok &&
+          res.text &&
+          JSON.parse(res.text).sites.some(
+            ([site]) => site === "https://example.org",
+          )
+        );
+      },
+      undefined,
+      { polling: 300 },
+    );
     const page = await context.newPage();
     await page.addInitScript(
       ({ base, username, password }) => {
@@ -79,6 +99,21 @@ async function run() {
     const frame = page.frameLocator("iframe[title=书签库]");
     const bookmark = frame.locator("#cards h3").first();
     assert.equal(await bookmark.textContent(), "云盘使用指南");
+    const icon = frame.locator("#cards .favicon.hasIcon img").first();
+    await icon.waitFor();
+    assert.match(
+      await icon.getAttribute("src"),
+      /^data:image\/png;base64,iVBOR/,
+    );
+    assert.equal(await icon.evaluate((img) => img.naturalWidth > 0), true);
+    const localPng = await plugin
+      .locator("#cards .favicon img")
+      .first()
+      .evaluate(async (img) => {
+        const data = new Uint8Array(await (await fetch(img.src)).arrayBuffer());
+        return "data:image/png;base64," + btoa(String.fromCharCode(...data));
+      });
+    assert.equal(await icon.getAttribute("src"), localPng);
     const shared = [
       "#cards .card",
       "#search",

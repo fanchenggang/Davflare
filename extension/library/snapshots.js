@@ -94,7 +94,7 @@ async function loadSnapshots(made) {
     appState.snapshotsEtag = null;
     return false;
   }
-  const res = await made.client.getFile(SNAP_FILE);
+  const res = await made.client.getFile(SNAP_FILE, {optional: true});
   if (res.missing || res.status === 404 || res.kind === "http404") {
     appState.snapshots = Snapshots.normalize(null);
     appState.snapshotsEtag = null;

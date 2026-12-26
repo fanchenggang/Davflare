@@ -343,6 +343,7 @@ describe("Davflare Chrome extension / release zip", () => {
     expect(names).toContain("bookmarks.html");
     expect(names).toContain("bookmarks.css");
     expect(names).toContain("bookmarksApp.js");
+    expect(names).toContain("library/siteIcons.js");
     expect(names).toContain("libraryActions.js");
     expect(names).toContain("bookmarksView.js");
     for (const file of ["clips.js", "capture.js", "studio.js", "studio.css", "studioTools.js", "intelligence.js", "assistantDialog.js"]) {
@@ -385,7 +386,7 @@ describe("Davflare Chrome extension / library live refresh (#77)", () => {
       /function applyExternalCache\(cache\)\s*\{[\s\S]*?syncedAt === state\.syncedAt[\s\S]*?inflightSync > 0[\s\S]*?renderAll\(\);/
     );
     expect(app).toMatch(
-      /async function refresh\(\)[\s\S]*?inflightSync\+\+[\s\S]*?finally\s*\{[\s\S]*?inflightSync--/
+      /async function refresh\(forceIcons = false\)[\s\S]*?inflightSync\+\+[\s\S]*?finally\s*\{[\s\S]*?inflightSync--/
     );
     expect(app).toMatch(
       /async function persist\(onPartial\)[\s\S]*?inflightSync\+\+[\s\S]*?finally\s*\{[\s\S]*?inflightSync--/
@@ -394,7 +395,7 @@ describe("Davflare Chrome extension / library live refresh (#77)", () => {
 
   test("library topbar has an explicit reload entry wired to refresh()", () => {
     expect(shell).toContain('id="libRefresh"');
-    expect(app).toMatch(/libRefresh"\)\.addEventListener\("click"[\s\S]{0,120}refresh\(\)/);
+    expect(app).toMatch(/libRefresh"\)\.addEventListener\("click"[\s\S]{0,120}refresh\(true\)/);
     expect(app).toContain('$("libRefresh").textContent = t.libReload;');
     expect(css).toContain("#libRefresh");
   });
