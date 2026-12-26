@@ -45,3 +45,15 @@ Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian pub
 - Record a two-device Obsidian sync and publish only the public notes.
 - Show WebDAV bookmark sync and JSON export in a separate walkthrough.
 - Track unique visitors, stars, forks and referral sources every two weeks. Do not collect drive or extension user activity.
+
+## Bilingual guides and search
+
+Install dependencies with `npm ci` from the repository root. Run `npm run build:site` and then `node website/check.mjs`. The second command checks the built sitemap, titles, descriptions, canonical URLs, language pairs, structured data, links, anchors and assets. The separate lockfile in `website/` lets Workers Builds and the manual Pages workflow install only the Markdown renderer. Leave automatic dependency installation enabled for the website root.
+
+Add paired Markdown files under `website/guides/en/` and `website/guides/zh/` with the same filename. Start with one plain-text H1, a plain-text summary paragraph and H2 sections, separated by blank lines. Register the slug, feature and icon in `website/guides.mjs`. The first entry for each feature receives its main guide link. Each build generates both indexes, tables of contents, related links and sitemap entries. Keep assets and links relative so the Pages subpath preview works.
+
+### Search console and domain settings
+
+- For URL-prefix verification, set the public meta tag content in the Workers **build environment** as `GOOGLE_SITE_VERIFICATION` or `BING_SITE_VERIFICATION`. Rebuild and verify the root homepage. Domain verification via DNS can also be used. Never put an account credential here.
+- Submit `https://davflare.com/sitemap.xml` to the verified properties after publishing. Inspect the homepages and a translated guide pair. Compare non-brand impressions and clicks by page and language over the next 28 days.
+- The canonical host is `davflare.com`. In Cloudflare Single Redirects, match `http.host eq "www.davflare.com"` and redirect to `concat("https://davflare.com", http.request.uri.path)` with status 301 and query preservation enabled. Check a nested guide path with a query. Keep the apex sponsor route on its dedicated Worker. Static [asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) do not match source domains.

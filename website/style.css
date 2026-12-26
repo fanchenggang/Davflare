@@ -278,7 +278,7 @@ p,
   gap: 16px;
 }
 .grid a,
-article,
+#files article,
 .options section {
   min-width: 0;
   padding: 25px;
@@ -287,7 +287,7 @@ article,
   background: var(--surface);
 }
 .grid a:hover,
-article:hover,
+#files article:hover,
 .btn:hover {
   border-color: var(--accent);
 }
@@ -317,7 +317,10 @@ article:hover,
   grid-template-columns: 34% 1fr;
 }
 .faq h2 {
-  grid-row: span 3;
+  grid-row: span 4;
+}
+.topic-faq h2 {
+  grid-row: span 2;
 }
 details {
   padding: 15px 0;
@@ -442,14 +445,14 @@ summary {
 #files {
   grid-template-columns: repeat(auto-fill, minmax(min(232px, 100%), 1fr));
 }
-article {
+#files article {
   padding: 16px;
 }
-article button {
+#files article button {
   font-size: 13px;
   padding: 8px;
 }
-article .file {
+#files article .file {
   display: block;
   width: 100%;
   text-align: left;
@@ -538,6 +541,9 @@ pre {
   .faq,
   .instructions ol {
     grid-template-columns: 1fr;
+  }
+  .faq h2 {
+    grid-row: auto;
   }
   .wide {
     display: none;
@@ -664,5 +670,301 @@ pre {
       background-color 0.15s,
       border-color 0.15s,
       box-shadow 0.15s;
+  }
+}
+
+/* Guide directory and articles */
+.handbook {
+  max-width: 1080px;
+  margin: 32px auto 0;
+}
+.crumbs {
+  gap: 12px;
+  color: var(--muted);
+}
+.crumbs a {
+  min-height: 32px;
+}
+.crumbs span:nth-child(even) {
+  opacity: 0.6;
+}
+.guide-title {
+  margin: 30px 0 42px;
+}
+.handbook h1 {
+  font-size: clamp(32px, 4vw, 52px);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin-bottom: 14px;
+}
+.guide-title p {
+  font-size: 18px;
+  max-width: 72ch;
+  margin: 0;
+}
+.guide-layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 23%) minmax(0, 1fr);
+  align-items: start;
+  gap: 6%;
+  border-top: 1px solid var(--edge);
+  padding-top: 36px;
+}
+.contents {
+  position: sticky;
+  top: 28px;
+  display: grid;
+  gap: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.contents strong {
+  margin: 0 0 12px 16px;
+  color: var(--fg);
+}
+.contents a {
+  border-left: 2px solid var(--edge);
+  padding: 7px 14px;
+}
+.contents a:hover,
+.contents a:focus-visible,
+.guide-nav[aria-current] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.guide-group,
+.prose h2 {
+  scroll-margin-top: 24px;
+}
+.guide-group + .guide-group {
+  margin-top: 48px;
+}
+.handbook h2,
+.related h2 {
+  font-size: clamp(22px, 2.3vw, 29px);
+  margin: 0;
+  letter-spacing: -0.025em;
+  line-height: 1.32;
+}
+.guide-group h2,
+.section-line {
+  padding-bottom: 10px;
+}
+.related {
+  margin-top: 50px;
+  padding-top: 32px;
+  border-top: 1px solid var(--edge);
+}
+.section-line,
+.support {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.section-line a,
+.support a,
+.prose a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.guide-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 18px;
+  padding: 22px 0;
+  overflow-wrap: anywhere;
+}
+.guide-row + .guide-row {
+  border-top: 1px solid var(--edge);
+}
+.guide-symbol {
+  display: grid;
+  place-content: center;
+  align-self: start;
+  background: var(--tint);
+  color: var(--accent);
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+.guide-row strong {
+  font-size: 18px;
+  line-height: 1.4;
+  display: block;
+}
+.guide-row span span {
+  display: block;
+  margin-top: 5px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.guide-row > svg {
+  color: var(--muted);
+}
+.guide-row:hover > svg {
+  color: var(--accent);
+}
+.prose {
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.prose h2:not(:first-child) {
+  margin-top: 40px;
+}
+.prose p {
+  color: inherit;
+  margin: 14px 0;
+}
+.prose ol,
+.prose ul {
+  padding-left: 1.45em;
+}
+.prose li + li {
+  margin-top: 10px;
+}
+.prose li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+.prose a,
+.section-line a:hover,
+.support a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose img {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+}
+.prose code {
+  padding: 2px 5px;
+  background: var(--tint);
+  border-radius: 5px;
+  font-size: 0.9em;
+}
+.prose pre {
+  margin: 20px 0;
+  padding: 18px;
+  overflow: auto;
+  background: #20252d;
+  color: #f3f1ec;
+  border-radius: 12px;
+}
+.prose pre code {
+  padding: 0;
+  background: none;
+}
+.prose blockquote {
+  margin: 20px 0;
+  padding: 1px 20px;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  margin: 18px 0;
+}
+.prose th,
+.prose td {
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--edge);
+}
+.prose th {
+  background: var(--tint);
+}
+.prose td:first-child {
+  width: 32%;
+}
+.guide-actions,
+.support {
+  margin-top: 32px;
+}
+.support {
+  color: var(--muted);
+  justify-content: flex-start;
+  font-size: 15px;
+  border-top: 1px solid var(--edge);
+  padding-top: 25px;
+}
+.support a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+}
+@media (max-width: 780px) {
+  .handbook {
+    margin-top: 16px;
+  }
+  .guide-title {
+    margin: 20px 0 28px;
+  }
+  .guide-title p {
+    font-size: 16px;
+  }
+  .guide-layout {
+    display: block;
+    padding-top: 20px;
+  }
+  .contents {
+    position: static;
+    margin-bottom: 30px;
+  }
+  .contents a {
+    padding-block: 5px;
+  }
+  .guide-row {
+    gap: 12px;
+    padding: 18px 0;
+  }
+  .guide-row strong {
+    font-size: 16px;
+  }
+  .guide-symbol {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .guide-row > svg {
+    display: none;
+  }
+  .guide-row {
+    grid-template-columns: auto 1fr;
+  }
+  .prose td,
+  .prose th {
+    padding: 8px;
+  }
+  header nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 550px) {
+  header nav {
+    gap: 8px;
+  }
+}
+@media (max-width: 384px) {
+  header nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  header {
+    gap: 2px;
+  }
+  header .brand {
+    font-size: 20px;
+  }
+  header nav a {
+    min-height: 36px;
   }
 }

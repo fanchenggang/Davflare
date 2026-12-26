@@ -20,6 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm ci --prefix website
       - run: npm run build:site
       - uses: actions/upload-pages-artifact@v3
         with:

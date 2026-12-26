@@ -1,12 +1,20 @@
 import { mkdirSync, copyFileSync, writeFileSync } from "node:fs";
 import { topics, icon } from "./content.mjs";
+import { guidePages, guideSlugs } from "./guides.mjs";
+import { origin, pageHead } from "./seo.mjs";
 
 const repo = "https://github.com/fanchenggang/Davflare";
-const origin = "https://davflare.com/";
+
 const dest = "dist-site/";
 const urls = [];
 mkdirSync(dest, { recursive: true });
-for (const file of ["sponsorPublic.js", "sponsorVerify.js", "sponsorStore.js", "sponsorUi.js", "sponsorUi.css"])
+for (const file of [
+  "sponsorPublic.js",
+  "sponsorVerify.js",
+  "sponsorStore.js",
+  "sponsorUi.js",
+  "sponsorUi.css",
+])
   copyFileSync("website/sponsor/" + file, dest + file);
 for (const file of ["style.css", "demo.js", "site.js", "guide.pdf", "orbit.webm"])
   copyFileSync("website/" + file, dest + file);
@@ -19,43 +27,48 @@ function render(lang, slug) {
   const t = (en, cn) => (zh ? cn : en);
   const suffix = slug ? slug + "/" : "";
   const prefix = (zh ? "zh/" : "") + suffix;
-  const base = "../".repeat(Number(zh) + Number(!!slug)) || "./";
+  const base = "../".repeat(prefix.split("/").length - 1) || "./";
   const home = base + (zh ? "zh/" : "");
   const deploy = home + "deploy/";
   const doc = (id) => repo + "/blob/main/docs/" + id + (zh ? ".zh-CN" : "") + ".md";
   const topic = topics.find((p) => p.slug === slug);
+  const library = guidePages(lang, home, t);
+  const guide = library.guides.find((g) => slug === "guides/" + g.id);
+  const hub = home + "guides/";
   const [title, intro, ...steps] =
+    (guide && [guide.title, guide.intro]) ||
     topic?.[lang] ||
     {
+      guides: [
+        t("Guides to deployment, sync and publishing", "自建网盘使用教程｜部署、同步与发布"),
+        library.intro,
+      ],
       demo: [
-        t("Try the drive", "体验网盘"),
+        t("Try the self-hosted drive online", "在线体验自建网盘"),
         t(
           "Preview files, share a folder and restore a deleted file in your browser. No account required.",
           "直接在浏览器里预览文件、模拟分享、还原误删的文件。无需注册。",
         ),
       ],
       deploy: [
-        t("Deploy your drive", "部署自己的网盘"),
+        t("Deploy with Cloudflare R2 or Docker and S3", "部署自建网盘，支持 Cloudflare R2 和 Docker"),
         t(
           "Choose Cloudflare Workers with R2 or Docker with S3-compatible storage.",
           "可以用 Cloudflare Workers 和 R2 免服务器部署，也可以在自己的服务器上用 Docker 连接 S3 兼容存储。",
         ),
       ],
       "": [
-        t("Self-hosted cloud drive for files, notes and bookmarks", "自建网盘、笔记同步与书签管理"),
         t(
-          "Share files, sync Obsidian notes and save bookmarks in one private drive. Host it on Cloudflare R2 or use Docker with S3.",
-          "分享文件、同步 Obsidian 笔记、管理浏览器书签。用 Cloudflare R2 自建网盘，或用 Docker 接入 S3 兼容存储。",
+          "Self-hosted cloud drive for Cloudflare R2 and S3",
+          "开源自建网盘，支持 Cloudflare R2、WebDAV 和书签同步",
+        ),
+        t(
+          "Share files, sync Obsidian over WebDAV and manage bookmarks in one open-source drive. Deploy on Cloudflare Workers and R2 or use Docker with S3.",
+          "用 Cloudflare Workers 和 R2 自建网盘，或用 Docker 接入 S3 兼容存储。分享文件、通过 WebDAV 同步 Obsidian 笔记、管理浏览器书签，支持在线体验。",
         ),
       ],
     }[slug];
 
-  const section =
-    {
-      "obsidian-sync": t("#free-obsidian-sync-in-10-minutes", "#10-分钟搭一个免费的-obsidian-同步"),
-      "image-hosting": t("#markdown-image-host-in-10-minutes", "#10-分钟把-r2-变成-markdown-图床"),
-      mcp: t("#connect-claude--cursor-mcp-in-2-minutes", "#2-分钟把-davflare-接到-claude--cursor"),
-    }[slug] || "";
   const demoLink = `<a class="primary" href="${home}demo/">${icon("play")}${t("Try live demo", "在线体验")}</a>`;
   const deployLink = `<a class="btn" href="${deploy}">${t("Deploy your own", "自建网盘")}${icon("arrow")}</a>`;
   const extension = `<a href="${repo}/releases/latest">${t("Browser extension", "浏览器扩展")} ${icon("external")}</a>`;
@@ -77,7 +90,7 @@ function render(lang, slug) {
 
   function landing() {
     const buttons = topic
-      ? `<a class="primary" href="${doc(topic.doc) + section}">${t("Read the guide", "查看教程")} ${icon("external")}</a>${slug === "bookmark-manager" ? extension : deployLink}`
+      ? `<a class="primary" href="${library.href(library.forTopic(slug))}">${t("Read the guide", "查看教程")} ${icon("arrow")}</a>${slug === "bookmark-manager" ? extension : deployLink}`
       : demoLink + deployLink;
     return `<main>
     <section class="hero">
@@ -93,11 +106,17 @@ function render(lang, slug) {
       topic
         ? `<section class="instructions"><h2>${t("Get started", "上手步骤")}</h2>
     <ol>${steps.map((step) => `<li>${step}</li>`).join("")}</ol>
-    <div class="row">${demoLink}<a href="${home}#features">${t("Explore features", "浏览其他功能")} →</a></div></section>`
+    <div class="row">${demoLink}<a href="${home}#features">${t("Explore features", "浏览其他功能")} →</a></div>
+    </section>
+    <section class="faq topic-faq"><h2>${t("Common questions", "常见问题")}</h2>
+      ${topic.faq[lang].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}
+    </section>
+    ${library.related(library.guides.filter((g) => g.topic === slug))}`
         : `<section id="features"><h2>${t("What can you do with Davflare?", "一个网盘，六种用法")}</h2>
       <div class="grid">${topics.map((item) => `<a href="${home}${item.slug}/"><div class="feature-icon">${icon(item.icon)}${icon("arrow")}</div><h3>${item[lang][0]}</h3><p>${item[lang][1]}</p></a>`).join("")}</div></section>
+    ${library.related(["cloudflare-r2-drive", "obsidian-sync", "bookmark-manager"].map(library.forTopic), t("Getting started", "入门教程"))}
     <section class="faq"><h2>${t("Before you start", "常见问题")}</h2>
-    <details><summary>${t("Do I need to sponsor Davflare?", "使用 Davflare 需要赞助吗？")}</summary><p>${t("All features are free under the MIT license. Sponsorship is optional. Choose an amount and transfer method, then enter your email to receive instructions.", "Davflare 采用 MIT 许可，全部功能永久免费。赞助完全自愿，选择金额和渠道，填写邮箱即可提交申请。")} <a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author","赞助作者")} ↗</a></p></details>
+    <details><summary>${t("Do I need to sponsor Davflare?", "使用 Davflare 需要赞助吗？")}</summary><p>${t("All features are free under the MIT license. Sponsorship is optional. Choose an amount and transfer method, then enter your email to receive instructions.", "Davflare 采用 MIT 许可，全部功能永久免费。赞助完全自愿，选择金额和渠道，填写邮箱即可提交申请。")} <a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a></p></details>
     <details><summary>${t("Do I need a Cloudflare account?", "需要 Cloudflare 账号吗？")}</summary><p>${t("Only for Workers or Pages with R2. Docker uses your own server and S3-compatible storage. The demo needs no account.", "使用 Workers 或 Pages 搭配 R2 时需要。Docker 使用自己的服务器和 S3 兼容存储。在线体验无需账号。")}</p></details>
     <details><summary>${t("Can I use the extension on its own?", "可以只用书签扩展吗？")}</summary><p>${t("Yes. Connect the extension to your existing WebDAV server to sync bookmarks.", "可以。将扩展连接到已有的 WebDAV 服务就能同步书签。")} ${extension}</p></details>
     <details><summary>${t("How do I limit storage usage?", "怎样控制存储用量？")}</summary><p>${t("Set a capacity limit in Settings. Requests and other services can still incur charges.", "在设置中限制网盘容量。请求和其他服务仍可能产生费用。")} <a href="https://developers.cloudflare.com/r2/pricing/">${t("R2 pricing", "R2 计费说明")} ↗</a></p></details>
@@ -117,7 +136,7 @@ function render(lang, slug) {
         </section>
         <section>${icon("layers")}<h2>Docker + S3</h2>
           <p>${t("Use your own server with Docker Compose. Prepare a dedicated private S3-compatible bucket and credentials.", "适合已有服务器的用户。准备 Docker Compose、专用的私有 S3 兼容桶和访问凭据。")}</p>
-          <a class="btn" href="${repo}/blob/main/docs/self-host.md#docker">${t("Docker guide", "Docker 部署指南")} ${icon("external")}</a>
+          <a class="btn" href="${hub}docker-s3/">${t("Docker guide", "Docker 部署指南")} ${icon("arrow")}</a>
         </section>
       </div>
       <section class="quick">
@@ -131,6 +150,7 @@ npm run build
 npm run deploy -- --dry-run</code></pre></div>
         <p>${t("Before publishing, check the bucket name and set WEBDAV_USERNAME and WEBDAV_PASSWORD as secrets. After signing in, open /#/setup to verify storage and WebDAV.", "正式发布前核对桶名，并将 WEBDAV_USERNAME 和 WEBDAV_PASSWORD 设为密钥。登录后打开 /#/setup，检查存储与 WebDAV。")}</p>
         <div class="row">
+          <a class="btn" href="${hub}deploy-cloudflare-workers/">${t("Workers walkthrough", "Workers 图文教程")} ${icon("arrow")}</a>
           <a class="btn" href="${doc("deploy")}">${t("Workers setup and migration", "Workers 部署与迁移指南")} ${icon("external")}</a>
           <a class="btn" href="${repo}/blob/main/docs/self-host.md#cloudflare-pages">${t("Pages wizard", "Pages 部署向导")} ${icon("external")}</a>
         </div>
@@ -139,7 +159,7 @@ npm run deploy -- --dry-run</code></pre></div>
 
   const demo =
     () => `<main id="demo" data-base="${base}"><div class="note">${t("Local sandbox · Changes disappear on reload.", "本地演示 · 刷新即可重置，文件不会上传。")} <a href="${deploy}">${t("Deploy your own", "部署自己的网盘")} ↗</a></div>
- <div class="bar"><h1 id="heading"></h1><div class="row"><button id="theme">${t("Theme", "明暗")}</button><button id="reset">${t("Reset", "重置")}</button><button class="primary" id="upload">${t("Upload", "上传")} ↑</button></div></div>
+ <div class="bar"><h1 id="heading">${title}</h1><div class="row"><button id="theme">${t("Theme", "明暗")}</button><button id="reset">${t("Reset", "重置")}</button><button class="primary" id="upload">${t("Upload", "上传")} ↑</button></div></div>
  <input hidden type="file" multiple id="picker"><div class="bar"><nav id="tabs"></nav><input type="search" id="search" aria-label="${t("Search", "搜索")}" placeholder="${t("Search this view", "搜索当前视图")}"></div>
  <div id="files"></div><p role="status" id="status"></p><dialog><form method="dialog"><button>✕ ${t("Close", "关闭")}</button></form><section id="preview"></section></dialog>
  </main><script src="${base}demo.js" defer></script>`;
@@ -147,32 +167,26 @@ npm run deploy -- --dry-run</code></pre></div>
   urls.push(url);
   const html = `<!doctype html><html lang="${t("en", "zh-CN")}"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${title} · Davflare</title><meta name="description" content="${intro}">
-  <link rel="canonical" href="${url}">
-  <link rel="alternate" hreflang="en" href="${origin}${suffix}">
-  <link rel="alternate" hreflang="zh-CN" href="${origin}zh/${suffix}">
-  <link rel="alternate" hreflang="x-default" href="${origin}${suffix}">
-  <meta property="og:url" content="${url}"><meta property="og:type" content="website">
-  <meta property="og:image" content="${origin}social.png"><meta property="og:title" content="${title} · Davflare"><meta property="og:description" content="${intro}">
-  <meta name="twitter:card" content="summary_large_image">
+  ${pageHead({ lang, slug, title, intro, topic, guide, library })}
   <link rel="stylesheet" href="${base}sponsorUi.css"><script type="module" src="${base}sponsorUi.js"></script>
   <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}style.css">
   ${slug === "demo" ? "" : `<script src="${base}site.js" defer></script>`}</head>
   <body><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
-  <nav><a class="wide" href="${home}#features">${t("Features", "功能")}</a><a class="wide" href="${doc("guides")}">${t("Guides", "教程")}</a>
+  <nav><a class="wide" href="${home}#features">${t("Features", "功能")}</a><a class="guide-nav" href="${hub}"${slug === "guides" ? ' aria-current="page"' : ""}>${t("Guides", "教程")}</a>
   <button type="button" data-sponsor>${t("❤️ Sponsor", "❤️ 赞助作者")}</button>
   <a href="${deploy}">${t("Deploy", "部署")}</a>
   <a hreflang="${t("zh-CN", "en")}" href="${base}${zh ? "" : "zh/"}${suffix}">${t("中文", "EN")}</a>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>
-  ${slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
-  <footer><span>Davflare · MIT</span><a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${doc("guides")}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
+  ${guide ? library.article(guide) : slug === "guides" ? library.index() : slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
+  <footer><span>Davflare · MIT</span><a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${hub}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
   </body></html>`;
   mkdirSync(dest + prefix, { recursive: true });
   writeFileSync(dest + prefix + "index.html", html);
 }
 
 for (const lang of ["en", "zh"])
-  for (const slug of ["", "demo", "deploy", ...topics.map((p) => p.slug)]) render(lang, slug);
+  for (const slug of ["", "demo", "deploy", "guides", ...guideSlugs, ...topics.map((p) => p.slug)])
+    render(lang, slug);
 
 writeFileSync(
   dest + "sitemap.xml",

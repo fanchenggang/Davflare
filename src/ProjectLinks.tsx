@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button, Stack, Typography } from "@mui/material";
+import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import { getLang } from "./app/strings";
+import { sponsorLink } from "../extension/sponsorStore.js";
 import manifest from "../extension/manifest.json";
 
 const repo = "https://github.com/fanchenggang/Davflare";
@@ -49,6 +51,17 @@ export default function ProjectLinks() {
       <Stack direction="row" flexWrap="wrap">
         <Button target="_blank" rel="noreferrer" href={repo}>
           ☆ Star on GitHub
+        </Button>
+        <Button
+          target="_blank"
+          rel="noreferrer"
+          href={sponsorLink(zh)}
+          startIcon={<FavoriteBorderIcon />}
+        >
+          {zh ? "赞助作者" : "Sponsor the author"}
+        </Button>
+        <Button target="_blank" rel="noreferrer" href={zh ? "https://davflare.com/zh/guides/" : "https://davflare.com/guides/"}>
+          {zh ? "教程中心" : "Guides"} ↗
         </Button>
         <Button target="_blank" rel="noreferrer" href={repo + "/releases"}>
           {zh ? "发布记录" : "Releases"} ↗

@@ -1,6 +1,6 @@
 # Davflare
 
-**English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [How-to guides](docs/guides.md) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest)
+**English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [Guides](https://davflare.com/guides/) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ Sponsor the author](https://davflare.com/sponsor/?lang=en)
 
 **Your files, your cloud.** Host a private drive on Cloudflare Workers and R2, or run it with Docker and S3-compatible storage. Sync Obsidian and browser bookmarks over WebDAV and publish selected notes.
 

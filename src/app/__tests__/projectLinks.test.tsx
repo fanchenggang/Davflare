@@ -23,3 +23,18 @@ test("release checks are user initiated and send no credentials", async () => {
   fireEvent.click(check);
   await screen.findByText("Up to date");
 });
+
+test.each([
+  ["zh", "赞助作者"],
+  ["en", "Sponsor the author"],
+] as const)("sponsorship is an opt-in link in %s", (lang, label) => {
+  setLang(lang);
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  render(<ProjectLinks />);
+  const link = screen.getByRole("link", { name: label });
+  expect(link.getAttribute("href")).toBe("https://davflare.com/sponsor/?lang=" + lang);
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.getAttribute("rel")).toContain("noreferrer");
+  expect(request).not.toHaveBeenCalled();
+});

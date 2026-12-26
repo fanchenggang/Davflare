@@ -1,0 +1,8 @@
+{
+  "name": "davflare-site",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "markdown-it": "14.3.2"
+  }
+}

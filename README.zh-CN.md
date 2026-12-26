@@ -1,6 +1,6 @@
 # Davflare
 
-[English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [使用教程](docs/guides.zh-CN.md) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest)
+[English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [教程中心](https://davflare.com/zh/guides/) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ 赞助作者](https://davflare.com/sponsor/?lang=zh)
 
 **自己的文件，自己的云盘。** 可以在 Cloudflare Workers + R2 上自建，或用 Docker 连接 S3 兼容存储。通过 WebDAV 同步 Obsidian 和浏览器书签，选择笔记发布为知识库。
 

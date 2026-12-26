@@ -35,6 +35,7 @@ jobs:
       - name: Static site, adapters and standalone runtime
         run: |
           npm run build:site
+          node website/check.mjs
           npm ci --prefix adapters
           npm ci --prefix deployment
           npm run test:adapters

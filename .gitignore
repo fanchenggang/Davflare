@@ -58,3 +58,4 @@ dist-extension/
 .env
 .env.*
 !.env.example
+/website/node_modules/
