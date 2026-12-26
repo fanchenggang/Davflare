@@ -131,7 +131,7 @@ const { wireEvents } = (() => {
       searchTimer = setTimeout(function () {
         searchTimer = null;
         renderItems();
-      }, 180);
+      }, 32);
     });
     $("folderSelect").addEventListener("change", function (event) {
       var value = event.target.value;

@@ -8,6 +8,7 @@
     "@jsquash/avif": "2.1.1",
     "@mui/icons-material": "^7.3.11",
     "@mui/material": "^7.3.11",
+    "@tanstack/react-virtual": "^3.15.4",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^20.14.9",
     "@types/react": "^18.3.3",

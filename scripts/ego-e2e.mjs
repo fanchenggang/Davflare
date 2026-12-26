@@ -108,6 +108,35 @@ const perf = await page.evaluate(() => {
 assert(perf.mounted > 0 && perf.mounted <= Math.ceil(perf.height / 62) + 32);
 assert.equal(perf.last, "9999");
 console.log("PASS 10,000-row DOM budget and End navigation", perf);
+// Measure from the production input listener through the DOM update, including debounce.
+const search = await page.evaluate(async () => {
+  state.model = { ...state.model, bookmarks: Array.from({length:10000}, (_,i) => ({
+    ...state.model.bookmarks[0], id:String(i), title:"Sample "+i, url:"https://example.org/"+i,
+  })) };
+  const input = document.getElementById("search"), rows = document.getElementById("rows");
+  const times = [];
+  for (let i = 0; i < 20; i++) {
+    const query = "Sample " + (8000+i);
+    const rendered = new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        if (!rows.textContent.includes(query)) return;
+        observer.disconnect();
+        clearTimeout(timer);
+        resolve();
+      });
+      const timer = setTimeout(() => { observer.disconnect(); reject(Error("Missing " + query)); }, 3000);
+      observer.observe(rows, { childList:true });
+    });
+    const start = performance.now();
+    input.value = query;
+    input.dispatchEvent(new Event("input", {bubbles:true}));
+    await rendered;
+    times.push(performance.now()-start);
+  }
+  times.sort((a,b) => a-b);
+  return {p95Ms:Math.round(times[18]), maximumMs:Math.round(times[19])};
+});
+console.log("PASS 10,000-bookmark input-to-DOM search", search);
 await page.goto(qa.base + "/qa/bookmarks.html");
 await visible("#query");
 await page.fill("#query", "Ego library");
@@ -145,6 +174,37 @@ try {
 await page.keyboard.press("Escape");
 await gone("#webBookmarksTitle");
 console.log("PASS Web edit, 320x480 layout and Escape focus return");
+
+// A read-only synthetic pair exercises variable-height Web rows on the same app.
+await page.evaluate(() => {
+  const send = window.fetch;
+  const json = JSON.stringify({version:1,bookmarks:Array.from({length:10000}, (_,i) => ({
+    id:String(i), title:"Card #"+i, url:"https://example.org/"+i, tags:["demo"], note:"Sample ".repeat(i%23),
+  }))});
+  window.fetch = (url, init) => {
+    if (/bookmarks\.(html|json)$/.test(String(url)) && init?.method === "GET")
+      return Promise.resolve(new Response(String(url).endsWith(".json") ? json : "", {headers:{etag:'"demo"'}}));
+    return send(url,init);
+  };
+  window.restoreFetch = () => { window.fetch = send; };
+});
+await page.click('text="Bookmarks"');
+await visible('[aria-label="Edit Card #0"]');
+const webMounted = await page.evaluate(() => {
+  const panel = document.querySelector(".MuiDialogContent-root");
+  panel.scrollTop = panel.scrollHeight;
+  return panel.querySelectorAll("[data-editor]").length;
+});
+assert(webMounted > 0 && webMounted < 100);
+await visible('[aria-label="Edit Card #9999"]');
+await page.click('[aria-label="Edit Card #9999"]');
+await wait(() => document.activeElement.value === "Card #9999");
+await page.keyboard.press("Escape");
+await wait(() => document.activeElement?.getAttribute("aria-label") === "Edit Card #9999");
+await page.keyboard.press("Escape");
+await gone("#webBookmarksTitle");
+await page.evaluate(() => window.restoreFetch());
+console.log("PASS Web virtual cards and edit focus at 10,000", webMounted);
 
 const chooser = page.waitForFileChooser({ timeout: 8000 });
 await page.click('button[aria-label="Upload file"]');
