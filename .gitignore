@@ -49,3 +49,12 @@ dist-extension/
 /adapters/.wrangler/
 /deployment/node_modules/
 /.davflare-*
+
+# Cloudflare Pages compatibility build and per-environment secrets
+/pages/build/
+/pages/.wrangler/
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example

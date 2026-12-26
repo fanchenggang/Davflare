@@ -50,7 +50,7 @@ CI does **not** fail on `locks` / `http`; re-run locally with `TESTS="basic copy
 ## rclone quick check
 
 ```bash
-rclone config   # type webdav, URL …/webdav/, vendor other, user/pass = Pages env
+rclone config   # type webdav, URL …/webdav/, vendor other, user/pass = Worker or Pages login credentials
 rclone ls davflare:
 rclone copy ./notes/ davflare:notes/
 ```

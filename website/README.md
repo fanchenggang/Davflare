@@ -27,7 +27,7 @@ npx wrangler deploy --config website/wrangler.toml --dry-run
 npx wrangler deploy --config website/wrangler.toml
 ```
 
-Only `dist-site/` is published. The root `wrangler.toml` deploys the private drive separately on Pages. For a fork, change the Worker name and custom domains before deploying. The manual GitHub Pages workflow remains available as an alternative after enabling Pages for GitHub Actions.
+Only `dist-site/` is published. The root `wrangler.toml` deploys the private drive as a separate Worker. Existing Pages projects use `pages/wrangler.toml`. For a fork, change the Worker name and custom domains before deploying. The manual GitHub Pages workflow remains available as an alternative after enabling Pages for GitHub Actions.
 
 **Description**
 Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian publishing, independent bookmarks and AI-assisted organization.
@@ -37,7 +37,7 @@ Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian pub
 
 **Launch checklist**
 
-- Replace obsolete Workers deployment links in prior announcements with the Pages guide.
+- Use the [Workers deploy button and Pages migration guide](../docs/deploy.md) in deployment announcements.
 - Record a two-device Obsidian sync and publish only the public notes.
 - Show WebDAV bookmark sync and JSON export in a separate walkthrough.
 - Track unique visitors, stars, forks and referral sources every two weeks. Do not collect drive or extension user activity.

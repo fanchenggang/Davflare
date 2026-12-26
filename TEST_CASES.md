@@ -6,7 +6,7 @@
 
 ## 执行环境
 
-- 本地：`npm run build && npx wrangler pages dev build`（:8788），`.dev.vars` 提供 `WEBDAV_USERNAME/WEBDAV_PASSWORD`，R2 数据在 `.wrangler/state/`（删除即重置）。
+- 本地：`npm run build && npm run dev`（:8787），`.dev.vars` 提供 `WEBDAV_USERNAME/WEBDAV_PASSWORD`，R2 数据在 `.wrangler/state/`（删除即重置）。
 - 素材：小文本/中文文本、PNG/JPG（含透明 PNG）、SVG、MP4、MP3、PDF、ZIP、>100MB 大文件、0 字节文件、特殊字符文件名（`空 格 & # ? 中文 、引号"'.txt`、超长名 255 字节）、`.hidden` 隐藏文件、嵌套目录 a/b/c/d。
 - 工具：浏览器（亮/暗两套）+ curl（开放接口/WebDAV）。
 

@@ -1,10 +1,11 @@
+import type { Handler } from "../../worker/http";
 import { isInternalKey, verifyBasicAuth, jsonResponse } from "./_apikey";
 import { loadFeatureFlags } from "../_flags";
 import { storageContext } from "../_storage";
 import { isImageId, imageObjectKey } from "../_images";
 type Env = { BUCKET: R2Bucket; WEBDAV_USERNAME: string; WEBDAV_PASSWORD: string };
 const recovery = "_$flaredrive$/image-recovery/";
-export const onRequest: PagesFunction<Env> = async (context) => {
+export const onRequest: Handler<Env> = async (context) => {
   const { request, env } = storageContext(context);
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD))
     return new Response(null, { status: 401 });

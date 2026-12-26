@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
@@ -116,7 +117,7 @@ function sortItems(items: ListItem[]): ListItem[] {
   });
 }
 
-export const onRequestGet: PagesFunction<ListEnv> = async (context) => {
+export const onRequestGet: Handler<ListEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);

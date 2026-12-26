@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   isCollectionObject,
@@ -74,7 +75,7 @@ async function readShares(
   return shares;
 }
 
-export const onRequestGet: PagesFunction<SharesEnv> = async (context) => {
+export const onRequestGet: Handler<SharesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (
@@ -92,7 +93,7 @@ export const onRequestGet: PagesFunction<SharesEnv> = async (context) => {
   });
 };
 
-export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
+export const onRequestPost: Handler<SharesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (
@@ -181,7 +182,7 @@ export const onRequestPost: PagesFunction<SharesEnv> = async (context) => {
   );
 };
 
-export const onRequestDelete: PagesFunction<SharesEnv> = async (context) => {
+export const onRequestDelete: Handler<SharesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (
@@ -203,7 +204,7 @@ export const onRequestDelete: PagesFunction<SharesEnv> = async (context) => {
 
 // Update one record at a time. An etag conflict must never resurrect a revoked
 // share or overwrite a download reservation.
-export const onRequestPatch: PagesFunction<SharesEnv> = async (context) => {
+export const onRequestPatch: Handler<SharesEnv> = async (context) => {
   const { env, request } = storageContext(context);
   if (
     !(await isSessionOrKeyAuthorized(

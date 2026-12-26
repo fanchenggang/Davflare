@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
@@ -31,7 +32,7 @@ function normalizeDirKey(raw: string | null): string | Response {
   return key;
 }
 
-export const onRequestPost: PagesFunction<MkdirEnv> = async (context) => {
+export const onRequestPost: Handler<MkdirEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);

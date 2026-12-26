@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
@@ -82,7 +83,7 @@ async function uniqueDirBackupKey(
   }
 }
 
-export const onRequestPost: PagesFunction<BackupEnv> = async (context) => {
+export const onRequestPost: Handler<BackupEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);

@@ -6,62 +6,70 @@
 
 ← [README](../README.md)
 
-For optional read-only mounts, see [external storage and the MOUNTS_KEY secret](mounts.md). Skip this for R2 alone.
+## Deploy to Workers (default)
 
-## This project is Cloudflare Pages
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
-Davflare deploys as a **Cloudflare Pages** app (static UI in `build/` + backend in `functions/` as Pages Functions).
+1. Enable [Cloudflare R2](https://dash.cloudflare.com/), click the button, connect GitHub and confirm the Worker name. The button uses the public repository’s default branch.
+2. Create or select a **private** R2 bucket bound as `BUCKET`. Set the secrets `WEBDAV_USERNAME` and `WEBDAV_PASSWORD` for the owner account shared by the web app and WebDAV. Use a unique password.
+3. Check the build command `npm run build` and deploy command `npm run deploy`, then deploy. If the setup form skips the secrets, add both under **Settings → Variables and Secrets** on the Worker and redeploy.
+4. Sign in at the assigned `*.workers.dev` address. Visit `/#/setup` to check R2 and WebDAV before connecting domains and clients.
 
-Evidence in-repo:
+The [official deploy button](https://developers.cloudflare.com/workers/platform/deploy-buttons/) reads the bucket binding from the root `wrangler.toml` and secret names from `.dev.vars.example`. For a manual Git connection, use the repository root and the same commands in Workers Builds. We recommend Node.js 24. Use separate buckets, credentials and domains for previews.
 
-- `wrangler.toml` has `pages_build_output_dir = "build"`
-- There is **no** Worker `main` entry — do **not** invent one just to satisfy Workers tooling
-- Correct CLI: `npx wrangler pages deploy build`
-- **Wrong** CLI: `npx wrangler deploy` (Workers) → «Missing entry-point / entry point not configured»
-- **Wrong** button: [Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare) — same failure mode
+## Workers CLI
 
-You need a [Cloudflare](https://dash.cloudflare.com/) account with a payment method and R2 activated (create at least one bucket).
+Run commands at the repository root. Check `name` and `bucket_name` in `wrangler.toml`. For a new bucket, run `npx wrangler r2 bucket create webdav` after login. For an existing drive, use its bucket name and skip creation.
 
-## Deploy via Cloudflare Dashboard (recommended)
-
-There is no official Pages equivalent of the Workers one-click Deploy button. Use the dashboard:
-
-1. Open [Workers & Pages → Create](https://dash.cloudflare.com/?to=/:account/workers-and-pages/create)
-2. Choose **Pages** → **Connect to Git** → select `fanchenggang/Davflare` (or your fork)
-3. Build settings:
-   - Framework preset: **None** (React/Vite, not Docusaurus)
-   - Build command: `npm run build`
-   - Output directory: `build`
-4. Deploy, then configure bindings / env vars (next section) and **retry deploy** so they apply
-
-Official guide: [Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/).
-
-## After the first deploy
-
-1. Bind your R2 bucket to the `BUCKET` variable
-2. Set `WEBDAV_USERNAME` and `WEBDAV_PASSWORD`
-3. Optional: `WEBDAV_PUBLIC_READ=1` for public read; `TRASH_RETENTION_DAYS` (default `30`, `-1` disables purge)
-4. Optional static sites: bind `sites.<your-domain>` to this same Pages project and set `SITES_HOST=sites.<your-domain>`
-5. Retry deploy so the binding and env vars apply
-6. Optional: add a custom domain for the drive UI
-
-## Wrangler CLI (Pages)
-
-`wrangler.toml` binds R2 as `BUCKET` (default bucket name `webdav`). Change `bucket_name` to your bucket if needed.
-
-```bash
+```sh
+npm ci
+npx wrangler login
 npm run build
-npx wrangler pages deploy build
+npm run deploy -- --dry-run
 ```
 
-Do **not** run `npx wrangler deploy` against this repo — that is the Workers path and will complain that no entry point is configured.
+For the first deployment, create a private dotenv file outside the repository with two lines, `WEBDAV_USERNAME=...` and `WEBDAV_PASSWORD=...`. Fill in the credentials and substitute the actual file path.
 
-Local preview (Pages + Functions):
-
-```bash
-npm run build
-npx wrangler pages dev build
+```sh
+npm run deploy -- --secrets-file /private/path/davflare.env
 ```
+
+For updates run `npm run build && npm run deploy`. Rotate the password with `npx wrangler secret put WEBDAV_PASSWORD`. Keep credentials out of `vars`, source code and Git. Use `.dev.vars` for local development only.
+
+The native `fetch` entry point in `worker/index.ts` uses `worker/routes.ts` to dispatch by path and method directly to business logic in `functions/`. Workers needs no Pages compilation. Keep `assets.run_worker_first = true` so hostname isolation, passwords and feature gates run before static files. The drive uses hash routing. Unknown API paths return 404. Static file requests also invoke the Worker and count toward [Workers usage](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
+
+## Keep using Pages
+
+Keep your Pages project, domains and R2 bucket. Transfer any configuration changes to `pages/wrangler.toml` and check the project name, bucket, service bindings and variables. `pages/functions/[[path]].ts` delegates to the same router and hands drive assets back to Pages.
+
+- **Git integration**. Set the Pages root directory to `pages`, framework preset to None, build command to `cd .. && npm ci && npm run build:pages` and output directory to `build` relative to `pages/`. Set both login secrets on the Pages project, check production and preview separately, then redeploy.
+- **CLI**. After logging in with Wrangler, run these commands from the repository root. The deploy script switches to `pages/` to select its own configuration.
+
+```sh
+npm ci
+npm run build:pages
+npm run deploy:pages
+```
+
+## Move an existing Pages drive to Workers
+
+1. Record existing DNS, domain bindings, variables and secret sources. Test the Worker with a separate bucket and temporary hostname. Pause writes and finish or cancel multipart uploads before cutover to avoid concurrent writers running different versions.
+2. Bind the production Worker to the original `BUCKET`. Restore the separate `HISTORY` bucket, original `MOUNTS_KEY`, service bindings, login secrets and `SITES_HOST` where applicable. No R2 copy is needed. Check `/#/setup`, existing shares, bookmarks, uploads, downloads and WebDAV.
+3. Follow the [Cloudflare domain migration guide](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/#custom-domains) for the drive, sites and each custom hostname. An existing Pages CNAME can block dashboard cutover. Consider testing with a temporary Worker Route first. Plan for a possible interruption and record how to roll back.
+4. A `*.pages.dev` address does not automatically forward to `*.workers.dev`. Keep Pages available with controlled writes for old URLs or update clients and shared links. Retain the Pages deployment until verified. To roll back, pause writes and remove the temporary route or restore the original domain bindings and DNS. Deployment rollback does not undo R2 writes.
+
+## Local development and options
+
+Copy `.dev.vars.example` to `.dev.vars` in the root for Workers or `pages/.dev.vars` for Pages. Fill in local test credentials. Both modes use simulated local R2.
+
+| Target | Run from the repository root | Default port |
+| --- | --- | --- |
+| Workers | `npm run build && npm run dev` | 8787 |
+| Pages | `npm run build:pages && npm run dev:pages` | 8788 |
+
+- `WEBDAV_PUBLIC_READ` defaults to `0`. Change it to `1` in the selected Wrangler config to enable public read. `TRASH_RETENTION_DAYS` defaults to `30` and `-1` disables automatic cleanup.
+- For public sites and images, bind a separate domain to the same deployment and set `SITES_HOST=sites.example.com`. Use only the hostname. Never use the drive’s management domain. See [Sites](sites.md).
+- [Version history](workspace.md) uses a separate private `HISTORY` bucket. [External storage](mounts.md) needs `MOUNTS_KEY`. Both are optional.
 
 ## Feature switches
 

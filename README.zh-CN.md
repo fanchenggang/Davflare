@@ -2,9 +2,11 @@
 
 [English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [使用教程](docs/guides.zh-CN.md) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest)
 
-**自己的文件，自己的云盘。** 可以在 Cloudflare Pages + R2 上自建，或用 Docker 连接 S3 兼容存储。通过 WebDAV 同步 Obsidian 和浏览器书签，选择笔记发布为知识库。
+**自己的文件，自己的云盘。** 可以在 Cloudflare Workers + R2 上自建，或用 Docker 连接 S3 兼容存储。通过 WebDAV 同步 Obsidian 和浏览器书签，选择笔记发布为知识库。
 
-[**官网**](https://davflare.com/zh/) · [**在线体验**](https://davflare.com/zh/demo/) · [**引导部署**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**同步发布与 AI 整理**](docs/workflows.md) · [**存储插件**](adapters/README.md)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+
+[**官网**](https://davflare.com/zh/) · [**在线体验**](https://davflare.com/zh/demo/) · [**Pages 向导**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**同步发布与 AI 整理**](docs/workflows.md) · [**存储插件**](adapters/README.md)
 
 ![上传、预览、分享和恢复文件的演示](docs/screenshots/demo.gif)
 
@@ -12,11 +14,10 @@
 | --- | --- | --- |
 | 交互演示 | 无 | 浏览器内存，刷新重置 |
 | 独立 WebDAV | 已有 WebDAV 账号 | 自选服务端 |
-| Cloudflare Pages | 已开通 R2 的 Cloudflare 账号 | R2 |
+| Cloudflare Workers / Pages | 已开通 R2 的 Cloudflare 账号 | R2 |
 | Docker | 有专用桶的 S3 兼容服务账号 | S3 兼容存储 |
 
 <details><summary>查看网盘界面</summary>
-
 
 ![Davflare 网盘的文件夹、文件预览缩略图和全盘搜索](docs/screenshots/drive-home.png)
 
@@ -80,11 +81,11 @@
 
 ## 快速部署
 
-1. 在 [Cloudflare 控制台](https://dash.cloudflare.com/?to=/:account/workers-and-pages/create) 选择 **Pages → Connect to Git**，连接此仓库或你的 Fork。
-2. 框架预设选 **None**，构建命令填 `npm run build`，输出目录填 `build`。
-3. 将 R2 存储桶绑定为 `BUCKET`，设置 `WEBDAV_USERNAME` 和 `WEBDAV_PASSWORD`，重新部署。使用网页书签库和插件时保持 WebDAV 开启。
+1. 开通 Cloudflare R2，点击上方 **Deploy to Cloudflare**，授权连接 GitHub。
+2. 确认私有 R2 桶绑定为 `BUCKET`，填写管理员账号 `WEBDAV_USERNAME` 和独立强密码 `WEBDAV_PASSWORD`。
+3. 部署后登录 `https://<你的域名>/#/setup` 检查配置。使用网页书签库和插件时保持 WebDAV 开启。
 
-使用命令行部署时，在构建完成后运行 `npx wrangler pages deploy build`。[完整部署指南](docs/deploy.zh-CN.md) · [存储容量限制](docs/storage-limits.md)
+默认通过 Workers 部署。已有 Pages 实例可继续使用 Pages，或保留原 R2 桶迁移。[命令行部署、Pages 兼容与迁移](docs/deploy.zh-CN.md) · [存储容量限制](docs/storage-limits.md)
 
 ## CLI 与 API
 

@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageBucket, storageContext } from "../_storage";
 import {
   ensureFolderMarkers,
@@ -97,7 +98,7 @@ async function listTrashItems(bucket: R2Bucket, retention: number, query: URLSea
   return new Response(JSON.stringify(items), { headers });
 }
 
-export const onRequestGet: PagesFunction<TrashEnv> = async (context) => {
+export const onRequestGet: Handler<TrashEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -111,7 +112,7 @@ export const onRequestGet: PagesFunction<TrashEnv> = async (context) => {
   return listTrashItems(env.BUCKET, retentionDaysFrom(env), new URL(request.url).searchParams);
 };
 
-export const onRequestPost: PagesFunction<TrashEnv> = async (context) => {
+export const onRequestPost: Handler<TrashEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -130,7 +131,7 @@ export const onRequestPost: PagesFunction<TrashEnv> = async (context) => {
   return handleSoftDelete(request, env);
 };
 
-export const onRequestDelete: PagesFunction<TrashEnv> = async (context) => {
+export const onRequestDelete: Handler<TrashEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(

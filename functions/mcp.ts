@@ -1,3 +1,4 @@
+import type { Handler, RequestContext } from "../worker/http";
 import { StorageError, storageContext } from "./_storage";
 import { onRequestPost as bookmarksOnPost } from "./api/bookmarks";
 import { authorizeApiKey } from "./api/_apikey";
@@ -49,7 +50,7 @@ interface McpEnv {
   BUCKET: R2Bucket;
 }
 
-type McpContext = EventContext<McpEnv, any, any>;
+type McpContext = RequestContext<McpEnv>;
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -113,14 +114,10 @@ function cloneApiRequest(
 function withRequest<T extends { BUCKET: R2Bucket }>(
   context: McpContext,
   request: Request
-): EventContext<T, any, any> {
+): RequestContext<T> {
   // MCP 流程已通过 API key 鉴权；shares/sites/trash handler 的 Basic 凭据字段在
   // 该分支下仅用于"是否同时允许会话"的判定，缺失时安全跳过。
-  return Object.assign({}, context, { request }) as unknown as EventContext<
-    T,
-    any,
-    any
-  >;
+  return { ...context, request } as RequestContext<T>;
 }
 
 function makeApis(context: McpContext): ToolCallApis {
@@ -360,7 +357,7 @@ function makeApis(context: McpContext): ToolCallApis {
   };
 }
 
-export const onRequest: PagesFunction<McpEnv> = async (context) => {
+export const onRequest: Handler<McpEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const flags = await loadFeatureFlags(env.BUCKET);

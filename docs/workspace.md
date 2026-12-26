@@ -12,7 +12,7 @@ Directories with over 200 entries render the viewport and a few extra rows. WebD
 
 On HTTPS the web login defaults to a short session with a Secure, HttpOnly, SameSite=Strict cookie and a matching tab handle in sessionStorage. Sessions last up to 12 hours. Signing in again replaces the browser cookie, so other tabs may require a new login. Logout clears the local session and requests cookie removal. Changing the server password invalidates old signatures. To switch from a remembered login, log out and sign in again. Persistent login and the extension still save credentials on the device.
 
-Set the Pages variable `AUDIT_LOG=1` and redeploy to log write events. Search Cloudflare logs for `davflare.write`. The application records route category, method, response status and time. It omits file paths, tokens and query strings. Retention depends on your deployment.
+Set the runtime variable `AUDIT_LOG=1` and redeploy to log write events. Search Cloudflare logs for `davflare.write`. The application records route category, method, response status and time. It omits file paths, tokens and query strings. Retention depends on your deployment.
 
 ## Shares, collections and images
 
@@ -26,7 +26,7 @@ Reference review reads common text files up to 512 KiB from the bucket and looks
 
 ## Versions
 
-1. Bind a **separate private R2 bucket** as `HISTORY` in Pages. Configure preview and production separately. Never reuse `BUCKET` or publish the archive.
+1. Bind a **separate private R2 bucket** as `HISTORY` on your Worker or Pages project. Configure preview and production separately. Never reuse `BUCKET` or publish the archive.
 2. Configure retention on the archive's `versions/` prefix, for example 30 days. Archive storage is billed separately and excluded from the main quota. Redeploy.
 3. Upload and overwrite a test file, then use Version history in file details to restore it. Restoring archives the current content first and respects the main quota. An archive failure stops the overwrite.
 

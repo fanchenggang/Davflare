@@ -1,0 +1,19 @@
+name = "davflare"
+pages_build_output_dir = "build"
+compatibility_date = "2024-06-20"
+
+[vars]
+WEBDAV_PUBLIC_READ = "0"
+# SITES_HOST is set as a Cloudflare Pages environment variable in the dashboard
+# (production/preview), NOT hard-coded here, so a deploy cannot override it.
+# Empty/missing SITES_HOST = static sites stay off.
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "webdav"
+
+# Optional overwrite history. Create a separate private bucket with lifecycle
+# rules first. Never point this binding at the main BUCKET.
+# [[r2_buckets]]
+# binding = "HISTORY"
+# bucket_name = "davflare-private-history"

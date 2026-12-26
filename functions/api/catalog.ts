@@ -1,8 +1,9 @@
+import type { Handler } from "../../worker/http";
 import { verifyBasicAuth, isCollectionObject, isInternalKey, jsonResponse } from "./_apikey";
 import { STORAGE_KEY } from "../_storage";
 
 type Env = { BUCKET: R2Bucket; WEBDAV_USERNAME: string; WEBDAV_PASSWORD: string };
-export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestGet: Handler<Env> = async ({ request, env }) => {
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD))
     return new Response(null, { status: 401 });
   const cursor = new URL(request.url).searchParams.get("cursor") || undefined;

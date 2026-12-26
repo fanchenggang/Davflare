@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import { contentDisposition } from "./_disposition";
 import { buildZipStream } from "./_zip";
@@ -68,7 +69,7 @@ async function zipResponse(
  * - GET ?path=: single key (folder preferred); directories strip the folder prefix
  *   so zip roots at the folder name, matching directory shares.
  */
-export const onRequestPost: PagesFunction<ArchiveEnv> = async (context) => {
+export const onRequestPost: Handler<ArchiveEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const denied = await authorizeArchive(request, env);
@@ -113,7 +114,7 @@ export const onRequestPost: PagesFunction<ArchiveEnv> = async (context) => {
   });
 };
 
-export const onRequestGet: PagesFunction<ArchiveEnv> = async (context) => {
+export const onRequestGet: Handler<ArchiveEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const denied = await authorizeArchive(request, env);

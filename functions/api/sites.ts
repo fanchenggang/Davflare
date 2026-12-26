@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import {SitesApiEnv, saveSiteConfig} from "../sitePublishers/config";
 import {publishNav} from "../sitePublishers/nav";
 import {publishAlbum} from "../sitePublishers/album";
@@ -98,7 +99,7 @@ async function computeSiteStats(
   return { objects, size, cachedAt: new Date().toISOString(), ...(truncated ? { truncated: true } : {}) };
 }
 
-export const onRequestGet: PagesFunction<SitesApiEnv> = async (context) => {
+export const onRequestGet: Handler<SitesApiEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -163,7 +164,7 @@ export const onRequestGet: PagesFunction<SitesApiEnv> = async (context) => {
   });
 };
 
-export const onRequestPost: PagesFunction<SitesApiEnv> = async (context) => {
+export const onRequestPost: Handler<SitesApiEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -360,7 +361,7 @@ export const onRequestPost: PagesFunction<SitesApiEnv> = async (context) => {
   });
 };
 
-export const onRequestDelete: PagesFunction<SitesApiEnv> = async (context) => {
+export const onRequestDelete: Handler<SitesApiEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(

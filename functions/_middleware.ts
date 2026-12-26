@@ -1,3 +1,4 @@
+import type { RequestContext } from "../worker/http";
 import { gateDriveProductRoute, loadFeatureFlags } from "./_flags";
 import { sessionRequest } from "./_session";
 import { StorageError } from "./_storage";
@@ -60,7 +61,7 @@ async function serveImage(
 }
 
 async function serveSlugSite(
-  context: EventContext<MiddlewareEnv, any, any>,
+  context: RequestContext<MiddlewareEnv>,
   parsed: { slug: string; key: string; tryIndex: boolean; redirectToSlash?: boolean }
 ): Promise<Response> {
   const method = context.request.method.toUpperCase();
@@ -155,7 +156,9 @@ async function serveSlugSite(
   );
 }
 
-export const onRequest: PagesFunction<MiddlewareEnv> = async (context) => {
+export async function onRequest(context: RequestContext<MiddlewareEnv> & {
+  next: (request?: Request) => Promise<Response>;
+}): Promise<Response> {
   const host =
     context.request.headers.get("Host") ||
     new URL(context.request.url).host;
@@ -260,4 +263,4 @@ export const onRequest: PagesFunction<MiddlewareEnv> = async (context) => {
     if (!(error instanceof StorageError)) throw error;
     return new Response(error.message, { status: error.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
-};
+}

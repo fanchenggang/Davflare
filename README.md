@@ -2,9 +2,11 @@
 
 **English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [How-to guides](docs/guides.md) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest)
 
-**Your files, your cloud.** Host a private drive on Cloudflare Pages and R2, or run it with Docker and S3-compatible storage. Sync Obsidian and browser bookmarks over WebDAV and publish selected notes.
+**Your files, your cloud.** Host a private drive on Cloudflare Workers and R2, or run it with Docker and S3-compatible storage. Sync Obsidian and browser bookmarks over WebDAV and publish selected notes.
 
-[**Website**](https://davflare.com/) · [**Try the demo**](https://davflare.com/demo/) · [**Guided deploy**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**Obsidian & AI**](docs/workflows.md) · [**Adapters**](adapters/README.md)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+
+[**Website**](https://davflare.com/) · [**Try the demo**](https://davflare.com/demo/) · [**Pages wizard**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**Obsidian & AI**](docs/workflows.md) · [**Adapters**](adapters/README.md)
 
 ![Davflare sandbox, from upload and sharing to restoring a file](docs/screenshots/demo.gif)
 
@@ -12,11 +14,10 @@
 | --- | --- | --- |
 | Interactive demo | None | Temporary browser memory |
 | Independent WebDAV | Your WebDAV account | Your server |
-| Cloudflare Pages | Cloudflare with R2 enabled | R2 |
+| Cloudflare Workers / Pages | Cloudflare with R2 enabled | R2 |
 | Docker | S3 provider with a dedicated bucket | S3-compatible storage |
 
 <details><summary>Drive screenshot</summary>
-
 
 ![Davflare drive showing folders, file thumbnails and drive-wide search](docs/screenshots/drive-home.png)
 
@@ -80,11 +81,11 @@ The extension’s AI features are opt-in. Semantic search and folder suggestions
 
 ## Quick start
 
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers-and-pages/create), choose **Pages → Connect to Git** and select this repository or your fork.
-2. Set the framework preset to **None**, the build command to `npm run build` and the output directory to `build`.
-3. Bind an R2 bucket as `BUCKET`, set `WEBDAV_USERNAME` and `WEBDAV_PASSWORD`, then redeploy. Keep WebDAV enabled for the web bookmark library and extension.
+1. Enable R2, click **Deploy to Cloudflare** above and connect GitHub.
+2. Confirm the private R2 bucket bound as `BUCKET`. Set `WEBDAV_USERNAME` and a strong, unique `WEBDAV_PASSWORD`.
+3. Sign in and visit `https://<your-host>/#/setup` to check the deployment. Keep WebDAV enabled for the web bookmark library and extension.
 
-For a command-line deployment, run `npx wrangler pages deploy build` after building. [Deployment guide](docs/deploy.md) · [Storage limits](docs/storage-limits.md)
+Workers is the default. Existing Pages deployments can stay on Pages or migrate with the same bucket. [CLI, Pages and migration guide](docs/deploy.md) · [Storage limits](docs/storage-limits.md)
 
 ## CLI and API
 

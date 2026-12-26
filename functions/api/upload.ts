@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
@@ -185,7 +186,7 @@ function parsePartNumber(raw: string | null): number | Response {
   return partNumber;
 }
 
-export const onRequestPost: PagesFunction<UploadEnv> = async (context) => {
+export const onRequestPost: Handler<UploadEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
@@ -319,7 +320,7 @@ export const onRequestPost: PagesFunction<UploadEnv> = async (context) => {
 };
 
 // —— 分块上传 ②：上传分块（PUT /api/upload?path=&uploadId=&partNumber=，原始请求体）——
-export const onRequestPut: PagesFunction<UploadEnv> = async (context) => {
+export const onRequestPut: Handler<UploadEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);
@@ -345,7 +346,7 @@ export const onRequestPut: PagesFunction<UploadEnv> = async (context) => {
 };
 
 // —— 分块上传 ④：放弃（DELETE /api/upload?path=&uploadId=）——
-export const onRequestDelete: PagesFunction<UploadEnv> = async (context) => {
+export const onRequestDelete: Handler<UploadEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = await authorizeApiKey(request, env.BUCKET);

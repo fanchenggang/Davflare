@@ -14,6 +14,10 @@ The [official site](https://davflare.com/) is deployed by [Workers Builds](../we
 
 [官网](https://davflare.com/zh/)由 Workers Builds 跟踪 main 分支的官网相关改动，自动构建发布。演示文件仅在标签页内存中，分享按钮展示收件人视角。刷新会重置。样例 PDF 和视频随站点提供，本地选取的文本只读取前 64 KiB。只发布 `dist-site/`，不要将整个仓库、私有网盘构建产物或配置目录作为官网。GitHub Pages 工作流只接受手动触发，不会随推送上线。
 
+## Cloudflare Workers
+
+[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare) · [Workers setup and migration](deploy.md) · [默认部署与迁移指南](deploy.zh-CN.md)
+
 ## Cloudflare Pages
 
 [Dashboard setup](deploy.md) · [控制台部署](deploy.zh-CN.md) · [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
@@ -65,9 +69,10 @@ For an isolated test, install `moto[server]==5.2.7` in a Python virtual environm
 
 Back up your data and credentials first. Stop uploads and complete or cancel old multipart sessions. Update a trusted checkout, review configuration changes and rebuild. The Settings page checks GitHub releases only when asked. It uses the bundled extension version as a reference, not the deployed commit hash.
 
-- **Pages Git** — Sync the fork, redeploy, then verify `/#/setup`. Retain your own bucket binding and secrets.
-- **Pages CLI** — Confirm that `wrangler.toml` matches your existing project name and bucket, then run `npm ci && npm run build && npx wrangler pages deploy build --project-name YOUR_PROJECT --branch main`.
+- **Workers** — Check the root `wrangler.toml`, then run `npm ci && npm run build && npm run deploy`.
+- **Pages Git** — Use the `pages` root and [Pages build settings](deploy.md#keep-using-pages), redeploy, then verify `/#/setup`. Retain your own bucket binding and secrets.
+- **Pages CLI** — Confirm that `pages/wrangler.toml` matches your existing project name and bucket, then run `npm ci && npm run build:pages && npm run deploy:pages -- --project-name YOUR_PROJECT --branch main`.
 - **Docker** — Preserve `deployment/.env` and the S3 bucket. Run `docker compose up -d --build`.
 - **Extension** — Export a JSON backup. Replace the files in the same unpacked directory and reload the extension.
 
-升级前备份、暂停上传、完成或取消旧分片。Pages 保留绑定和密钥，Docker 保留 S3 桶和配置，扩展在原目录覆盖后重新加载。升级后检查自检页、文件下载和书签同步。设置中的检查更新只在点击时请求 GitHub，比较随包扩展版本。
+升级前备份、暂停上传、完成或取消旧分片。Workers 和 Pages 保留绑定和密钥，Docker 保留 S3 桶和配置，扩展在原目录覆盖后重新加载。升级后检查自检页、文件下载和书签同步。设置中的检查更新只在点击时请求 GitHub，比较随包扩展版本。

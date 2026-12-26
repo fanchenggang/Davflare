@@ -79,7 +79,7 @@ davflare sites publish ./dist --slug blog
 ```bash
 cd cli && npm install
 npm test            # vitest：sync diff 引擎单测
-# e2e（先启动 wrangler pages dev 或复用 npm run test:e2e 的服务）
+# e2e（先在仓库根目录运行 npm run build && npm run dev -- --port 8788）
 BASE=http://127.0.0.1:8788 WEBDAV_USER=admin WEBDAV_PASS=xxx bash cli/e2e.sh
 ```
 

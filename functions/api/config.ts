@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   hasApiKeyHeader,
@@ -48,7 +49,7 @@ function configBody(
   };
 }
 
-export const onRequestGet: PagesFunction<ConfigEnv> = async (context) => {
+export const onRequestGet: Handler<ConfigEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
@@ -59,7 +60,7 @@ export const onRequestGet: PagesFunction<ConfigEnv> = async (context) => {
   return jsonResponse(configBody(env, flags));
 };
 
-export const onRequestPatch: PagesFunction<ConfigEnv> = async (context) => {
+export const onRequestPatch: Handler<ConfigEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = authorizeConfigWrite(

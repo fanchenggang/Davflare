@@ -107,8 +107,8 @@ export async function probeR2(bucket: R2Bucket): Promise<SetupCheck> {
         status: "red",
         title: { zh: "R2 读写", en: "R2 read/write" },
         message: {
-          zh: "写入后读不到探测对象。检查 Pages 是否绑定了 BUCKET，见 docs/deploy.zh-CN.md。",
-          en: "Probe object missing after write. Bind BUCKET on Pages — see docs/deploy.md.",
+          zh: "写入后读不到探测对象。检查当前部署是否绑定了 BUCKET，见 docs/deploy.zh-CN.md。",
+          en: "Probe object missing after write. Check the BUCKET binding — see docs/deploy.md.",
         },
         docs: "deploy",
       });
@@ -193,10 +193,7 @@ export async function probeWebDav(
       env: davEnv,
       params: { path: "" },
       data: {},
-      next: async () => new Response("Not Found", { status: 404 }),
-      waitUntil: () => {},
-      passThroughOnException: () => {},
-    } as unknown as Parameters<typeof webdavOnRequest>[0]);
+    });
 
     if (response.status === 207 || response.status === 200) {
       return check({
