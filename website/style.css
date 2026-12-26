@@ -666,3 +666,40 @@ pre {
       box-shadow 0.15s;
   }
 }
+.cloud-nav,
+.trial-action {
+  color: var(--accent);
+  font-weight: 650;
+}
+.cloud-trial {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  align-items: center;
+  max-width: 430px;
+  margin-top: 24px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+  text-align: left;
+}
+.trial-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.trial-limits {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (min-width: 681px) and (max-width: 950px) {
+  .cloud-trial {
+    margin-inline: auto;
+  }
+}
+@media (max-width: 390px) {
+  header .github {
+    display: none;
+  }
+}

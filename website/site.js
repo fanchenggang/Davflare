@@ -31,3 +31,35 @@ if (copy && navigator.clipboard?.writeText) {
     }, 3000);
   };
 }
+
+const availability = document.querySelector("[data-availability]");
+if (availability) {
+  const english = document.documentElement.lang === "en";
+  const action = document.querySelector(".trial-action").firstChild;
+  let loading = false;
+  async function refreshTrial() {
+    if (loading || document.hidden) return;
+    loading = true;
+    try {
+      const response = await fetch("https://cloud.davflare.com/api/cloud/availability", {
+        credentials: "omit",
+        cache: "no-store",
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) throw new Error();
+      const { available, slots } = await response.json();
+      if (!Number.isInteger(slots) || !Number.isInteger(available) || available < 0 || available > slots)
+        throw new Error();
+      const count = available + "/" + slots;
+      availability.textContent = english ? " · " + count + " available" : " · 剩余 " + count;
+      action.textContent = available ? (english ? "Try free " : "免费试用 ") : (english ? "Sign in " : "登录 ");
+    } catch {
+      availability.textContent = "";
+      action.textContent = english ? "Visit Cloud " : "进入 Cloud ";
+    } finally {
+      loading = false;
+    }
+  }
+  window.addEventListener("pageshow", refreshTrial);
+  document.addEventListener("visibilitychange", refreshTrial);
+}
