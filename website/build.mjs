@@ -6,6 +6,8 @@ const origin = "https://davflare.com/";
 const dest = "dist-site/";
 const urls = [];
 mkdirSync(dest, { recursive: true });
+for (const file of ["sponsorPublic.js", "sponsorVerify.js", "sponsorStore.js", "sponsorUi.js", "sponsorUi.css"])
+  copyFileSync("extension/" + file, dest + file);
 for (const file of ["style.css", "demo.js", "site.js", "guide.pdf", "orbit.webm"])
   copyFileSync("website/" + file, dest + file);
 for (const file of ["drive-home", "bookmark-library", "grid-dark", "social"])
@@ -152,15 +154,17 @@ npm run deploy -- --dry-run</code></pre></div>
   <meta property="og:url" content="${url}"><meta property="og:type" content="website">
   <meta property="og:image" content="${origin}social.png"><meta property="og:title" content="${title} · Davflare"><meta property="og:description" content="${intro}">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="${base}sponsorUi.css"><script type="module" src="${base}sponsorUi.js"></script>
   <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}style.css">
   ${slug === "demo" ? "" : `<script src="${base}site.js" defer></script>`}</head>
   <body><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
   <nav><a class="wide" href="${home}#features">${t("Features", "功能")}</a><a class="wide" href="${doc("guides")}">${t("Guides", "教程")}</a>
+  <button type="button" data-sponsor>${t("❤️ Sponsor", "❤️ 赞助作者")}</button>
   <a href="${deploy}">${t("Deploy", "部署")}</a>
   <a hreflang="${t("zh-CN", "en")}" href="${base}${zh ? "" : "zh/"}${suffix}">${t("中文", "EN")}</a>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>
   ${slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
-  <footer><span>Davflare · MIT</span><nav>${extension}<a href="${doc("guides")}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
+  <footer><span>Davflare · MIT</span><a href="https://sponsor.davflare.com/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a><nav>${extension}<a href="${doc("guides")}">${t("Guides", "教程")}</a><a href="${repo}">GitHub</a></nav></footer>
   </body></html>`;
   mkdirSync(dest + prefix, { recursive: true });
   writeFileSync(dest + prefix + "index.html", html);

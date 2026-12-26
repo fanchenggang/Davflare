@@ -20,6 +20,7 @@ import {
   PushPinOutlined,
   AutoAwesomeOutlined,
 } from "@mui/icons-material";
+import SponsorButton from "./SponsorButton";
 import StorageSummary from "./StorageSummary";
 import { useFeatures } from "./app/features";
 import { Route } from "./app/route";
@@ -196,6 +197,7 @@ export default function WorkspaceNavigation({
         </ListItemIcon>
         <ListItemText primary={strings.settings} primaryTypographyProps={{ fontSize: 14 }} />
       </ListItemButton>
+      <SponsorButton />
       {storageUser && route.kind !== "settings" && (
         <StorageSummary
           key={storageUser}

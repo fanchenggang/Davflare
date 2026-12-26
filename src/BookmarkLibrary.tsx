@@ -1,5 +1,6 @@
 import { useBookmarkSync, empty } from "./useBookmarkSync";
 import OrganizeDialog from "./OrganizeDialog";
+import SponsorButton from "./SponsorButton";
 import BookmarkGrid from "./BookmarkGrid";
 import { useState, useMemo, useLayoutEffect, useRef } from "react";
 import {
@@ -341,6 +342,7 @@ export default function BookmarkLibrary({
         <Stack spacing={1.5} sx={{ maxWidth: 1150, mx: "auto" }}>
           {settingsOpen && (
             <Box>
+              <SponsorButton />
               <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
                 WebDAV · {path}
               </Typography>

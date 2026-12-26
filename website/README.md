@@ -14,6 +14,8 @@ The official site uses the `davflare-site` Worker with static assets only. Cloud
 | Build | `cd .. && node website/build.mjs` |
 | Deploy | `npx --yes wrangler@4.152.0 deploy --config wrangler.toml` |
 
+The site build also copies the offline badge UI and verifier from `extension/sponsor*`. Include those files in the Worker build watch paths when enabling sponsorship.
+
 Keep the Wrangler version in the dashboard aligned with the repository when upgrading. If a new asset comes from outside the watched paths, update the watch paths too.
 
 ### Manual recovery
