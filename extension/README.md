@@ -10,7 +10,7 @@ A Chrome Manifest V3 helper with two toolbar modes — open **your** Davflare dr
 - **Toolbar modes:** both click-actions open the extension's own page — *drive* (default) **mounts the same React components as the web UI** to render the file manager natively (no iframe involved, so the instance's `X-Frame-Options: DENY` no longer matters), *bookmarks* opens the bookmark library view. Pick the default in Settings; right-click the toolbar icon to switch anytime. With no instance configured, a toolbar click opens the settings view directly. The first visit to the drive view asks for host permission on the instance origin (the `/api/*` endpoints send no CORS headers, so search/trash/etc. need the grant; `/webdav` is CORS-open already); an "Open in new tab" button stays as a fallback.
 - **Save this page** appears in the page context menu — it merges the current tab’s title + URL into your WebDAV bookmark file. A **Save link** item does the same for any link (title = the link text, read from the right-clicked frame via `activeTab` + `scripting` — no extra host permission; falls back to the selection, then the URL), and `Alt+Shift+S` opens the save popup from any page (both shortcuts configurable at chrome://extensions/shortcuts).
 - WebDAV credentials (same values as your deployment’s `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`) are stored **only** in `chrome.storage.local`; they never sync to a Google account. Saving an instance URL asks for per-site host permission (optional permissions — nothing is pre-granted).
-- **Does not change Chrome's new tab.** An older release shipped a second zip with a new-tab override; because Chrome's `chrome_url_overrides` can only be declared statically in the manifest (it takes over permanently once loaded, with no runtime toggle), that variant has been removed — a single package ships now.
+- The standard package leaves your new tab unchanged. A separate opt-in build is described below.
 
 One zip on the GitHub Release: `davflare-extension.zip` (toolbar + in-shell settings + bookmark library + drive view).
 
@@ -18,7 +18,22 @@ One zip on the GitHub Release: `davflare-extension.zip` (toolbar + in-shell sett
 
 **Release zip:** download from [GitHub Releases](https://github.com/fanchenggang/Davflare/releases), unzip, then load unpacked. A tag (`v*` / `extension-*`) or **Actions → Release extension** attaches the zip.
 
-## Library screenshots (round 3 redesign)
+## Version 2.1
+
+- **Gallery** displays saved covers, notes or site icons. Filter by cover or note, or open Read later from the sidebar.
+- **Clipping** opens a review window from the context menu for selected text or HTTP(S) images. Text is appended to the source bookmark. Image bookmarks retain the image URL and source page. A small preview is included only if the page allows pixel access. The original image is not backed up. Review private URLs and notes before saving.
+- **Library health** links to duplicates, missing titles, unfiled or untagged entries and locally inactive bookmarks. Check selected links only on sites with existing permission.
+- **Optional AI** uses an OpenAI-compatible base URL including its version path, such as `https://example.org/v1`. HTTP is allowed on loopback. Specify an embedding model for semantic search or a chat model supporting JSON output for folder suggestions. Save the URL and model names locally if desired. The key lasts only for the current dialog. Review the selected bookmarks or current filtered results before confirming. Only titles and tags, plus the query for search, are sent. Each search computes fresh embeddings and may incur provider charges. Review and check folders before applying. Changes support undo.
+
+- Search with multiple words or `site:example.org CSS` and combine tags, folder, date and pin filters. Choose grid, gallery, masonry or virtualized list. `Alt+Shift+F` searches cached entries. Check the shortcut settings after upgrading.
+- Cards use browser-cached site icons with a color-coded initial as a fallback. Hover or use Tab to show actions in the card header. Touch screens show them by default. Choose compact density under Tools to fit more cards on screen.
+- Edit folders and reading status in the drawer. Drag sibling folders to reorder, or rename with a full path to move between levels. Tools manages tags, colors, folder symbols, appearance and density. Open counts cover library clicks on this device. Select links to copy, group in tabs or check via signed-out HEAD requests on permitted sites. Checks never delete data.
+- The popup can update existing entries and optionally capture the visible area as a cover. Check for sensitive content before syncing. Optional on-device summaries require an available browser Summarizer model. Click suggested keywords to add tags. First matching rule wins, for example `github.com | Dev | Git,Code` or `#keyword | Folder | Tag`.
+- New saves queue locally on network errors. The extension retries at startup, when the popup or library opens, and when an open library comes online. Inspect or discard drafts under Tools. Review conflicts before making edits again. HTML and JSON writes are separate. Retry partial saves before closing. Older clients may drop covers and reading status when writing.
+- Deploy the updated web app and enable WebDAV to open Bookmarks from desktop or mobile navigation. Match your extension folder (default `bookmarks`). Hide this browser’s entry in Settings. Icon grid and compact published navigation layouts also require the updated server.
+- Optional build: `bash scripts/package-bookmark-newtab.sh` creates `dist-extension/davflare-bookmark-newtab.zip`. It takes over the new tab. Choose one version. A separate installation path has its own local settings.
+
+## Historical library screenshots (round 3 redesign)
 
 Round 3 of the library: ham_home-style compact masonry cards, a folder tree sidebar, and Trash / Duplicates views — sharing design tokens with the save popup.
 
@@ -28,7 +43,7 @@ Round 3 of the library: ham_home-style compact masonry cards, a folder tree side
 
 ## Bookmarks
 
-The extension’s bookmark library keeps your bookmarks **on your own WebDAV** — no third-party service, no AI. Requires the WebDAV feature switch to be on for your instance.
+The extension’s bookmark library keeps your bookmarks **on your own WebDAV** — optional on-device summaries are off by default. Requires the WebDAV feature switch to be on for your instance.
 
 - **Storage layout** (under your instance’s `/webdav/`, directory configurable in the in-shell Settings view — default `bookmarks/`; e.g. set `qa/bookmarks` to isolate test data): `bookmarks.html` is the authoritative Netscape bookmark file that Chrome/Edge can import directly; `bookmarks.json` is a sidecar carrying tags, notes, and trash marks that the HTML format cannot hold; `workspaces.json`, `tabGroups.json`, and `snapshots.json` hold the features below. Writes go through with `If-Match` (a 412 conflict is surfaced, never silently overwritten). Writing back to browser bookmarks also prompts on same-URL overlaps (skip / update titles / cancel) — never silent overwrite.
 - **Library page:** sidebar folder **tree** (expand/collapse by `/` levels; parent filters include subfolders) and tag-cloud counts; keyword search over title/URL/tags/notes with **pinyin support** (full spelling and initials, thanks to a bundled compact dictionary); time-range filter; **masonry** grid/list views; relative card timestamps (just now / Nm ago / yesterday); light/dark theme with a circular reveal on switch (falls back to an instant swap under `prefers-reduced-motion`); import from Chrome bookmarks (optional `bookmarks` permission, merge by URL) and export to `bookmarks.html`. Import / write-back call `permissions.request` inside the user-gesture (confirm pre-prompt first). If Chrome never shows the system dialog (known limitation on some unpacked Chromium builds), grant Bookmarks under `chrome://extensions` → Davflare → Details and retry. Round 4 polish: the topbar stays **sticky** with a frosted blur, rows lift on hover like cards, empty states draw **per-scene art** (library / search / trash / duplicates), and Settings shows the configured keyboard shortcuts.

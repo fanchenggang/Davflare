@@ -94,10 +94,17 @@ var DavflareDav = (function () {
         var text = "";
         // 304 has no body; skip reading. GET/PROPFIND otherwise need the payload.
         if (res.status !== 304 && (method === "GET" || method === "PROPFIND")) {
-          try {
+          if (res.status === 206) {
+            // Only a complete representation is safe to merge and write back.
+            const range = /^bytes 0-(\d+)\/(\d+)$/i.exec(res.headers.get("content-range") || "");
+            if (!range || Number(range[1]) + 1 !== Number(range[2])) {
+              throw new Error("Incomplete WebDAV response");
+            }
+            const bytes = await res.arrayBuffer();
+            if (bytes.byteLength !== Number(range[2])) throw new Error("Truncated WebDAV response");
+            text = new TextDecoder().decode(bytes);
+          } else {
             text = await res.text();
-          } catch (err) {
-            text = "";
           }
         }
         var etag = null;
@@ -265,7 +272,13 @@ var DavflareDav = (function () {
       if (options.ifNoneMatch) {
         cond["If-None-Match"] = options.ifNoneMatch;
       }
-      var htmlPromise = getFile(HTML_PATH, { headers: cond });
+      // Some proxies transform HTML and drop its ETag. A full byte range
+      // preserves the origin validator, which must belong to this exact body.
+      // Servers ignoring Range return 200. Empty files may return 416.
+      var htmlPromise = getFile(HTML_PATH, { headers: { ...cond, Range: "bytes=0-" } })
+        .then(function (res) {
+          return res.status === 416 ? getFile(HTML_PATH, { headers: cond }) : res;
+        });
       var jsonPromise = request("GET", dir + JSON_PATH, {
         headers: cond,
       });
@@ -297,7 +310,19 @@ var DavflareDav = (function () {
       }
 
       var jres = await jsonPromise;
+      // A missing sidecar is valid on first import. A failed read is not
+      // an empty library: writing it back would erase tags, notes and trash.
+      if (jres.status !== 404 && !jres.ok) {
+        return { ok: false, kind: jres.kind || "network" };
+      }
       var jsonText = jres && jres.status === 200 ? jres.text : null;
+      if (jsonText) {
+        try {
+          if (!Array.isArray(JSON.parse(jsonText).bookmarks)) throw Error();
+        } catch {
+          return { ok: false, kind: "invalidMetadata" };
+        }
+      }
       return {
         ok: true,
         missing: Boolean(html.missing),
@@ -316,8 +341,15 @@ var DavflareDav = (function () {
       var headers = { "Content-Type": "text/html; charset=utf-8" };
       var match = etagForIfMatch(payload.etag);
       if (match) headers["If-Match"] = match;
+      // A metadata-only edit must also change the HTML validator. Without
+      // this marker, two devices editing tags can both pass If-Match.
+      if(!match) headers["If-None-Match"]="*";
+      var body = String(payload.html || "");
+      if (body.startsWith("<!DOCTYPE NETSCAPE-Bookmark-file-1>") && payload.json) {
+        body += "\n<!-- Davflare revision " + crypto.randomUUID() + " -->";
+      }
       var res = await request("PUT", dir + HTML_PATH, {
-        body: String(payload.html || ""),
+        body: body,
         headers: headers,
       });
       if (res.status === 0) return { ok: false, kind: res.kind || "network" };
@@ -353,3 +385,5 @@ var DavflareDav = (function () {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = DavflareDav;
 }
+
+if (typeof window !== "undefined") window.DavflareDav = DavflareDav;

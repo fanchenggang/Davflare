@@ -97,3 +97,45 @@
   --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.35), 0 24px 56px rgba(0, 0, 0, 0.55);
   --overlay: rgba(0, 0, 0, 0.55);
 }
+
+/* A scoped palette shared by capture and the library. */
+body[data-accent="teal"] {
+  --orange: #08736c;
+  --orange-dark: #055851;
+  --orange-soft: #16887d20;
+  --orange-faint: #16887d0c;
+}
+body[data-accent="blue"] {
+  --orange: #275dc4;
+  --orange-dark: #17479c;
+  --orange-soft: #477ae124;
+  --orange-faint: #477ae10d;
+}
+:root[data-theme="dark"] body[data-accent="teal"] {
+  --orange: #64dacc;
+  --orange-dark: #94e4dc;
+}
+:root[data-theme="dark"] body[data-accent="blue"] {
+  --orange: #92baff;
+  --orange-dark: #b4d1ff;
+}
+body[data-canvas="warm"] {
+  --bg: color-mix(in srgb, var(--paper), #bc8644 8%);
+}
+body[data-canvas="cool"] {
+  --bg: color-mix(in srgb, var(--paper), #5476b5 9%);
+}
+
+body[data-accent="iris"] {
+  --orange: #6743c5;
+  --orange-dark: #5231a5;
+  --orange-soft: #8053dc1c;
+  --orange-faint: #8053dc0d;
+}
+:root[data-theme="dark"] body[data-accent="iris"] {
+  --orange: #c1a4ff;
+  --orange-dark: #d2bfff;
+}
+body[data-accent] {
+  --focus: color-mix(in srgb, var(--orange) 18%, transparent);
+}

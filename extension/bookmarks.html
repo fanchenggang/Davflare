@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="bookmarks.css" />
     <script src="theme.js"></script>
+    <link rel="stylesheet" href="studio.css" />
   </head>
   <body>
     <button id="navigationToggle" class="navigationToggle ghost" type="button" aria-expanded="false" aria-controls="librarySidebar">☰</button>
@@ -22,15 +23,16 @@
           </div>
         </header>
 
-        <div class="viewSwitch" role="tablist">
+        <nav class="viewSwitch">
           <button id="switchBookmarks" class="navItem active" type="button">Bookmarks</button>
           <button id="switchDrive" class="navItem" type="button">Drive</button>
           <button id="switchWorkspaces" class="navItem" type="button">Workspaces</button>
           <button id="switchTabRules" class="navItem" type="button">Tab groups</button>
           <button id="switchSettings" class="navItem" type="button">Settings</button>
-        </div>
+        </nav>
 
         <nav class="nav" id="bookmarksNav">
+          <p class="navTitle" id="collectionTitle"></p>
           <button class="navItem" id="navAll" data-filter="all" type="button">
             <span id="navAllText">All bookmarks</span>
             <span class="count" id="navAllCount">0</span>
@@ -39,6 +41,8 @@
             <span id="navPinnedText">Pinned</span>
             <span class="count" id="navPinnedCount">0</span>
           </button>
+          <button class="navItem" id="navLater" type="button"><span id="laterText"></span><span class="count" id="laterCount"></span></button>
+          <button class="navItem" id="navHealth" type="button"></button>
           <button class="navItem" id="navDuplicates" type="button">
             <span id="navDuplicatesText">Duplicates</span>
             <span class="count" id="navDuplicatesCount">0</span>
@@ -82,11 +86,15 @@
 
       <main class="main">
         <div id="viewBookmarks">
+          <div class="studioTitle"><h2 id="studioName"></h2><span id="resultCount"></span>
+          <button class="ghost" id="intelligence" type="button"></button>
+          <button class="ghost" id="toolsBtn" type="button"></button><button class="primary" id="createBtn" type="button"></button></div>
           <header class="topbar" role="toolbar" aria-label="Library filters">
             <div class="topbarSearch">
               <input id="search" type="search" spellcheck="false" placeholder="Search bookmarks…" />
             </div>
-            <div class="topbarFilters">
+            <button class="ghost" id="refine" type="button" aria-expanded="false" aria-controls="refineRow"></button>
+            <div class="topbarFilters" id="refineRow" hidden>
               <select id="folderSelect"></select>
               <select id="sinceSelect"></select>
               <select id="sortSelect" aria-label="Sort"></select>
@@ -106,16 +114,19 @@
               </div>
               <button id="libRefresh" class="ghost" type="button" title="Reload">Reload</button>
               <div class="viewToggle" role="group" aria-label="View">
-                <button id="viewGrid" class="active" type="button" title="Grid">▦</button>
+                <button id="viewTiles" type="button">▦</button><button id="viewGrid" class="active" type="button" title="Grid">▦</button>
                 <button id="viewList" type="button" title="List">☰</button>
+                <button id="viewGallery" type="button">Gallery</button>
               </div>
               <button id="themeToggle" type="button" title="Theme">☾</button>
             </div>
           </header>
 
+          <div class="studioStrip"><select id="collection"></select><div id="quickTags"></div></div>
           <div id="filterSummary" class="filterSummary" hidden><span id="filterSummaryText"></span><button id="filterReset" class="quiet" type="button">Clear filters</button></div>
           <div id="batchBar" class="batchBar hidden">
             <span id="batchCount" class="batchCount"></span>
+            <button id="copyLinks" class="ghost" type="button"></button><button id="openLinks" class="ghost" type="button"></button><button id="groupLinks" class="ghost" type="button"></button>
             <button id="batchMove" class="ghost" type="button">Move</button>
             <button id="batchTags" class="ghost" type="button">Tags</button>
             <button id="batchPin" class="ghost" type="button">Pin</button>
@@ -128,7 +139,7 @@
           <div id="banner" class="banner hidden"></div>
           <section id="cards" class="cards"></section>
           <section id="rows" class="rows hidden"></section>
-          <div id="emptyState" class="emptyState hidden"></div>
+          <button class="ghost" id="nextItems" type="button" hidden></button><div id="emptyState" class="emptyState hidden"></div>
         </div>
 
         <div id="viewDrive" class="hidden">
@@ -301,14 +312,16 @@
       </main>
     </div>
 
-    <dialog id="addDialog">
+    <dialog id="addDialog" aria-labelledby="addDialogTitle">
       <form id="addForm" novalidate>
         <h2 id="addDialogTitle">Add bookmark</h2>
-        <label for="addUrl" id="addUrlLabel">URL</label>
-        <input id="addUrl" type="url" spellcheck="false" placeholder="https://…" />
-        <label for="addTitleInput" id="addTitleLabel">Title</label>
-        <input id="addTitleInput" type="text" spellcheck="false" />
-        <p id="addError" class="status err"></p>
+        <div class="dialogBody">
+          <label for="addUrl" id="addUrlLabel">URL</label>
+          <input id="addUrl" type="url" spellcheck="false" placeholder="https://…" />
+          <label for="addTitleInput" id="addTitleLabel">Title</label>
+          <input id="addTitleInput" type="text" spellcheck="false" />
+          <p id="addError" class="status err" role="alert"></p>
+        </div>
         <menu>
           <button id="addCancel" class="ghost" type="button">Cancel</button>
           <button id="addSave" class="primary" type="submit">Add</button>
@@ -316,92 +329,101 @@
       </form>
     </dialog>
 
-    <dialog id="importDialog">
+    <dialog id="importDialog" aria-labelledby="importDialogTitle">
       <form id="importForm" novalidate>
         <h2 id="importDialogTitle">Import bookmarks</h2>
-        <p id="importDesc" class="dialogSubtitle"></p>
-        <input id="importFile" type="file" accept=".json,.htm,.html,application/json,text/html" hidden />
-        <div class="snapActions" id="importFileRow">
-          <button id="importPick" class="primary" type="button"></button>
-        </div>
-        <fieldset class="dlgSection">
-          <legend id="importAltLegend"></legend>
-          <div class="snapActions">
-            <button id="importBrowserBtn" class="ghost" type="button"></button>
-            <button id="importHamHomeBtn" class="ghost" type="button"></button>
+        <div class="dialogBody">
+          <p id="importDesc" class="dialogSubtitle"></p>
+          <input id="importFile" type="file" accept=".json,.htm,.html,application/json,text/html" hidden />
+          <div class="snapActions" id="importFileRow">
+            <button id="importPick" class="primary" type="button"></button>
           </div>
-        </fieldset>
-        <p id="importStatus" class="status err"></p>
+          <fieldset class="dlgSection">
+            <legend id="importAltLegend"></legend>
+            <div class="snapActions">
+              <button id="importBrowserBtn" class="ghost" type="button"></button>
+              <button id="importHamHomeBtn" class="ghost" type="button"></button>
+            </div>
+          </fieldset>
+          <p id="importStatus" class="status" role="status" aria-live="polite"></p>
+        </div>
         <menu>
           <button id="importCancel" class="ghost" type="button">Cancel</button>
         </menu>
       </form>
     </dialog>
 
-    <dialog id="exportDialog">
+    <dialog id="exportDialog" aria-labelledby="exportDialogTitle">
       <form id="exportForm" novalidate>
         <h2 id="exportDialogTitle">Export bookmarks</h2>
-        <p id="exportDesc" class="dialogSubtitle"></p>
-        <div class="snapActions">
-          <button id="exportHtmlBtn" class="primary" type="button"></button>
-          <button id="exportJsonBtn" class="primary" type="button"></button>
+        <div class="dialogBody">
+          <p id="exportDesc" class="dialogSubtitle"></p>
+          <div class="snapActions">
+            <button id="exportHtmlBtn" class="primary" type="button"></button>
+            <button id="exportJsonBtn" class="primary" type="button"></button>
+          </div>
+          <fieldset class="dlgSection">
+            <legend id="exportChromeLegend">Browser</legend>
+            <p id="exportChromeConflictNote" class="dialogSubtitle"></p>
+            <label for="exportChromeFolder" id="exportChromeFolderLabel">Target folder</label>
+            <select id="exportChromeFolder"></select>
+            <label class="checkLabel" id="exportChromeSkipLabel">
+              <input type="checkbox" id="exportChromeSkip" checked />
+              <span id="exportChromeSkipText">Prefer skipping duplicates (same URL)</span>
+            </label>
+            <label class="checkLabel" id="exportChromeClearLabel">
+              <input type="checkbox" id="exportChromeClear" />
+              <span id="exportChromeClearText">Clear the target folder first</span>
+            </label>
+            <div class="snapActions">
+              <button id="exportChromeBtn" class="primary" type="button"></button>
+            </div>
+            <p id="exportChromeStatus" class="status err" role="alert"></p>
+          </fieldset>
+          <fieldset class="dlgSection">
+            <legend id="exportHhLegend">HamHome round-trip</legend>
+            <p id="exportHhHint" class="hint"></p>
+            <div class="snapActions">
+              <button id="exportHamHomeBtn" class="primary" type="button"></button>
+            </div>
+          </fieldset>
         </div>
-        <fieldset class="dlgSection">
-          <legend id="exportChromeLegend">Browser</legend>
-          <p id="exportChromeConflictNote" class="dialogSubtitle"></p>
-          <label for="exportChromeFolder" id="exportChromeFolderLabel">Target folder</label>
-          <select id="exportChromeFolder"></select>
-          <label class="checkLabel" id="exportChromeSkipLabel">
-            <input type="checkbox" id="exportChromeSkip" checked />
-            <span id="exportChromeSkipText">Prefer skipping duplicates (same URL)</span>
-          </label>
-          <label class="checkLabel" id="exportChromeClearLabel">
-            <input type="checkbox" id="exportChromeClear" />
-            <span id="exportChromeClearText">Clear the target folder first</span>
-          </label>
-          <div class="snapActions">
-            <button id="exportChromeBtn" class="primary" type="button"></button>
-          </div>
-          <p id="exportChromeStatus" class="status err"></p>
-        </fieldset>
-        <fieldset class="dlgSection">
-          <legend id="exportHhLegend">HamHome round-trip</legend>
-          <p id="exportHhHint" class="hint"></p>
-          <div class="snapActions">
-            <button id="exportHamHomeBtn" class="primary" type="button"></button>
-          </div>
-        </fieldset>
         <menu>
           <button id="exportCancel" class="ghost" type="button">Cancel</button>
         </menu>
       </form>
     </dialog>
 
-    <dialog id="tagDialog">
+    <dialog id="tagDialog" aria-labelledby="tagDialogTitle">
       <form id="tagForm" novalidate>
         <h2 id="tagDialogTitle">Edit bookmark</h2>
-        <p id="tagTarget" class="dialogSubtitle"></p>
-        <label for="tagTitleInput" id="tagTitleLabel">Title</label>
-        <input id="tagTitleInput" type="text" spellcheck="false" />
-        <label for="tagUrlInput" id="tagUrlLabel">URL</label>
-        <input id="tagUrlInput" type="url" spellcheck="false" />
-        <p id="tagError" class="status err hidden"></p>
-        <label for="tagInput" id="tagInputLabel">Tags (comma separated)</label>
-        <input id="tagInput" type="text" spellcheck="false" placeholder="dev, docs" />
-        <label for="noteInput" id="noteInputLabel">Note</label>
-        <textarea id="noteInput" rows="3" spellcheck="false"></textarea>
+        <div class="dialogBody">
+          <p id="tagTarget" class="dialogSubtitle"></p>
+          <label for="tagTitleInput" id="tagTitleLabel">Title</label>
+          <input id="tagTitleInput" type="text" spellcheck="false" />
+          <label for="tagUrlInput" id="tagUrlLabel">URL</label>
+          <input id="tagUrlInput" type="url" spellcheck="false" />
+          <p id="tagError" class="status err hidden" role="alert"></p>
+          <label id="detailFolderLabel" for="detailFolder"></label>
+          <input type="text" id="detailFolder" list="folderOptionsList" />
+          <label id="readingLabel" for="reading"></label><select id="reading"></select>
+          <label for="tagInput" id="tagInputLabel">Tags (comma separated)</label>
+          <input id="tagInput" type="text" spellcheck="false" placeholder="dev, docs" />
+          <label for="noteInput" id="noteInputLabel">Note</label>
+          <textarea id="noteInput" rows="3" spellcheck="false"></textarea>
 
-        <fieldset class="section" id="snapSection">
-          <legend id="snapLegend">Snapshot</legend>
-          <p id="snapInfo" class="status"></p>
-          <div class="snapActions">
-            <button id="snapCapture" class="primary" type="button">Capture</button>
-            <button id="snapView" class="ghost" type="button" disabled>View</button>
-            <button id="snapDownload" class="ghost" type="button" disabled>Download</button>
-            <button id="snapDelete" class="ghost" type="button" disabled>Delete</button>
-          </div>
-        </fieldset>
+          <fieldset class="section" id="snapSection">
+            <legend id="snapLegend">Snapshot</legend>
+            <p id="snapInfo" class="status"></p>
+            <div class="snapActions">
+              <button id="snapCapture" class="primary" type="button">Capture</button>
+              <button id="snapView" class="ghost" type="button" disabled>View</button>
+              <button id="snapDownload" class="ghost" type="button" disabled>Download</button>
+              <button id="snapDelete" class="ghost" type="button" disabled>Delete</button>
+            </div>
+          </fieldset>
 
+        </div>
         <menu>
           <button id="tagCancel" class="ghost" type="button">Cancel</button>
           <button id="tagSave" class="primary" type="submit">Save</button>
@@ -409,11 +431,13 @@
       </form>
     </dialog>
 
-    <dialog id="wsNameDialog">
+    <dialog id="wsNameDialog" aria-labelledby="wsNameTitle">
       <form id="wsNameForm" novalidate>
         <h2 id="wsNameTitle">Workspace name</h2>
-        <input id="wsNameInput" type="text" spellcheck="false" />
-        <p id="wsNameError" class="status err"></p>
+        <div class="dialogBody">
+          <input id="wsNameInput" aria-labelledby="wsNameTitle" type="text" spellcheck="false" />
+          <p id="wsNameError" class="status err" role="alert"></p>
+        </div>
         <menu>
           <button id="wsNameCancel" class="ghost" type="button">Cancel</button>
           <button id="wsNameSave" class="primary" type="submit">Save</button>
@@ -421,36 +445,38 @@
       </form>
     </dialog>
 
-    <dialog id="ruleDialog">
+    <dialog id="ruleDialog" aria-labelledby="ruleDialogTitle">
       <form id="ruleForm" novalidate>
         <h2 id="ruleDialogTitle">Grouping rule</h2>
-        <label for="ruleDomain" id="ruleDomainLabel">Domains (comma separated)</label>
-        <input id="ruleDomain" type="text" spellcheck="false" placeholder="github.com, gitlab.com" />
-        <label for="ruleUrl" id="ruleUrlLabel">URL contains</label>
-        <input id="ruleUrl" type="text" spellcheck="false" />
-        <label for="ruleTitle" id="ruleTitleLabel">Title contains</label>
-        <input id="ruleTitle" type="text" spellcheck="false" />
-        <label for="ruleRegex" id="ruleRegexLabel">URL regex</label>
-        <input id="ruleRegex" type="text" spellcheck="false" />
-        <p id="ruleError" class="status err"></p>
-        <div class="ruleGrid">
-          <div>
-            <label for="ruleName" id="ruleNameLabel">Group title</label>
-            <input id="ruleName" type="text" spellcheck="false" />
+        <div class="dialogBody">
+          <label for="ruleDomain" id="ruleDomainLabel">Domains (comma separated)</label>
+          <input id="ruleDomain" type="text" spellcheck="false" placeholder="github.com, gitlab.com" />
+          <label for="ruleUrl" id="ruleUrlLabel">URL contains</label>
+          <input id="ruleUrl" type="text" spellcheck="false" />
+          <label for="ruleTitle" id="ruleTitleLabel">Title contains</label>
+          <input id="ruleTitle" type="text" spellcheck="false" />
+          <label for="ruleRegex" id="ruleRegexLabel">URL regex</label>
+          <input id="ruleRegex" type="text" spellcheck="false" />
+          <p id="ruleError" class="status err" role="alert"></p>
+          <div class="ruleGrid">
+            <div>
+              <label for="ruleName" id="ruleNameLabel">Group title</label>
+              <input id="ruleName" type="text" spellcheck="false" />
+            </div>
+            <div>
+              <label for="ruleColor" id="ruleColorLabel">Color</label>
+              <select id="ruleColor"></select>
+            </div>
+            <div>
+              <label for="ruleOrder" id="ruleOrderLabel">Priority</label>
+              <input id="ruleOrder" type="number" step="1" />
+            </div>
           </div>
-          <div>
-            <label for="ruleColor" id="ruleColorLabel">Color</label>
-            <select id="ruleColor"></select>
-          </div>
-          <div>
-            <label for="ruleOrder" id="ruleOrderLabel">Priority</label>
-            <input id="ruleOrder" type="number" step="1" />
-          </div>
+          <label class="checkLabel" id="ruleCollapsedLabel">
+            <input type="checkbox" id="ruleCollapsed" />
+            <span id="ruleCollapsedText">Collapse the group</span>
+          </label>
         </div>
-        <label class="checkLabel" id="ruleCollapsedLabel">
-          <input type="checkbox" id="ruleCollapsed" />
-          <span id="ruleCollapsedText">Collapse the group</span>
-        </label>
         <menu>
           <button id="ruleCancel" class="ghost" type="button">Cancel</button>
           <button id="ruleSave" class="primary" type="submit">Save</button>
@@ -458,14 +484,16 @@
       </form>
     </dialog>
 
-    <dialog id="batchMoveDialog">
+    <dialog id="batchMoveDialog" aria-labelledby="batchMoveTitle">
       <form id="batchMoveForm" novalidate>
         <h2 id="batchMoveTitle">Move bookmarks</h2>
-        <label for="batchMoveInput" id="batchMoveLabel">Target folder</label>
-        <input id="batchMoveInput" type="text" spellcheck="false" list="batchMoveOptions" />
-        <datalist id="batchMoveOptions"></datalist>
-        <p class="hint" id="batchMoveHint"></p>
-        <p id="batchMoveError" class="status err"></p>
+        <div class="dialogBody">
+          <label for="batchMoveInput" id="batchMoveLabel">Target folder</label>
+          <input id="batchMoveInput" type="text" spellcheck="false" list="batchMoveOptions" />
+          <datalist id="batchMoveOptions"></datalist>
+          <p class="hint" id="batchMoveHint"></p>
+          <p id="batchMoveError" class="status err" role="alert"></p>
+        </div>
         <menu>
           <button id="batchMoveCancel" class="ghost" type="button">Cancel</button>
           <button id="batchMoveSave" class="primary" type="submit">Move</button>
@@ -473,14 +501,16 @@
       </form>
     </dialog>
 
-    <dialog id="batchTagsDialog">
+    <dialog id="batchTagsDialog" aria-labelledby="batchTagsTitle">
       <form id="batchTagsForm" novalidate>
         <h2 id="batchTagsTitle">Edit tags</h2>
-        <label for="batchTagsAdd" id="batchTagsAddLabel">Add tags (comma separated)</label>
-        <input id="batchTagsAdd" type="text" spellcheck="false" placeholder="dev, docs" />
-        <label for="batchTagsRemove" id="batchTagsRemoveLabel">Remove tags (comma separated)</label>
-        <input id="batchTagsRemove" type="text" spellcheck="false" />
-        <p id="batchTagsError" class="status err"></p>
+        <div class="dialogBody">
+          <label for="batchTagsAdd" id="batchTagsAddLabel">Add tags (comma separated)</label>
+          <input id="batchTagsAdd" type="text" spellcheck="false" placeholder="dev, docs" />
+          <label for="batchTagsRemove" id="batchTagsRemoveLabel">Remove tags (comma separated)</label>
+          <input id="batchTagsRemove" type="text" spellcheck="false" />
+          <p id="batchTagsError" class="status err" role="alert"></p>
+        </div>
         <menu>
           <button id="batchTagsCancel" class="ghost" type="button">Cancel</button>
           <button id="batchTagsSave" class="primary" type="submit">Save</button>
@@ -488,14 +518,16 @@
       </form>
     </dialog>
 
-    <dialog id="folderDialog">
+    <dialog id="folderDialog" aria-labelledby="folderDialogTitle">
       <form id="folderForm" novalidate>
         <h2 id="folderDialogTitle">New folder</h2>
-        <label for="folderInput" id="folderNameLabel">Folder path</label>
-        <input id="folderInput" type="text" spellcheck="false" list="folderOptionsList" />
-        <datalist id="folderOptionsList"></datalist>
-        <p class="hint" id="folderNameHint"></p>
-        <p id="folderError" class="status err"></p>
+        <div class="dialogBody">
+          <label for="folderInput" id="folderNameLabel">Folder path</label>
+          <input id="folderInput" type="text" spellcheck="false" list="folderOptionsList" />
+          <datalist id="folderOptionsList"></datalist>
+          <p class="hint" id="folderNameHint"></p>
+          <p id="folderError" class="status err" role="alert"></p>
+        </div>
         <menu>
           <button id="folderCancel" class="ghost" type="button">Cancel</button>
           <button id="folderSave" class="primary" type="submit">Save</button>
@@ -503,13 +535,15 @@
       </form>
     </dialog>
 
-    <dialog id="presetDialog">
+    <dialog id="presetDialog" aria-labelledby="presetDialogTitle">
       <form id="presetForm" novalidate>
         <h2 id="presetDialogTitle">Save filter preset</h2>
-        <p id="presetSummary" class="dialogSubtitle"></p>
-        <label for="presetName" id="presetNameLabel">Name</label>
-        <input id="presetName" type="text" spellcheck="false" />
-        <p id="presetError" class="status err"></p>
+        <div class="dialogBody">
+          <p id="presetSummary" class="dialogSubtitle"></p>
+          <label for="presetName" id="presetNameLabel">Name</label>
+          <input id="presetName" type="text" spellcheck="false" />
+          <p id="presetError" class="status err" role="alert"></p>
+        </div>
         <menu>
           <button id="presetCancel" class="ghost" type="button">Cancel</button>
           <button id="presetSaveBtn" class="primary" type="submit">Save</button>
@@ -517,12 +551,14 @@
       </form>
     </dialog>
 
-    <dialog id="chromeConflictDialog">
+    <dialog id="chromeConflictDialog" aria-labelledby="chromeConflictTitle">
       <form id="chromeConflictForm" method="dialog">
         <h2 id="chromeConflictTitle">Write-back conflicts</h2>
-        <p id="chromeConflictSummary" class="dialogSubtitle"></p>
-        <ul id="chromeConflictList" class="conflictList"></ul>
-        <p id="chromeConflictHint" class="dialogSubtitle"></p>
+        <div class="dialogBody">
+          <p id="chromeConflictSummary" class="dialogSubtitle"></p>
+          <ul id="chromeConflictList" class="conflictList"></ul>
+          <p id="chromeConflictHint" class="dialogSubtitle"></p>
+        </div>
         <menu>
           <button id="chromeConflictCancel" class="ghost" type="button">Cancel</button>
           <button id="chromeConflictSkip" class="ghost" type="button">Skip conflicts</button>
@@ -532,20 +568,24 @@
     </dialog>
 
 
-    <dialog id="navDialog">
+    <dialog id="navDialog" aria-labelledby="navDialogTitle">
       <form id="navForm" novalidate>
         <h2 id="navDialogTitle">Publish as nav site</h2>
-        <p id="navSummary" class="dialogSubtitle"></p>
-        <label for="navSlug" id="navSlugLabel">Site slug</label>
-        <input id="navSlug" type="text" spellcheck="false" autocapitalize="off" />
-        <p id="navSlugHint" class="hint"></p>
-        <p id="navError" class="status err"></p>
-        <div id="navSuccess" class="hidden">
-          <label for="navUrl" id="navUrlLabel">Site URL</label>
-          <input id="navUrl" type="text" readonly spellcheck="false" />
-          <div class="snapActions">
-            <button id="navCopy" class="primary" type="button">Copy URL</button>
-            <a id="navOpen" class="ghost" target="_blank" rel="noopener noreferrer">Open site</a>
+        <div class="dialogBody">
+          <p id="navSummary" class="dialogSubtitle"></p>
+          <label for="navStyle" id="navStyleLabel"></label><select id="navStyle"></select>
+            <label for="navOrder" id="navOrderLabel"></label><select id="navOrder"></select>
+            <label for="navSlug" id="navSlugLabel">Site slug</label>
+          <input id="navSlug" type="text" spellcheck="false" autocapitalize="off" />
+          <p id="navSlugHint" class="hint"></p>
+          <p id="navError" class="status err" role="alert"></p>
+          <div id="navSuccess" class="hidden">
+            <label for="navUrl" id="navUrlLabel">Site URL</label>
+            <input id="navUrl" type="text" readonly spellcheck="false" />
+            <div class="snapActions">
+              <button id="navCopy" class="primary" type="button">Copy URL</button>
+              <a id="navOpen" class="ghost" target="_blank" rel="noopener noreferrer">Open site</a>
+            </div>
           </div>
         </div>
         <menu>
@@ -555,7 +595,7 @@
       </form>
     </dialog>
 
-    <dialog id="confirmDialog">
+    <dialog id="confirmDialog" aria-labelledby="confirmText">
       <p id="confirmText"></p>
       <menu>
         <button id="confirmCancel" class="ghost" type="button">Cancel</button>
@@ -563,17 +603,21 @@
       </menu>
     </dialog>
 
-    <dialog id="moveDialog">
+    <dialog id="moveDialog" aria-labelledby="moveTitle">
       <form id="moveForm" novalidate>
         <h2 id="moveTitle">Move to folder</h2>
-        <p id="moveTarget" class="dialogSubtitle"></p>
-        <div id="moveFolderList" class="moveList"></div>
+        <div class="dialogBody">
+          <p id="moveTarget" class="dialogSubtitle"></p>
+          <div id="moveFolderList" class="moveList"></div>
+          <p class="status err" role="alert" id="moveError"></p>
+        </div>
         <menu>
           <button id="moveCancel" class="ghost" type="button">Cancel</button>
         </menu>
       </form>
     </dialog>
 
+    <dialog id="studioDialog" aria-labelledby="toolsName"><form method="dialog"><div class="studioTitle"><h2 id="toolsName"></h2><button class="ghost" id="toolsClose" type="button">×</button></div><div id="toolContents" class="dialogBody"></div></form></dialog>
     <div id="undoToast" class="undoToast hidden" role="status">
       <span id="undoToastMsg"></span>
       <button id="undoBtn" class="ghost" type="button"></button>
@@ -581,6 +625,7 @@
 
     <script src="url.js"></script>
     <script src="bookmarks.js"></script>
+    <script src="libraryTools.js"></script>
     <script src="dav.js"></script>
     <script src="pinyinDict.js"></script>
     <script src="pinyin.js"></script>
@@ -589,6 +634,9 @@
     <script src="tabRules.js"></script>
     <script src="hamhome.js"></script>
     <script src="snapshots.js"></script>
+    <script src="virtualRows.js"></script><script src="studioTools.js"></script><script src="studio.js"></script>
+    <script src="intelligence.js"></script>
+    <script src="assistantDialog.js"></script>
     <script src="bookmarksApp.js"></script>
     <!-- 网盘视图是 Web 端 React App 的构建产物(npm run build:extension 生成),
          文件缺失时 bookmarksApp 会显示构建提示并保留「新标签页打开」兜底。 -->

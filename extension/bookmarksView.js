@@ -17,6 +17,14 @@ var BookmarksView = (function () {
     }
   }
 
+  // Keep a site's fallback color stable across URLs, renames and sessions.
+  function siteHue(url) {
+    var host = domainOf(url).replace(/^www\./, "");
+    var hash = 0;
+    for (var i = 0; i < host.length; i++) hash = (hash * 31 + host.charCodeAt(i)) >>> 0;
+    return hash % 360;
+  }
+
   function folderList(model) {
     var counts = Object.create(null);
     var order = [];
@@ -620,9 +628,10 @@ var BookmarksView = (function () {
 
   return {
     domainOf: domainOf,
+    siteHue: siteHue,
     fallbackLetter: function (item) {
       var t = String((item && item.title) || domainOf(item && item.url) || "").trim();
-      return t ? t.charAt(0).toUpperCase() : "?";
+      return t ? String.fromCodePoint(t.codePointAt(0)).toUpperCase() : "?";
     },
     dragSelectionIds: dragSelectionIds,
     filterBookmarks: filterBookmarks,

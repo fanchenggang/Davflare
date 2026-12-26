@@ -1081,3 +1081,28 @@ describe("extension/bookmarks.js duplicateGroups", () => {
     expect(Bookmarks.duplicateGroups(model)).toEqual([]);
   });
 });
+
+test("a large import preserves existing and trashed records and skips repeated incoming URLs", () => {
+  const base = { bookmarks: [
+    { url: "https://example.org/0", title: "Keep me", note: "original" },
+    { url: "https://example.org/1", deleted: true },
+  ] };
+  const incoming = { bookmarks: Array.from({ length: 1022 }, (_, i) => ({
+    title: String(i), url: "https://example.org/" + (i % 1004) + "?utm_source=test#section",
+  })) };
+  const merged = Bookmarks.mergeModels(base, incoming);
+  expect(merged.bookmarks).toHaveLength(1004);
+  expect(merged.bookmarks[0]).toMatchObject({ title: "Keep me", note: "original" });
+  expect(merged.bookmarks[1].deleted).toBe(true);
+  expect(merged.bookmarks[2].title).toBe("2");
+  expect(Bookmarks.mergeModels(merged, incoming)).toEqual(merged);
+});
+
+test("imported creation time keeps milliseconds only if the HTML second matches", () => {
+  const item = { url: "https://example.org/", added: 1700000000123 };
+  const sidecar = { version: 1, bookmarks: [item] };
+  const read = (added: number) =>
+    Bookmarks.adoptRichFields({ bookmarks: [{ ...item, added }] }, sidecar).bookmarks[0].added;
+  expect(read(1700000000000)).toBe(item.added);
+  expect(read(1700000001000)).toBe(1700000001000);
+});

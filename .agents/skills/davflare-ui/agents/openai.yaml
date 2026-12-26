@@ -1,0 +1,4 @@
+interface:
+  display_name: "Davflare 界面美化"
+  short_description: "统一网盘、书签库和浏览器扩展的布局、视觉层次与交互反馈"
+  default_prompt: "使用 $davflare-ui 优化书签库和收藏弹窗，让搜索和保存更顺手，保留现有功能。"

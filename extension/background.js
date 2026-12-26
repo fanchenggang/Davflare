@@ -5,6 +5,7 @@ importScripts("url.js", "bookmarks.js", "dav.js", "quickSave.js", "edgePerms.js"
 var MENU_SAVE = "davflare-save-page";
 var MENU_SAVE_LINK = "davflare-save-link";
 var MENU_MODE = "davflare-toggle-mode";
+importScripts("libraryTools.js", "clips.js");
 var CACHE_KEY = "bookmarksCache";
 
 /* Edge panel (round 4): one dynamic content-script registration whose
@@ -165,7 +166,7 @@ async function loadConfig() {
 async function readBookmarksCache() {
   var stored = await chrome.storage.local.get([CACHE_KEY]);
   var cache = stored && stored[CACHE_KEY];
-  if (!cache || !cache.model) return null;
+  if (!cache || !cache.model || cache.scope!==LibraryTools.scope(await loadConfig())) return null;
   return cache;
 }
 
@@ -176,6 +177,7 @@ async function writeBookmarksCache(model, etag) {
     var normalized = Bookmarks.normalizeModel(model);
     var payload = {};
     payload[CACHE_KEY] = {
+      scope: LibraryTools.scope(await loadConfig()),
       model: normalized,
       etag: etag || null,
       syncedAt: Date.now(),
@@ -212,27 +214,42 @@ async function performSave(title, url, extra) {
   var cfg = await loadConfig();
   if (!cfg.instanceUrl) return { ok: false, kind: "needConfig" };
   var page = { title: title || "", url: url, added: Date.now() };
+  if(!extra){
+    const key="studio."+LibraryTools.scope(cfg)+".rules";
+    const rules=(await chrome.storage.local.get(key))[key]||{};
+    const match=LibraryTools.suggest(page,rules.entries);
+    page.folder=match?.folder||rules.folder||"";
+    page.tags=match?.tags||[];
+  }
   if (extra) {
+    if(extra.reading)page.reading=extra.reading;
     if (typeof extra.folder === "string" && extra.folder) page.folder = extra.folder;
     if (Array.isArray(extra.tags) && extra.tags.length) page.tags = extra.tags;
     if (typeof extra.note === "string" && extra.note) page.note = extra.note;
   }
-  return DavflareQuickSave.saveBookmark(
+  const result=await DavflareQuickSave.saveBookmark(
     {
       client: DavflareDav.createDavClient(cfg),
       Bookmarks: Bookmarks,
       readCache: readBookmarksCache,
-      writeCache: writeBookmarksCache,
+      writeCache:async(model,etag)=>{if(LibraryTools.scope(cfg)===LibraryTools.scope(await loadConfig()))await writeBookmarksCache(model,etag)},
       parseRemote: parseRemoteLibrary,
     },
     page
   );
+  if(!result.ok&&["network","timeout"].includes(result.kind)){
+    await CaptureWorker.queue(LibraryTools.scope(cfg),page);
+    return {ok:true,status:"queued"};
+  }
+  return result;
 }
 
 /** Human-readable one-liner for a performSave result (both feedback paths). */
 function describeResult(result) {
   var copy = t();
   if (result.ok) {
+    if(result.status==="updated")return navigator.language.startsWith("zh")?"已更新书签":"Bookmark updated";
+    if(result.status==="queued")return navigator.language.startsWith("zh")?"已保存到本机，待联网同步":"Queued for sync";
     if (result.status === "exists") return copy.saveExists;
     if (result.status === "restored") return copy.saveRestored; // trash revive (#130)
     return copy.saveOk;
@@ -343,6 +360,9 @@ async function quickSaveCurrentPage() {
 }
 
 chrome.commands.onCommand.addListener(function (command) {
+  if(command==="search-library")return chrome.windows.create({
+    url:chrome.runtime.getURL("finder.html"),type:"popup",width:590,height:485
+  });
   if (command === "save-current-page") return quickSaveCurrentPage();
   if (command === "toggle-edge-panel") return toggleEdgePanel();
 });
@@ -461,6 +481,9 @@ chrome.omnibox.onInputEntered.addListener(async function (text, disposition) {
 // for the full async write + badge/notification (#68 / #73). Do not fire-and-
 // forget savePage — a discarded Promise lets Chrome kill the SW mid-flight.
 chrome.contextMenus.onClicked.addListener(function (info, tab) {
+  if (info.menuItemId === "davflare-clip-text" || info.menuItemId === "davflare-clip-image") {
+    return Clips.open(info, tab).catch(() => failFeedback(errorText("unexpected")));
+  }
   if (info.menuItemId === MENU_MODE) {
     return toggleDefaultMode();
   }
@@ -496,6 +519,14 @@ function ensureContextMenus() {
         void chrome.runtime.lastError;
       }
     );
+    chrome.contextMenus.create({
+      id: "davflare-clip-text", contexts: ["selection"],
+      title: zh ? "剪藏选中文字到 Davflare" : "Clip selection to Davflare",
+    });
+    chrome.contextMenus.create({
+      id: "davflare-clip-image", contexts: ["image"],
+      title: zh ? "剪藏图片到 Davflare" : "Clip image to Davflare",
+    });
     chrome.contextMenus.create(
       {
         id: MENU_MODE,
@@ -847,13 +878,19 @@ async function edgePanelMeta(pageUrl) {
     return a.localeCompare(b, undefined, { sensitivity: "base" });
   });
   var trashed = model && pageUrl ? Bookmarks.trashedByUrl(model, pageUrl) : null;
+  const key="studio."+LibraryTools.scope(cfg)+".rules";
+  const rules=(await chrome.storage.local.get(key))[key]||{};
   return {
     ok: true,
     configured: Boolean(cfg.instanceUrl),
     folders: folders,
     tags: tags,
+    suggestion:LibraryTools.suggest({url:pageUrl,title:""},rules.entries)||(rules.folder?{folder:rules.folder}:null),
+    existing:model?.bookmarks.find(i=>!i.deleted&&Bookmarks.urlKey(i.url)===Bookmarks.urlKey(pageUrl))||null,
+    scope: LibraryTools.scope(cfg),
     trashed: trashed
       ? {
+          reading:trashed.reading,
           title: trashed.title || "",
           folder: trashed.folder || "",
           tags: Array.isArray(trashed.tags) ? trashed.tags.slice() : [],
@@ -868,11 +905,12 @@ async function edgePanelMeta(pageUrl) {
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg || typeof msg.type !== "string") return;
   if (msg.type === "davflare-edge-save") {
-    performSave(String(msg.title || ""), String(msg.url || ""), {
+    (msg.before ? CaptureWorker.edit(msg) : performSave(String(msg.title || ""), String(msg.url || ""), {
       folder: typeof msg.folder === "string" ? msg.folder : "",
       tags: Array.isArray(msg.tags) ? msg.tags : [],
+      reading:msg.reading,
       note: typeof msg.note === "string" ? msg.note : "",
-    })
+    }))
       .then(function (result) {
         // The panel renders `message`; badge/notification stay silent so the
         // in-page panel is the single feedback surface.
@@ -933,3 +971,5 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     return true;
   }
 });
+
+importScripts("captureWorker.js");

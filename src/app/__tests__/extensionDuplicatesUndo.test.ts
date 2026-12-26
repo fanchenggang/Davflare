@@ -85,6 +85,7 @@ function makeHarness(view: string): Harness {
     <div id="undoToast" class="hidden"><span id="undoToastMsg"></span><button id="undoBtn"></button></div>`;
   const src = [
     `var COPY = ${sliceBlock("var COPY =").replace(/^var COPY =\s*/, "")};`,
+    fs.readFileSync(path.join(extDir, "studio.js"), "utf8"),
     `var t = COPY.zh; var lang = "zh"; var UNDO_MS = 6000; var pendingUndo = null;`,
     ...FUNCS.map(sliceBlock),
     `return { undoDelete: undoDelete, keepOldestAllDuplicates: keepOldestAllDuplicates,

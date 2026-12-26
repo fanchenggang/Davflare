@@ -85,12 +85,12 @@ function clip(value: string, max: number): string {
 }
 
 export function parseNavPayload(raw: unknown):
-  | { ok: true; lang: PageLang; title: string; groups: NavGroup[]; count: number }
+  | { ok: true; lang: PageLang; title: string; groups: NavGroup[]; count: number; layout?: "tiles" | "compact" }
   | { ok: false; error: string } {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, error: "bad nav" };
   }
-  const body = raw as { lang?: unknown; title?: unknown; groups?: unknown };
+  const body = raw as { lang?: unknown; title?: unknown; groups?: unknown; layout?:unknown };
   const lang = pageLang(body.lang);
   if (!Array.isArray(body.groups)) return { ok: false, error: "bad nav" };
   if (body.groups.length > NAV_MAX_LINKS) {
@@ -137,7 +137,8 @@ export function parseNavPayload(raw: unknown):
   if (count <= 0) return { ok: false, error: "no bookmarks" };
   const titleRaw = typeof body.title === "string" ? body.title.trim() : "";
   const title = clip(titleRaw, 200) || pageLabel(lang, "siteNavHeading");
-  return { ok: true, lang, title, groups, count };
+  const layout = body.layout;
+  return { ok: true, lang, title, groups, count, ...(layout==="tiles"||layout==="compact"?{layout}:{}) };
 }
 
 export function rasterExtension(filename: string): string | null {
@@ -279,6 +280,11 @@ h1 { font-size: 1.35rem; margin: 0 0 6px; letter-spacing: -.02em; }
 }
 .links a:hover { background: var(--hover); color: var(--brand); }
 .links .dead { color: var(--muted); }
+.nav-tiles .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.nav-tiles .links a{display:flex;align-items:center;gap:10px;background:var(--hover);padding:14px;overflow-wrap:anywhere}
+.nav-tiles .initial{display:grid;place-items:center;flex:none;width:30px;height:30px;background:var(--brand);color:white;border-radius:9px}
+.nav-compact .links{flex-direction:row;flex-wrap:wrap;gap:6px}
+.nav-compact .links a{font-size:13px;padding:5px 8px}
 .grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px; margin: 0; padding: 0; list-style: none;
@@ -394,6 +400,7 @@ ${extraScript}
 }
 
 export function renderNavPage(options: {
+  layout?: "tiles" | "compact";
   lang: PageLang;
   title: string;
   groups: NavGroup[];
@@ -413,13 +420,15 @@ export function renderNavPage(options: {
             return `<li><span class="dead">${title}</span></li>`;
           }
           const href = escapeHtml(link.href.trim());
-          return `<li><a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a></li>`;
+          const icon = options.layout === "tiles" ? `<span class="initial" aria-hidden="true">${escapeHtml(Array.from(link.title || link.href)[0] || "•")}</span>` : "";
+          return `<li><a href="${href}" target="_blank" rel="noopener noreferrer">${icon}${title}</a></li>`;
         })
         .join("");
       return `<section class="group"><h2>${escapeHtml(group.name)}</h2><ul class="links">${items}</ul></section>`;
     })
     .join("");
-  const body = `<section class="card">
+  const layout = options.layout === "tiles" ? " nav-tiles" : options.layout === "compact" ? " nav-compact" : "";
+  const body = `<section class="card${layout}">
   <h1>${escapeHtml(options.title)}</h1>
   <p class="meta">${escapeHtml(pageLabel(lang, "siteNavCount", { count }))}</p>
   ${sections || `<p class="empty">${escapeHtml(pageLabel(lang, "siteNavEmpty"))}</p>`}

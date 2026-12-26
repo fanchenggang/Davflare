@@ -88,8 +88,8 @@
     "transition:transform 160ms cubic-bezier(0.2,0.7,0.3,1);padding:0;}" +
     ".handle:hover{transform:scale(1.08);}" +
     ".handle svg{width:20px;height:20px;display:block;}" +
-    ".panel{position:fixed;top:calc(40% - 20px);width:288px;max-width:calc(100vw - 32px);" +
-    "max-height:calc(100vh - 48px);overflow-y:auto;background:var(--edge-paper);" +
+    ".panel{position:fixed;top:clamp(18px,calc(50vh - 240px),160px);width:324px;max-width:calc(100vw - 70px);" +
+    "max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:var(--edge-paper);" +
     "color:var(--edge-text);border:1px solid var(--edge-line);border-radius:16px;" +
     "box-shadow:var(--edge-shadow);padding:14px;opacity:0;visibility:hidden;" +
     "transform:translateX(12px);transition:opacity 160ms cubic-bezier(0.2,0.7,0.3,1)," +
@@ -100,7 +100,8 @@
     ".left .handle{left:14px;}" +
     ".left .panel{left:62px;transform:translateX(-12px);}" +
     ".left.open .panel{transform:translateX(0);}" +
-    ".panelHead{display:flex;align-items:center;justify-content:space-between;" +
+    ".panelBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:4px;margin:-4px;scroll-padding:6px;}" +
+    ".panelHead{flex:none;display:flex;align-items:center;justify-content:space-between;" +
     "margin-bottom:10px;}" +
     ".panelTitle{font-size:13px;font-weight:600;margin:0;display:flex;align-items:center;gap:6px;}" +
     ".panelTitle svg{width:14px;height:14px;color:var(--edge-orange);flex:none;}" +
@@ -114,11 +115,11 @@
     ".fieldInput:focus,.fieldArea:focus{border-color:var(--edge-orange);" +
     "box-shadow:0 0 0 3px var(--edge-orange-soft);}" +
     ".fieldArea{resize:vertical;min-height:44px;}" +
-    ".status{font-size:11px;margin:8px 2px 0;min-height:14px;line-height:1.4;}" +
+    ".status:empty{display:none;}.status{max-height:20dvh;overflow:auto;overflow-wrap:anywhere;font-size:11px;margin:8px 2px 0;min-height:14px;line-height:1.4;}" +
     ".status.ok{color:var(--edge-ok);}" +
     ".status.err{color:var(--edge-err);}" +
     ".status.trash{color:var(--edge-muted);}" +
-    ".panelFoot{display:flex;align-items:center;justify-content:space-between;" +
+    ".panelFoot{display:flex;flex:none;flex-wrap:wrap;align-items:center;justify-content:space-between;" +
     "margin-top:10px;gap:8px;}" +
     ".sideGroup{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--edge-muted);}" +
     ".sideBtn{border:1px solid var(--edge-line);background:none;color:var(--edge-muted);" +
@@ -175,6 +176,7 @@
   handle.className = "handle";
   handle.setAttribute("aria-label", t.openPanel);
   handle.title = t.openPanel;
+  handle.setAttribute("aria-expanded", "false");
   handle.innerHTML = BOOKMARK_SVG;
   wrap.appendChild(handle);
 
@@ -198,13 +200,18 @@
   head.appendChild(titleEl);
   head.appendChild(closeBtn);
   panel.appendChild(head);
+  var body = document.createElement("div");
+  body.className = "panelBody";
+  panel.appendChild(body);
 
   function field(labelText, input) {
     var label = document.createElement("label");
     label.className = "fieldLabel";
     label.textContent = labelText;
-    panel.appendChild(label);
-    panel.appendChild(input);
+    input.id = "edge-" + body.childElementCount;
+    label.htmlFor = input.id;
+    body.appendChild(label);
+    body.appendChild(input);
     return input;
   }
 
@@ -220,7 +227,7 @@
   function makeDatalist(id) {
     var dl = document.createElement("datalist");
     dl.id = id;
-    panel.appendChild(dl);
+    body.appendChild(dl);
     return dl;
   }
 
@@ -236,6 +243,10 @@
   noteArea.spellcheck = false;
   field(t.noteLabel, noteArea);
 
+  const laterLabel=document.createElement("label");
+  laterLabel.className="fieldLabel";
+  const later=document.createElement("input");later.type="checkbox";
+  laterLabel.append(later,t===COPY.zh?" 稍后阅读":" Read later");body.appendChild(laterLabel);
   var statusEl = document.createElement("p");
   statusEl.className = "status";
   statusEl.setAttribute("role", "status");
@@ -264,6 +275,8 @@
   foot.appendChild(saveBtn);
   panel.appendChild(foot);
 
+  var editing=null, editScope="", dirty=false,lastUrl="";
+  panel.addEventListener("input",function(){dirty=true});
   var side = "right";
   var open = false;
   var metaFetched = false;
@@ -310,26 +323,48 @@
   function applyMeta(meta) {
     fillDatalist(folderList, (meta && meta.folders) || []);
     fillDatalist(tagsList, (meta && meta.tags) || []);
-    if (meta && meta.trashed) {
+    if(dirty)return;
+    editing=meta?.existing||null;editScope=meta?.scope;
+    later.checked=(editing||meta?.trashed)?.reading==="later";
+    if(editing){
+      titleInput.value=editing.title;folderInput.value=editing.folder;
+      tagsInput.value=editing.tags.join(", ");noteArea.value=editing.note;
+      saveBtn.textContent=t===COPY.zh?"更新书签":"Update bookmark";
+      setStatus(t===COPY.zh?"已收藏，可直接修改":"Saved · edit here","ok");
+    }else if (meta && meta.trashed) {
+      if(meta.trashed.title)titleInput.value=meta.trashed.title;
       if (!folderInput.value) folderInput.value = meta.trashed.folder || "";
       if (!tagsInput.value) tagsInput.value = (meta.trashed.tags || []).join(", ");
       if (!noteArea.value) noteArea.value = meta.trashed.note || "";
       setStatus(t.inTrash, "trash");
+    } else if(meta?.suggestion) {
+      folderInput.value=meta.suggestion.folder||"";
+      tagsInput.value=(meta.suggestion.tags||[]).join(", ");
     } else if (meta && meta.configured === false) {
       setStatus(t.needConfigHint, "err");
     }
   }
 
   function fetchMeta() {
+    const requested=location.href;
     send({ type: "davflare-edge-meta", url: location.href }, function (meta) {
-      if (meta) applyMeta(meta);
+      if (meta&&location.href===requested) applyMeta(meta);
     });
   }
 
+  var previousFocus;
   function openPanel() {
     if (open) return;
+    previousFocus = shadow.activeElement || document.activeElement;
     open = true;
+    handle.setAttribute("aria-expanded", "true");
     wrap.classList.add("open");
+    body.scrollTop = 0;
+    if(lastUrl!==location.href){
+      lastUrl=location.href;dirty=false;metaFetched=false;editing=null;later.checked=false;
+      for(const field of [titleInput,urlInput,folderInput,tagsInput,noteArea])field.value="";
+      saveBtn.textContent=t.save;setStatus("","");
+    }
     refreshTitle();
     if (!metaFetched) {
       metaFetched = true;
@@ -342,6 +377,7 @@
       collapseTimer = null;
     }
     setTimeout(function () {
+      if (!open) return;
       try {
         titleInput.focus();
         titleInput.select();
@@ -354,7 +390,14 @@
   function closePanel() {
     if (!open) return;
     open = false;
+    handle.setAttribute("aria-expanded", "false");
     wrap.classList.remove("open");
+    if (document.activeElement === host) {
+      const target = previousFocus?.isConnected && previousFocus !== document.body
+        ? previousFocus : handle;
+      target.focus({ preventScroll: true });
+    }
+    previousFocus = null;
   }
 
   window.__davflareEdgePanelToggle = function (show) {
@@ -377,11 +420,12 @@
       setStatus(t.sendFailed, "err");
       return;
     }
+    if(saveBtn.disabled)return;
     saveBtn.disabled = true;
     saveBtn.textContent = t.saving;
     setStatus("", "");
     var tags = tagsInput.value
-      .split(",")
+      .split(/[,，]/)
       .map(function (s) {
         return s.trim();
       })
@@ -389,6 +433,8 @@
     send(
       {
         type: "davflare-edge-save",
+        before: editing && url===lastUrl ? editing : null, scope:editScope,
+        reading:later.checked?"later":editing?.reading==="later"?"":editing?.reading,
         title: titleInput.value.trim(),
         url: url,
         folder: folderInput.value.trim().replace(/^\/+|\/+$/g, ""),
@@ -409,7 +455,7 @@
           } catch (err) {
             /* best-effort */
           }
-          collapseSoon();
+          dirty=false;metaFetched=false;collapseSoon();
         } else {
           // exists / conflict / network … — keep the form so the user can retry
           setStatus(reply.message, reply.ok ? "" : "err");

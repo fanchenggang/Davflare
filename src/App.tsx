@@ -9,9 +9,11 @@ import {
   ThemeProvider,
   useMediaQuery,
 } from "@mui/material";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LibraryProvider } from "./app/library";
 import WorkspaceNavigation from "./WorkspaceNavigation";
+import { useBookmarkVisibility } from "./app/bookmarkPreference";
+const BookmarkLibrary = lazy(()=>import("./BookmarkLibrary"));
 import {
   FolderShortcutsProvider,
   FolderShortcut,
@@ -102,6 +104,8 @@ function AppContent({
   const { flags } = useFeatures();
   const transferQueue = useTransferQueue();
   const [route, navigate] = useHashRoute();
+  const [libraryOpen,setLibraryOpen]=useState(false);
+  const showLibrary=useBookmarkVisibility();
   const [navOpen, setNavOpen] = useState(false);
   const desktopNavigation = useMediaQuery("(min-width:1024px)");
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
@@ -210,6 +214,7 @@ function AppContent({
       route={route}
       navigate={goTo}
       onOpenShortcut={openShortcut}
+      onBookmarks={showLibrary && flags.webdav ? ()=>{setNavOpen(false);setLibraryOpen(true)} : undefined}
       storageUser={desktopNavigation || navOpen ? username : null}
       uploads={transferQueue.filter(task => task.type === "upload" &&
         ["completed", "failed", "canceled"].includes(task.status)).length}
@@ -334,6 +339,8 @@ function AppContent({
           />
         </Box>
       </Box>
+      {username !== null && libraryOpen && flags.webdav && showLibrary && layout==="standalone" &&
+        <Suspense fallback={null}><BookmarkLibrary key={username} user={username} close={()=>setLibraryOpen(false)}/></Suspense>}
       {username === null && <LoginDialog />}
       <Snackbar
         key={currentSnack?.key}

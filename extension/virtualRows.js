@@ -1,0 +1,89 @@
+"use strict";
+// Fixed-height window only for long lists. Retain real anchors, keyboard
+// order and drag targets; the selection model always contains library ids.
+var VirtualRows = (() => {
+  let items = null,
+    first = -1,
+    scheduled = false;
+  const height = () => (document.body.dataset.density === "compact" ? 62 : 80);
+  const count = () => Math.ceil(innerHeight / height()) + 32;
+  function windowStart() {
+    return Math.max(
+      0,
+      Math.min(
+        items.length - count(),
+        Math.floor(-$("rows").getBoundingClientRect().top / height()) - 16,
+      ),
+    );
+  }
+  function draw(start) {
+    const host = $("rows"),
+      end = Math.min(items.length, start + count());
+    const focus = document.activeElement.closest(".row");
+    const focused = focus && host.contains(focus) ? focus.dataset.idx : null;
+    const nodes = document.createDocumentFragment();
+    for (let i = start; i < end; i++) {
+      const row = rowNode(items[i]);
+      row.dataset.idx = String(i);
+      row.setAttribute("aria-posinset", String(i + 1));
+      row.setAttribute("aria-setsize", String(items.length));
+      row.setAttribute("role", "listitem");
+      nodes.append(row);
+    }
+    first = start;
+    host.style.paddingBlockStart = start * height() + "px";
+    host.style.paddingBlockEnd = (items.length - end) * height() + "px";
+    host.replaceChildren(nodes);
+    Studio.finishItems();
+    if (focused !== null)
+      host
+        .querySelector('[data-idx="' + focused + '"] a')
+        ?.focus({ preventScroll: true });
+  }
+  function render(list) {
+    items = list;
+    first = -1;
+    const host = $("rows");
+    host.classList.toggle("virtualRows", !!items);
+    if (!items) {
+      host.style.paddingBlockStart = "";
+      host.style.paddingBlockEnd = "";
+      host.removeAttribute("role");
+      return;
+    }
+    host.setAttribute("role", "list");
+    draw(windowStart());
+  }
+  function schedule() {
+    if (!items || scheduled || dragMoveIds || appState.view !== "bookmarks")
+      return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      if (!items || appState.view !== "bookmarks") return;
+      const next = windowStart();
+      if (Math.abs(next - first) >= 8 || first < 0) draw(next);
+    });
+  }
+  function move(node, dir, home, end) {
+    if (!items || !$("rows").contains(node)) return false;
+    const index = home
+      ? 0
+      : end
+        ? items.length - 1
+        : Number(node.dataset.idx) + dir;
+    if (index < 0 || index >= items.length) return true;
+    if (index < first || index >= first + $("rows").children.length)
+      draw(Math.max(0, index - 12));
+    const link = $("rows").querySelector('[data-idx="' + index + '"] a');
+    link?.focus({ preventScroll: true });
+    link?.scrollIntoView({ block: "nearest" });
+    return true;
+  }
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", () => {
+    first = -1;
+    schedule();
+  });
+  return { render, move };
+})();

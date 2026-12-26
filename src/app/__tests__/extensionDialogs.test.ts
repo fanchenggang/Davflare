@@ -1,0 +1,109 @@
+import { vi } from "vitest";
+import studio from "../../../extension/studio.js?raw";
+import app from "../../../extension/bookmarksApp.js?raw";
+import html from "../../../extension/bookmarks.html?raw";
+
+function fixture() {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const $ = (id: string) => doc.getElementById(id)!;
+  const dialog = $("batchMoveDialog") as HTMLDialogElement;
+  const error = $("batchMoveError");
+  error.scrollIntoView = vi.fn();
+  dialog.close = vi.fn();
+  $("banner").textContent = "503";
+  const prev = { title: "original" };
+  const next = { title: "edited" };
+  const state = { model: prev };
+  const persist = vi.fn();
+  const clearSelection = vi.fn();
+  const showUndoToast = vi.fn();
+  const renderAll = vi.fn();
+  const save = new Function(
+    "$",
+    "state",
+    "persist",
+    "clearSelection",
+    "renderAll",
+    "showUndoToast",
+    "t",
+    studio +
+      "\n" +
+      app.slice(
+        app.indexOf("async function saveLibraryDialog("),
+        app.indexOf("function openAddDialog("),
+      ) +
+      "\nreturn saveLibraryDialog;",
+  )($, state, persist, clearSelection, renderAll, showUndoToast, {
+    undo: "Undo",
+  });
+  return {
+    doc,
+    state,
+    dialog,
+    error,
+    prev,
+    next,
+    persist,
+    clearSelection,
+    showUndoToast,
+    submit: () => save(dialog.id, next, "Moved"),
+  };
+}
+
+test("all library dialogs have a title and keep actions outside the scrolling body", () => {
+  const { doc } = fixture();
+  const dialogs = doc.querySelectorAll("dialog");
+  expect(dialogs.length).toBeGreaterThanOrEqual(15);
+  for (const dialog of Array.from(dialogs)) {
+    expect(
+      dialog.querySelector("#" + dialog.getAttribute("aria-labelledby")),
+    ).toBeTruthy();
+    expect(dialog.querySelector(".dialogBody menu")).toBeNull();
+  }
+});
+
+test("failed save retains the draft and selection, retry closes once and can undo", async () => {
+  const f = fixture();
+  f.persist.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const first = f.submit();
+  expect(
+    f.dialog.dispatchEvent(new Event("cancel", { cancelable: true })),
+  ).toBe(false);
+  const duplicate = f.submit();
+  await Promise.all([first, duplicate]);
+  expect(f.persist).toHaveBeenCalledTimes(1);
+  expect(f.dialog.close).not.toHaveBeenCalled();
+  expect(f.error.textContent).toBe("503");
+  expect(f.state.model).toBe(f.prev);
+  expect(f.clearSelection).not.toHaveBeenCalled();
+  await f.submit();
+  expect(f.dialog.close).toHaveBeenCalledTimes(1);
+  expect(f.clearSelection).toHaveBeenCalledTimes(1);
+  expect(f.state.model).toBe(f.next);
+  f.showUndoToast.mock.calls[0][0].restore();
+  expect(f.state.model).toBe(f.prev);
+});
+
+test("conflict refresh wins over rollback", async () => {
+  const f = fixture();
+  const remote = { title: "new remote" };
+  f.persist.mockImplementation(() => {
+    f.state.model = remote;
+    return false;
+  });
+  await f.submit();
+  expect(f.state.model).toBe(remote);
+  expect(f.dialog.close).not.toHaveBeenCalled();
+});
+
+test("a partial HTML write keeps metadata for retry and never offers undo", async () => {
+  const f = fixture();
+  f.persist.mockImplementation((partial) => {
+    partial();
+    return false;
+  });
+  await f.submit();
+  expect(f.state.model).toBe(f.next);
+  expect(f.dialog.close).toHaveBeenCalledOnce();
+  expect(f.showUndoToast).not.toHaveBeenCalled();
+});

@@ -50,6 +50,11 @@ var COPY = {
     importHamHomeSync: "From this instance's HamHomeSync folder",
     importInvalid: "Could not parse this file as a bookmark backup.",
     importEmpty: "No bookmarks found in this file.",
+    importReading: "Reading the backup…",
+    importSaving: "Saving {n} new bookmarks to WebDAV…",
+    importSummary: "Read {total} bookmarks. Added {added}, skipped {skipped} duplicates.",
+    importNoVersion: "No version received for the existing library. Refresh before importing.",
+    importFinish: "Done",
     exportDialogTitle: "Export bookmarks",
     exportDesc: "HTML can be re-imported by browsers; JSON keeps folders, tags and notes.",
     exportHtmlAction: "HTML (browser-importable)",
@@ -404,6 +409,11 @@ var COPY = {
     importHamHomeSync: "从本实例 HamHomeSync 目录导入",
     importInvalid: "无法把这个文件解析成书签备份。",
     importEmpty: "文件里没有找到可导入的书签。",
+    importReading: "正在读取备份…",
+    importSaving: "正在将 {n} 条新书签保存到 WebDAV…",
+    importSummary: "读取 {total} 条，新增 {added} 条，跳过重复 {skipped} 条。",
+    importNoVersion: "未能获取已有书签库的版本，请刷新后再导入。",
+    importFinish: "完成",
     exportDialogTitle: "导出书签",
     exportDesc: "HTML 可被浏览器重新导入；JSON 包含文件夹、标签与备注等完整信息。",
     exportHtmlAction: "HTML（浏览器可导入）",
@@ -746,7 +756,7 @@ var state = {
   filter: { kind: "all", value: "" },
   query: "",
   since: "all",
-  view: readLocalPref(VIEW_KEY, ["grid", "list"], "grid"),
+  view: readLocalPref(VIEW_KEY, ["grid", "tiles", "list", "gallery"], "grid"),
   sort: readLocalPref(SORT_KEY, BookmarksView.SORT_KEYS, "default"),
   syncedAt: 0,
   bytes: 0,
@@ -856,18 +866,22 @@ function makeClient() {
 function saveCache() {
   var payload = {};
   payload[CACHE_KEY] = {
+    scope: state.scope,
     model: state.model,
     etag: state.etag || null,
     syncedAt: state.syncedAt,
     bytes: state.bytes,
   };
-  chrome.storage.local.set(payload);
+  chrome.storage.local.set(payload).catch(()=>flashStatus(Studio.partialCache()));
 }
 
 function renderFromCache() {
-  chrome.storage.local.get([CACHE_KEY], function (stored) {
+  chrome.storage.local.get([CACHE_KEY], async function (stored) {
     var cache = stored && stored[CACHE_KEY];
-    if (cache && cache.model) {
+    const scope=LibraryTools.scope(await loadConfig());
+    if (cache && cache.model && cache.scope===scope && !state.syncedAt) {
+      Studio.setScope(scope);
+      state.scope=scope;
       state.model = Bookmarks.normalizeModel(cache.model);
       state.etag = cache.etag || null;
       state.syncedAt = cache.syncedAt || 0;
@@ -886,7 +900,7 @@ chrome.storage.onChanged.addListener(function (changes, area) {
   if (area !== "local") return;
   var change = changes[CACHE_KEY];
   if (!change || !change.newValue || !change.newValue.model) return;
-  applyExternalCache(change.newValue);
+  if(change.newValue.scope===state.scope)applyExternalCache(change.newValue);
 });
 
 function applyExternalCache(cache) {
@@ -908,6 +922,7 @@ function computeBytes() {
 }
 
 function showLibraryError(kind) {
+  if(kind==="invalidMetadata"){showBanner(lang==="zh"?"书签 JSON 无法解析，请检查远端文件":"Invalid bookmarks.json. Check the remote file.");return;}
   // Auth/config problems → settings; everything else → retry (#69).
   if (
     kind === "unauthorized" ||
@@ -934,8 +949,14 @@ async function refresh() {
       renderAll();
       return;
     }
+    const scope=LibraryTools.scope(made.cfg);
+    if(scope!==state.scope){
+      Studio.setScope(scope);
+      state.scope=scope;state.etag=null;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
+    }
     var getOpts = state.etag ? { ifNoneMatch: state.etag } : {};
     var res = await made.client.getBookmarks(getOpts);
+    if(scope!==state.scope)return;
     if (!res.ok) {
       showLibraryError(res.kind);
       renderAll();
@@ -972,7 +993,7 @@ async function refresh() {
   }
 }
 
-async function persist() {
+async function persist(onPartial) {
   inflightSync++;
   try {
     var made = await makeClient();
@@ -980,11 +1001,18 @@ async function persist() {
       showBanner(t.needConfig, t.openSettings, openSettings);
       return false;
     }
+    if(state.scope!==LibraryTools.scope(made.cfg)){showBanner(t.errConflict);return false;}
     var put = await made.client.putBookmarks({
       html: Bookmarks.serializeHtml(state.model),
       json: Bookmarks.modelToJsonText(state.model),
       etag: state.etag,
     });
+    if (put.ok && put.jsonSaved===false) {
+      state.etag=put.etag||null;
+      if (typeof onPartial === "function") onPartial();
+      showBanner(Studio.partial(), t.retry || "Retry", () => persist());
+      return false;
+    }
     if (put.ok) {
       if (put.etag) state.etag = put.etag;
       state.bytes = computeBytes();
@@ -995,8 +1023,9 @@ async function persist() {
       return true;
     }
     if (put.kind === "conflict") {
-      showBanner(t.errConflict);
+      state.etag=null;
       await refresh();
+      showBanner(t.errConflict);
       return false;
     }
     showBanner(errorText(put.kind), t.openSettings, openSettings);
@@ -1066,6 +1095,12 @@ function switchView(view) {
   $("switchTabRules").classList.toggle("active", view === "tabRules");
   $("switchSettings").classList.toggle("active", view === "settings");
   $("bookmarksNav").classList.toggle("hidden", !library);
+  document.body.dataset.workspace = view;
+  if (view !== "bookmarks") {
+    $("navAll").classList.remove("active");
+    $("navPinned").classList.remove("active");
+    $("navLater").classList.remove("active");
+  }
   $("navTrash").classList.toggle("active", view === "trash");
   $("navDuplicates").classList.toggle("active", view === "duplicates");
   setCurrentAttr($("navTrash"), view === "trash");
@@ -1222,11 +1257,11 @@ async function testConnection() {
 /* ---------- bookmarks render ---------- */
 
 function renderFilterSummary() {
-  var active = state.query || state.filter.kind !== "all" || state.since !== "all";
+  var active = Studio.active() || state.query || state.filter.kind !== "all" || state.since !== "all";
   $("filterSummary").hidden = !active;
   var filter = state.filter.kind === "pinned" ? t.navPinned : state.filter.kind === "folder" ? folderLabel(state.filter.value) : state.filter.value;
   var since = $("sinceSelect").selectedOptions[0];
-  $("filterSummaryText").textContent = [state.query, state.filter.kind !== "all" ? filter : "", state.since !== "all" && since ? since.textContent : ""].filter(Boolean).join(" · ");
+  $("filterSummaryText").textContent = [Studio.summary(), state.query, state.filter.kind !== "all" ? filter : "", state.since !== "all" && since ? since.textContent : ""].filter(Boolean).join(" · ");
 }
 
 function renderAll() {
@@ -1297,7 +1332,8 @@ function deletedBookmarks() {
 
 /** Apply a sidebar filter; trash/duplicates views jump back to bookmarks. */
 function applyLibraryFilter(filter) {
-  state.filter = filter;
+  Studio.apply(filter);
+  clearSelection();
   if (appState.view !== "bookmarks") switchView("bookmarks");
   renderAll();
 }
@@ -1342,7 +1378,7 @@ function renderNav() {
     var tiers = BookmarksView.tagTiers(tags);
     for (var j = 0; j < tags.length; j++) {
       (function (entry) {
-        var active = state.filter.kind === "tag" && state.filter.value === entry.name;
+        var active = Studio.tagged(entry.name);
         var wrap = document.createElement("span");
         wrap.className = "tagCloudItem" + (active ? " active" : "");
         var chip = document.createElement("button");
@@ -1397,6 +1433,7 @@ function renderFolderTreeNav() {
   var folderNav = $("folderNav");
   folderNav.textContent = "";
   var tree = BookmarksView.folderTree(state.model);
+  Studio.sortTree(tree);
   var expanded = readExpandedFolders();
   // The tree root is the unfiled bucket (path "") — render it as the first row.
   folderNav.appendChild(
@@ -1426,6 +1463,7 @@ function folderTreeItem(node, depth, expanded) {
   wrap.className = "navItemWrap navTreeItem";
   wrap.dataset.depth = String(depth);
   wireFolderDropTarget(wrap, node.path);
+  Studio.folder(wrap,node);
   if (depth > 0) wrap.style.marginLeft = depth * 14 + "px";
 
   var active = state.filter.kind === "folder" && state.filter.value === node.path;
@@ -1444,7 +1482,10 @@ function folderTreeItem(node, depth, expanded) {
   }
   var label = document.createElement("span");
   label.className = "navLabel";
-  label.textContent = folderLabel(node.path);
+  var customIcon = Studio.folderIcon(node.path);
+  if (!customIcon && !node.children.length) btn.appendChild(Studio.glyph("folder"));
+  label.textContent = customIcon + folderLabel(node.path);
+  label.title = folderLabel(node.path);
   btn.appendChild(label);
   var badge = document.createElement("span");
   badge.className = "count";
@@ -1627,6 +1668,7 @@ function renderEmptyState(container, opts) {
 }
 
 function resetFilters() {
+  Studio.reset();
   state.query = "";
   $("search").value = "";
   state.since = "all";
@@ -1671,6 +1713,8 @@ function sinceMs(kind, now) {
 function faviconNode(item) {
   var wrap = document.createElement("span");
   wrap.className = "favicon";
+  wrap.setAttribute("aria-hidden", "true");
+  wrap.style.setProperty("--site-hue", BookmarksView.siteHue(item.url));
   var letter = document.createElement("span");
   letter.className = "letter";
   letter.textContent = BookmarksView.fallbackLetter(item);
@@ -1695,6 +1739,8 @@ function faviconNode(item) {
 function iconButton(label, text, onClick) {
   var btn = document.createElement("button");
   btn.className = label;
+  if(label==="edit")text=t.cardEdit;
+  if(label==="del")text=lang==="zh"?"删除":"Delete";
   btn.type = "button";
   btn.title = text;
   btn.setAttribute("aria-label", text);
@@ -1712,8 +1758,9 @@ function iconButton(label, text, onClick) {
 function closePopMenus() {
   var open = document.querySelectorAll(".popMenu.open");
   for (var i = 0; i < open.length; i++) {
-    open[i].classList.remove("open", "flip");
     var toggle = open[i].parentElement.querySelector(".menuToggle");
+    if (toggle && open[i].contains(document.activeElement)) toggle.focus({ preventScroll: true });
+    open[i].classList.remove("open", "flip");
     if (toggle) toggle.setAttribute("aria-expanded", "false");
   }
 }
@@ -1760,7 +1807,7 @@ function filteredItemsOrdered() {
   var folderFilter =
     state.filter.kind === "folder" ? state.filter.value : null;
   var filter = {
-    query: state.query,
+    query: "",
     // Sidebar tree parents pass prefix: true — include descendant folders.
     folder: folderFilter != null && !state.filter.prefix ? folderFilter : null,
     folderPrefix: folderFilter != null && state.filter.prefix ? folderFilter : null,
@@ -1771,7 +1818,7 @@ function filteredItemsOrdered() {
   // sortItems keeps pinned-first semantics; "default" preserves the
   // historical insertion order.
   return BookmarksView.sortItems(
-    BookmarksView.filterBookmarks(state.model, filter, PINYIN),
+    Studio.filter(BookmarksView.filterBookmarks(state.model, filter, PINYIN)),
     state.sort,
     lang === "zh" ? "zh" : "en"
   );
@@ -2195,6 +2242,7 @@ function duplicateGroupCard(group) {
     deleteBookmarksWithUndo(others, fmt(t.dupKeepDone, { n: others.length }));
   });
   actions.appendChild(keepBtn);
+  Studio.mergeButton(actions,group);
   card.appendChild(actions);
   return card;
 }
@@ -2346,7 +2394,7 @@ function cardMenuNode(item) {
   return wrap;
 }
 
-/** Hover action bar overlaid on the card cover (open / pin / snapshot / delete). */
+/** Quick actions share the header with the date, keeping the title readable. */
 function cardActionBar(item) {
   function actBtn(cls, glyph, label, onClick) {
     var btn = document.createElement("button");
@@ -2383,6 +2431,7 @@ function cardActionBar(item) {
     togglePinBookmark(item);
   });
   bar.appendChild(pin);
+  bar.appendChild(actBtn("edit","✎",t.cardEdit,function(){openTagDialog(item)}));
   bar.appendChild(
     actBtn("snap", "📷", snapshotFor(item) ? t.snapUpdate : t.cardSnap, function () {
       openTagDialog(item);
@@ -2404,6 +2453,7 @@ function cardNode(item) {
   var card = document.createElement("article");
   card.className = "card" + (state.sel[item.id] ? " sel" : "");
   wireBookmarkDrag(card, item);
+  Studio.decorate(card,item);
 
   var link = document.createElement("a");
   link.className = "cardMain";
@@ -2412,19 +2462,21 @@ function cardNode(item) {
   link.rel = "noreferrer noopener";
   link.draggable = false; // 拖拽语义交给卡片级 move-to-folder
 
-  // ham_home 式紧凑卡头：favicon 与标题同行，无大封面条
+  // Keep the title and domain on the same baseline grid next to the icon.
   var head = document.createElement("div");
   head.className = "cardHead";
   head.appendChild(faviconNode(item));
   var title = document.createElement("h3");
   title.textContent = item.title || BookmarksView.domainOf(item.url) || item.url;
+  title.title = title.textContent;
   head.appendChild(title);
-  link.appendChild(head);
 
   var domain = document.createElement("p");
   domain.className = "domain";
   domain.textContent = BookmarksView.domainOf(item.url) || item.url;
-  link.appendChild(domain);
+  domain.title = domain.textContent;
+  head.appendChild(domain);
+  link.appendChild(head);
 
   if (item.note) {
     var note = document.createElement("p");
@@ -2433,24 +2485,20 @@ function cardNode(item) {
     link.appendChild(note);
   }
 
+  Studio.visual(link, item);
   card.appendChild(link);
 
-  card.appendChild(cardActionBar(item));
-
-  // HamHome 式信息层次：分类/标签独立一行可换行，meta 只留勾选、置顶、时间、菜单
+  // Keep clickable tags outside the bookmark link.
   var tags = Array.isArray(item.tags) ? item.tags : [];
-  if (item.folder || tags.length) {
+  if (tags.length || item.reading) {
     var tagRow = document.createElement("div");
     tagRow.className = "cardTags";
-    var chip = document.createElement("span");
-    chip.className = "chip";
-    chip.textContent = folderLabel(item.folder);
-    tagRow.appendChild(chip);
     var maxCardTags = 4;
     for (var i = 0; i < tags.length && i < maxCardTags; i++) {
       var tag = document.createElement("span");
       tag.className = "chip tag";
-      tag.textContent = tags[i];
+      tag.textContent = tag.title = tags[i];
+      Studio.tagChip(tag,tags[i]);
       tagRow.appendChild(tag);
     }
     if (tags.length > maxCardTags) {
@@ -2463,26 +2511,37 @@ function cardNode(item) {
     card.appendChild(tagRow);
   }
 
-  var meta = document.createElement("footer");
+  var meta = document.createElement("header");
   meta.className = "cardMeta";
   meta.appendChild(pickBox(item));
   // 快照徽章：与列表行一致放进 meta 行，点击直接查看快照
   var snapBadge = snapBadgeChip(item);
   if (snapBadge) meta.appendChild(snapBadge);
+  var activity = document.createElement("div");
+  activity.className = "cardActivity";
+  var folder = document.createElement("span");
+  folder.className = "chip folder";
+  folder.title = folderLabel(item.folder);
+  var caption = document.createElement("span");
+  caption.textContent = folder.title;
+  folder.append(Studio.glyph("folder"), caption);
+  activity.appendChild(folder);
   if (item.pinned) {
     var pin = document.createElement("span");
     pin.className = "chip pin";
     pin.textContent = "📌";
     pin.title = t.pinMark;
-    meta.appendChild(pin);
+    activity.appendChild(pin);
   }
   var time = document.createElement("time");
   time.textContent = BookmarksView.formatWhen(item.added, Date.now(), lang);
   time.title = BookmarksView.formatDate(item.added, lang);
-  meta.appendChild(time);
+  activity.appendChild(time);
+  activity.appendChild(cardActionBar(item));
+  meta.appendChild(activity);
   meta.appendChild(cardMenuNode(item));
 
-  card.appendChild(meta);
+  card.prepend(meta);
   return card;
 }
 
@@ -2490,6 +2549,7 @@ function rowNode(item) {
   var row = document.createElement("div");
   row.className = "row" + (state.sel[item.id] ? " sel" : "");
   wireBookmarkDrag(row, item);
+  Studio.decorate(row,item);
   row.appendChild(pickBox(item));
   var link = document.createElement("a");
   link.className = "rowLink";
@@ -2582,7 +2642,7 @@ function showSkeleton() {
   var rows = $("rows");
   var empty = $("emptyState");
   if (empty) empty.classList.add("hidden");
-  if (state.view === "grid") {
+  if (state.view !== "list") {
     rows.classList.add("hidden");
     cards.classList.remove("hidden");
     if (cards.children.length) return;
@@ -2612,13 +2672,15 @@ function showSkeleton() {
 
 /* ---------- masonry（瀑布流：最短列优先 + 内容高度自适应） ---------- */
 
-var MASONRY_COL_WIDTH = 264;
-var MASONRY_GAP = 16;
 var masonryResizeTimer = null;
 
+// Share sizing with the tiles view, including compact density.
 function planMasonryColumns(width) {
   if (!width) return 1;
-  return Math.max(1, Math.floor((width + MASONRY_GAP) / (MASONRY_COL_WIDTH + MASONRY_GAP)));
+  var style = getComputedStyle($("cards"));
+  var gap = parseFloat(style.columnGap) || 0;
+  var minWidth = parseFloat(style.getPropertyValue("--card-min-width")) || width;
+  return Math.max(1, Math.floor((width + gap) / (minWidth + gap)));
 }
 
 /**
@@ -2627,10 +2689,12 @@ function planMasonryColumns(width) {
  * notes add two lines, each ~3 tags add a wrap row.
  */
 function estimateCardHeight(item) {
-  var base = 150;
-  if (item.note) base += 56;
-  var chips = (item.folder ? 1 : 0) + Math.min((item.tags || []).length, 4);
-  base += chips ? Math.ceil(chips / 3) * 26 : 0;
+  var compact = document.body.dataset.density === "compact";
+  var base = (compact ? 94 : 112) + (item.cover ? 110 : 0);
+  if (item.note) base += compact ? 24 : 40;
+  var tags = (item.tags || []).length;
+  var chips = Math.min(tags, 5) + (item.reading ? 1 : 0);
+  base += Math.ceil(chips / 3) * (compact ? 22 : 26);
   return base;
 }
 
@@ -2676,12 +2740,21 @@ function renderItems() {
   var rows = $("rows");
   cards.textContent = "";
   rows.textContent = "";
-  var isGrid = state.view === "grid";
+  items=Studio.page(items);
+  var isGrid = state.view !== "list";
+  var tiled = state.view === "tiles" || state.view === "gallery";
+  cards.classList.toggle("tiles", tiled);
+  cards.classList.toggle("gallery", state.view === "gallery");
   cards.classList.toggle("hidden", !isGrid);
   rows.classList.toggle("hidden", isGrid);
 
-  if (isGrid) renderMasonry(items);
-  else {
+  var virtual=!isGrid && items.length>120;
+  VirtualRows.render(virtual?items:null);
+  if (tiled) items.forEach(function(item,i){
+    var tile=cardNode(item); tile.dataset.idx=String(i); cards.appendChild(tile);
+  });
+  else if (isGrid) renderMasonry(items);
+  else if(!virtual) {
     for (var i = 0; i < items.length; i++) {
       var rowEl = rowNode(items[i]);
       rowEl.dataset.idx = String(i);
@@ -2689,6 +2762,7 @@ function renderItems() {
     }
   }
 
+  if(!virtual) Studio.finishItems();
   var selecting = selectedExistingIds().length > 0;
   cards.classList.toggle("selecting", selecting);
   rows.classList.toggle("selecting", selecting);
@@ -2866,7 +2940,7 @@ async function submitNavPublish(event) {
       },
       body: JSON.stringify({
         slug: slug,
-        nav: { lang: lang, title: pendingNav.title, groups: pendingNav.groups },
+        nav: { lang: lang, title: pendingNav.title, groups: Studio.navGroups(pendingNav.groups), layout:$("navStyle").value },
       }),
     });
     var text = "";
@@ -2977,10 +3051,7 @@ async function submitBatchMove(event) {
     return;
   }
   var folder = $("batchMoveInput").value.trim().replace(/^\/+|\/+$/g, "");
-  state.model = Bookmarks.moveBookmarks(state.model, ids, folder);
-  $("batchMoveDialog").close();
-  clearSelection();
-  if (await persist()) flashStatus(t.added);
+  await saveLibraryDialog("batchMoveDialog", Bookmarks.moveBookmarks(state.model, ids, folder), t.batchMoveTitle);
 }
 
 function openBatchTagsDialog() {
@@ -3000,10 +3071,7 @@ async function submitBatchTags(event) {
   }
   var add = $("batchTagsAdd").value.split(",");
   var remove = $("batchTagsRemove").value.split(",");
-  state.model = Bookmarks.adjustTags(state.model, ids, add, remove);
-  $("batchTagsDialog").close();
-  clearSelection();
-  if (await persist()) flashStatus(t.added);
+  await saveLibraryDialog("batchTagsDialog", Bookmarks.adjustTags(state.model, ids, add, remove), t.batchTagsTitle);
 }
 
 async function submitBatchPin() {
@@ -3025,11 +3093,7 @@ async function submitBatchPin() {
     });
     if (!confirmed) return;
   }
-  state.model = Bookmarks.setPinned(state.model, ids, !allPinned);
-  clearSelection();
-  if (await persist()) {
-    flashStatus(fmt(allPinned ? t.batchUnpinDone : t.batchPinDone, { n: count }));
-  }
+  await Studio.commit(Bookmarks.setPinned(state.model, ids, !allPinned),fmt(allPinned ? t.batchUnpinDone : t.batchPinDone,{ n:count }));
 }
 
 function submitBatchDelete() {
@@ -4035,6 +4099,38 @@ async function deleteSnapshot(entry) {
 
 /* ---------- tag / note editing ---------- */
 
+// Keep the draft and selection until the write succeeds. On partial success
+// the library banner owns the retry, since resubmitting could duplicate an add.
+async function saveLibraryDialog(dialogId, next, undoMessage) {
+  const dialog = $(dialogId);
+  const form = dialog.querySelector("form");
+  if (form.inert) return false;
+  const error = form.querySelector(".status.err");
+  const trigger = document.activeElement;
+  const blockCancel = event => event.preventDefault();
+  dialog.addEventListener("cancel", blockCancel);
+  form.inert = true;
+  dialog.setAttribute("aria-busy", "true");
+  error.textContent = "";
+  let result;
+  try {
+    result = await Studio.commit(next, undoMessage, { clear: !!undoMessage });
+  } finally {
+    form.inert = false;
+    dialog.removeAttribute("aria-busy");
+    dialog.removeEventListener("cancel", blockCancel);
+  }
+  if (result === "failed") {
+    error.textContent = $("banner").firstChild?.textContent || t.errNetwork;
+    error.classList.remove("hidden");
+    trigger?.focus({ preventScroll: true });
+    error.scrollIntoView({ block: "nearest" });
+    return false;
+  }
+  dialog.close();
+  return result === "saved";
+}
+
 function openAddDialog() {
   $("addError").textContent = "";
   $("addDialog").showModal();
@@ -4043,12 +4139,12 @@ function openAddDialog() {
 
 /**
  * "Move to folder" dialog for one bookmark: lists Unfiled plus every folder
- * with its count; the current folder is marked. Picking a row delegates to
- * moveBookmarksToFolder (render + persist + flash included).
+ * with its count. Keep the chooser open if the move could not be saved.
  */
 function openMoveDialog(item) {
   editingBookmarkId = item.id;
   $("moveTarget").textContent = item.title || BookmarksView.domainOf(item.url) || item.url;
+  $("moveError").textContent = "";
   var list = $("moveFolderList");
   list.textContent = "";
   // folderList already includes the unfiled entry ("" path) — don't prepend it.
@@ -4068,9 +4164,12 @@ function openMoveDialog(item) {
       badge.className = "count";
       badge.textContent = String(entry.count);
       btn.appendChild(badge);
-      btn.addEventListener("click", function () {
-        $("moveDialog").close();
-        moveBookmarksToFolder([item.id], entry.name);
+      btn.addEventListener("click", async function () {
+        if (entry.name === current) return $("moveDialog").close();
+        const next = Bookmarks.moveBookmarks(state.model, [item.id], entry.name);
+        if (await saveLibraryDialog("moveDialog", next)) {
+          flashStatus(fmt(t.moveDone, { n: 1 }));
+        }
       });
       list.appendChild(btn);
     })(entries[i]);
@@ -4103,6 +4202,10 @@ function openTagDialog(item) {
   $("tagError").classList.add("hidden");
   $("tagInput").value = (Array.isArray(item.tags) ? item.tags : []).join(", ");
   $("noteInput").value = item.note || "";
+  fillFolderDatalist();
+  $("detailFolder").value=item.folder;
+  $("reading").value=item.reading||"";
+  $("tagTitleLabel").textContent=lang==="zh"?"标题":"Title";
   $("tagDialog").showModal();
   $("tagTitleInput").focus();
   loadSnapshots().then(renderSnapSection);
@@ -4117,12 +4220,18 @@ async function submitTagForm(event) {
       break;
     }
   }
-  if (!item) {
-    $("tagDialog").close();
-    return;
-  }
   // URL edits go through setBookmarkUrl: it rejects junk and URLs that
   // collide with another entry (a silent merge would strand rich fields).
+  if (!item || JSON.stringify(item) !== JSON.stringify(tagDialogBookmark)) {
+    $("tagError").textContent = lang === "zh"
+      ? "原书签已更改或移除。请复制要保留的内容，取消后重新打开。"
+      : "Bookmark changed or removed. Copy your edits, cancel and reopen.";
+
+    $("tagError").classList.remove("hidden");
+    $("tagError").scrollIntoView({ block: "nearest" });
+    return;
+  }
+  let next = state.model;
   var nextUrl = $("tagUrlInput").value.trim();
   if (Bookmarks.urlKey(nextUrl) !== Bookmarks.urlKey(item.url)) {
     var moved = Bookmarks.setBookmarkUrl(state.model, item.id, nextUrl);
@@ -4133,16 +4242,17 @@ async function submitTagForm(event) {
       $("tagUrlInput").focus();
       return;
     }
-    state.model = moved.model;
+    next = moved.model;
   }
   var nextTitle = $("tagTitleInput").value.trim();
-  state.model = Bookmarks.updateBookmark(state.model, editingBookmarkId, {
+  next = Bookmarks.updateBookmark(next, editingBookmarkId, {
     title: nextTitle || item.title,
+    folder: $("detailFolder").value.trim(),
+    reading: $("reading").value,
     tags: $("tagInput").value.split(","),
     note: $("noteInput").value,
   });
-  $("tagDialog").close();
-  var ok = await persist();
+  var ok = await saveLibraryDialog("tagDialog", next);
   if (ok) flashStatus(t.added);
 }
 
@@ -4168,13 +4278,12 @@ async function submitAdd(event) {
     $("addError").textContent = t.exists;
     return;
   }
-  state.model = add.model;
-  $("addError").textContent = "";
-  $("addDialog").close();
-  $("addUrl").value = "";
-  $("addTitleInput").value = "";
-  var ok = await persist();
-  if (ok) flashStatus(add.restored ? fmt(t.trashRestored, { n: 1 }) : t.added);
+  const saved = await saveLibraryDialog("addDialog", add.model);
+  if (!$("addDialog").open) {
+    $("addUrl").value = "";
+    $("addTitleInput").value = "";
+  }
+  if (saved) flashStatus(add.restored ? fmt(t.trashRestored, { n: 1 }) : t.added);
 }
 
 async function importChromeBookmarks() {
@@ -4326,7 +4435,8 @@ async function submitFolderDialog(event) {
       $("folderDialog").close();
       return;
     }
-    state.model = Bookmarks.renameFolder(state.model, folderDialogTarget, value);
+    const renamed = Bookmarks.renameFolder(state.model, folderDialogTarget, value);
+    if (!(await saveLibraryDialog("folderDialog", renamed))) return;
     // Keep the active folder filter pointing at the renamed path.
     if (state.filter.kind === "folder") {
       if (state.filter.value === folderDialogTarget) {
@@ -4340,12 +4450,10 @@ async function submitFolderDialog(event) {
       $("folderError").textContent = t.folderExists;
       return;
     }
-    state.model = Bookmarks.addFolder(state.model, value);
+    if (!(await saveLibraryDialog("folderDialog", Bookmarks.addFolder(state.model, value)))) return;
     state.filter = { kind: "folder", value: value };
   }
-  $("folderDialog").close();
   renderAll();
-  await persist();
 }
 
 /* ---------- filter presets (#63 P2) ---------- */
@@ -4423,6 +4531,7 @@ function favKindPrefix(entry) {
 }
 
 function applyFavorite(entry) {
+  Studio.reset();clearSelection();
   if (!entry) return;
   if (entry.kind === "pinned") {
     state.filter = { kind: "pinned", value: "" };
@@ -4736,6 +4845,7 @@ function applyPreset(name) {
     renderPresetSelect();
     return;
   }
+  Studio.reset();clearSelection();
   var kind = preset.kind === "folder" || preset.kind === "pinned" ? preset.kind : "tag";
   if (kind === "pinned") {
     state.filter = { kind: "pinned", value: "" };
@@ -5201,7 +5311,7 @@ async function exportHamHomeWrite() {
 /* ---------- import dialog (issue #65) ---------- */
 
 function openImportDialog() {
-  $("importStatus").textContent = "";
+  setImportStatus("");
   $("importFile").value = "";
   $("importDialog").showModal();
 }
@@ -5221,34 +5331,81 @@ function openExportDialog() {
   }
 }
 
-/**
- * File import (issue #65): read the picked backup file, merge it into the
- * library by URL and report the count. JSON (Davflare or HamHome shape) and
- * Netscape HTML are both accepted; detection lives in Bookmarks.importBackup.
- */
-async function onImportFilePicked(event) {
-  var file = event.target.files && event.target.files[0];
-  event.target.value = "";
-  if (!file) return;
-  $("importStatus").textContent = "";
-  var text;
+function setImportStatus(message, kind = "") {
+  const status = $("importStatus");
+  status.className = "status " + kind;
+  status.textContent = message;
+  $("importCancel").textContent = kind === "ok" ? t.importFinish : t.cancel;
+  if (message) status.scrollIntoView({ block: "nearest" });
+}
+
+// Merge only into a current library. Never turn an existing file without
+// a validator into an unconditional write or mistake it for a first upload.
+async function importBookmarkFile(file) {
+  let res;
   try {
-    text = await file.text();
-  } catch (err) {
-    $("importStatus").textContent = t.importInvalid;
-    return;
+    res = Bookmarks.importBackup(await file.text(), HamHome);
+  } catch {
+    return setImportStatus(t.importInvalid, "err");
   }
-  var res = Bookmarks.importBackup(text, HamHome);
   if (!res.ok) {
-    $("importStatus").textContent = res.reason === "empty" ? t.importEmpty : t.importInvalid;
+    setImportStatus(res.reason === "empty" ? t.importEmpty : t.importInvalid, "err");
     return;
   }
-  var before = state.model.bookmarks.length;
-  state.model = Bookmarks.mergeModels(state.model, res.model);
-  var added = state.model.bookmarks.length - before;
-  $("importDialog").close();
-  var ok = await persist();
-  if (ok) flashStatus(fmt(added > 0 ? t.importDone : t.importNone, { n: added }));
+  if (inflightSync) {
+    setImportStatus(t.importNoVersion, "err");
+    return;
+  }
+  const made = await makeClient();
+  if (!made.cfg.instanceUrl) return setImportStatus(t.needConfig, "err");
+  if (state.scope !== LibraryTools.scope(made.cfg)) return setImportStatus(t.errConflict, "err");
+  if (!state.etag) {
+    const latest = await made.client.getBookmarks();
+    if (!latest.ok) return setImportStatus(errorText(latest.kind), "err");
+    if (!latest.missing && !latest.etag) return setImportStatus(t.importNoVersion, "err");
+    if (state.scope !== LibraryTools.scope(made.cfg)) return setImportStatus(t.errConflict, "err");
+    state.model = Bookmarks.parseRemoteLibrary(latest);
+    state.etag = latest.etag;
+    renderAll();
+  }
+  const next = Bookmarks.mergeModels(state.model, res.model);
+  const added = next.bookmarks.length - state.model.bookmarks.length;
+  const total = res.model.bookmarks.length;
+  if (added || next.folders.length !== state.model.folders.length) {
+    setImportStatus(fmt(t.importSaving, { n: added }));
+    const result = await Studio.commit(next, null, { clear: false });
+    if (result === "failed") {
+      return setImportStatus($("banner").firstChild?.textContent || t.errNetwork, "err");
+    }
+    resetFilters();
+    if (result === "partial") {
+      return setImportStatus(Studio.partial(), "err");
+    }
+  }
+  setImportStatus(fmt(t.importSummary, { total, added, skipped: total - added }), "ok");
+}
+
+async function onImportFilePicked(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = "";
+  const dialog = $("importDialog");
+  if (!file || dialog.hasAttribute("aria-busy")) return;
+  const buttons = dialog.querySelectorAll("button:enabled");
+  const blockCancel = event => event.preventDefault();
+  dialog.addEventListener("cancel", blockCancel);
+  dialog.setAttribute("aria-busy", "true");
+  buttons.forEach(button => { button.disabled = true; });
+  setImportStatus(t.importReading);
+  try {
+    await importBookmarkFile(file);
+  } catch {
+    setImportStatus(t.errOther, "err");
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+    dialog.removeAttribute("aria-busy");
+    dialog.removeEventListener("cancel", blockCancel);
+    $("importCancel").focus({ preventScroll: true });
+  }
 }
 
 /* ---------- dialogs ---------- */
@@ -5528,6 +5685,7 @@ function renderShortcuts() {
     var rows = [
       { name: "save-current-page", label: t.shortcutSavePage },
       { name: "toggle-edge-panel", label: t.shortcutEdgePanel },
+      { name:"search-library",label:lang==="zh"?"快速搜索书签":"Search bookmarks" },
     ];
     list.textContent = "";
     var missing = false;
@@ -5554,8 +5712,11 @@ function renderShortcuts() {
 function setView(view) {
   state.view = view;
   writeLocalPref(VIEW_KEY, view);
-  $("viewGrid").classList.toggle("active", view === "grid");
-  $("viewList").classList.toggle("active", view === "list");
+  ["tiles", "grid", "list", "gallery"].forEach(function (mode) {
+    var button = $("view" + mode[0].toUpperCase() + mode.slice(1));
+    button.classList.toggle("active", view === mode);
+    button.setAttribute("aria-pressed", String(view === mode));
+  });
   renderItems();
 }
 
@@ -5564,6 +5725,21 @@ function setFilterAll() {
 }
 
 function wireEvents() {
+  // Native focus restoration cannot target hidden menu items or replaced cards.
+  for (const dialog of document.querySelectorAll("dialog")) {
+    dialog.addEventListener("beforetoggle", event => {
+      if (event.newState === "open") {
+        const body = dialog.querySelector(".dialogBody");
+        if (body) body.scrollTop = 0;
+      }
+    });
+    dialog.addEventListener("close", () => {
+      if (dialog.open || document.activeElement !== document.body || document.querySelector("dialog[open]")) return;
+      const fallback = document.body.classList.contains("navigationOpen") ? "navigationClose" :
+        window.innerWidth < 1024 ? "navigationToggle" : "search";
+      $(fallback).focus({ preventScroll: true });
+    });
+  }
   $("switchBookmarks").addEventListener("click", function () {
     switchView("bookmarks");
   });
@@ -5617,7 +5793,7 @@ function wireEvents() {
   for (var mi = 0; mi < footMenuItems.length; mi++) {
     footMenuItems[mi].addEventListener("click", closePopMenus);
   }
-  $("navAll").addEventListener("click", setFilterAll);
+  $("navAll").addEventListener("click", resetFilters);
   $("navPinned").addEventListener("click", function () {
     applyLibraryFilter({ kind: "pinned", value: "" });
   });
@@ -5673,6 +5849,7 @@ function wireEvents() {
   var searchTimer = null;
   $("search").addEventListener("input", function (event) {
     state.query = event.target.value;
+    clearSelection();updateBatchBar();
     if (searchTimer) clearTimeout(searchTimer);
     searchTimer = setTimeout(function () {
       searchTimer = null;
@@ -5681,10 +5858,13 @@ function wireEvents() {
   });
   $("folderSelect").addEventListener("change", function (event) {
     var value = event.target.value;
+    clearSelection();
+    Studio.keepFilters();
     state.filter = value === "all" ? { kind: "all", value: "" } : { kind: "folder", value: value };
     renderAll();
   });
   $("sinceSelect").addEventListener("change", function (event) {
+    clearSelection();
     state.since = event.target.value;
     renderItems();
     // since alone can make/break an active preset match (#84 / #82).
@@ -5727,6 +5907,7 @@ function wireEvents() {
   $("navigationBackdrop").addEventListener("click", function () { closeNavigation(); $("navigationToggle").focus(); });
   document.querySelector(".sidebar").addEventListener("click", function (event) { if (event.target.closest(".navItem")) closeNavigation(); });
   function navigationKeydown(event) {
+    if (document.querySelector("dialog[open]")) return;
     if (!document.body.classList.contains("navigationOpen")) return;
     if (event.key === "Escape") { closeNavigation(); $("navigationToggle").focus(); }
     if (event.key === "Tab") {
@@ -5886,7 +6067,7 @@ function wireEvents() {
     }
     // Esc closes a card/folder ⋯ menu and hands focus back to its toggle
     // (native <dialog> handles its own Esc).
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !dialogOpen) {
       var openMenu = document.querySelector(".popMenu.open");
       if (openMenu) {
         event.preventDefault();
@@ -5959,6 +6140,7 @@ function cyclePopMenuFocus(menu, dir) {
 function focusAdjacentItem(from, dir, home, end) {
   var node = from.closest(".card, .row");
   if (!node) return;
+  if(VirtualRows.move(node,dir,home,end))return;
   var container = node.closest("#cards, #rows");
   if (!container) return;
   var nodes = container.querySelectorAll(".card:not(.skel), .row:not(.skel)");
@@ -5993,6 +6175,7 @@ warmBookmarksPermissionCache();
 loadSnapshots();
 renderShortcuts();
 initTheme();
+Studio.init();
 wireEvents();
 window.addEventListener("resize", onMasonryResize);
 renderFromCache();

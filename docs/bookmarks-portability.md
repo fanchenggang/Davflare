@@ -29,9 +29,13 @@ JSON sidecar donates everything Netscape cannot hold
 2. Everything else is parsed as Netscape HTML (DOMParser, or a built-in
    tokenizer inside the MV3 service worker, #75).
 
-All imports merge by URL: existing library entries win on collision
-("base wins"), so importing never duplicates or overwrites what you have.
-URL identity strips the `#hash` of http(s) links (`urlKey`).
+In the extension library, choose **More → Import → Choose file** and select
+`hamhome_bookmarks_*.json`. The dialog shows how many entries were read, added
+and skipped as duplicates. If saving fails, select the file again to retry.
+
+Existing entries, including trashed ones, take precedence. URL comparisons
+ignore fragments and common tracking parameters such as `utm_source`.
+A file import with no new bookmarks or folders skips the WebDAV write.
 
 ## Export
 

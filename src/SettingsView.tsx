@@ -17,7 +17,8 @@ import HubIcon from "@mui/icons-material/Hub";
 
 import { FeatureFlagName, FeatureFlags, useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
-import { strings } from "./app/strings";
+import { setBookmarkVisibility, useBookmarkVisibility } from "./app/bookmarkPreference";
+import { getLang, strings } from "./app/strings";
 import { errorMessage } from "./app/utils";
 import BackupCronCard from "./BackupCronCard";
 import ImageHostExportCard from "./ImageHostExportCard";
@@ -51,6 +52,7 @@ function SettingsView({
   onOpenSetup?: () => void;
   onOpenMcp?: () => void;
 }) {
+  const showBookmarks=useBookmarkVisibility();
   const { flags, sitesHost, updateFlags } = useFeatures();
   const [pending, setPending] = useState<FeatureFlagName | null>(null);
 
@@ -116,6 +118,9 @@ function SettingsView({
         </Alert>
       )}
       <StorageCard />
+      {location.protocol !== "chrome-extension:" && flags.webdav && <FormControlLabel
+        control={<Switch checked={showBookmarks} onChange={e=>setBookmarkVisibility(e.target.checked)}/>}
+        label={getLang()==="zh"?"在此浏览器显示书签库":"Show bookmarks in this browser"}/>}
       <Typography variant="subtitle1" sx={{ mb: 1.5 }}>{strings.featureSettings}</Typography>
       <Stack spacing={1.5}>
         {SWITCHES.map((item) => (

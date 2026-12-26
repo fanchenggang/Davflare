@@ -9,6 +9,7 @@ import {
   Typography,
 } from "@mui/material";
 import {
+  BookmarksOutlined,
   Close,
   FolderOutlined,
   ShareOutlined,
@@ -23,15 +24,17 @@ import StorageSummary from "./StorageSummary";
 import { useFeatures } from "./app/features";
 import { Route } from "./app/route";
 import { FolderShortcut, useFolderShortcuts } from "./app/shortcuts";
-import { strings } from "./app/strings";
+import { getLang, strings } from "./app/strings";
 
 export default function WorkspaceNavigation({
   route,
   navigate,
   onOpenShortcut,
+  onBookmarks,
   storageUser,
   uploads = 0,
 }: {
+  onBookmarks?:()=>void;
   storageUser?: string | null;
   uploads?: number;
   route: Route;
@@ -124,6 +127,10 @@ export default function WorkspaceNavigation({
             </Box>
           )
       )}
+      {onBookmarks && <ListItemButton sx={{borderRadius:"10px",minHeight:44,flexGrow:0}} onClick={onBookmarks}>
+        <ListItemIcon sx={{minWidth:36}}><BookmarksOutlined/></ListItemIcon>
+        <ListItemText primary={getLang()==="zh"?"书签库":"Bookmarks"} primaryTypographyProps={{fontSize:14}}/>
+      </ListItemButton>}
       <Divider sx={{ my: 1 }} />
       <Typography
         variant="overline"

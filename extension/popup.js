@@ -141,6 +141,7 @@ function pickLang() {
 }
 
 function errorText(kind) {
+  if(kind==="invalidMetadata")return state.lang==="zh"?"书签 JSON 无法解析，请检查远端文件":"Check the remote bookmarks.json file.";
   var key = ERROR_KEY[kind];
   if (key) return state.t[key];
   if (kind && String(kind).indexOf("http") === 0) {
@@ -251,6 +252,7 @@ function writeCache(model, etag) {
   var normalized = Bookmarks.normalizeModel(model);
   var payload = {};
   payload[CACHE_KEY] = {
+    scope: state.scope,
     model: normalized,
     etag: etag || null,
     syncedAt: Date.now(),
@@ -273,6 +275,7 @@ function parseRemoteLibrary(res) {
  */
 async function applyLoadedModel(model, etag, options) {
   var opts = options || {};
+  if(state.model && Capture.dirty() && !opts.force)return;
   state.model = model;
   state.etag = etag || null;
 
@@ -315,17 +318,17 @@ async function applyLoadedModel(model, etag, options) {
     }
   }
 
-  showForm();
-  updateViewBtn();
-  if (state.exists) {
-    setStatus(state.t.exists, "ok");
-    setSaveEnabled(false, state.t.exists);
-    state.ready = false;
-  } else {
-    state.ready = true;
-    setSaveEnabled(true, state.t.save);
-    if (!state.syncing) setStatus(state.trashed ? state.t.inTrash : "");
-  }
+  state.existing=model.bookmarks.find(b=>!b.deleted&&Bookmarks.urlKey(b.url)===key);
+  state.exists=!!state.existing;
+  Capture.populate(model,state.existing,trashed);
+  $("captureMode").textContent = state.clip ? (state.lang === "zh" ? "网页剪藏" : "Web clip")
+    : state.exists ? (state.lang === "zh" ? "编辑收藏" : "Edit bookmark") : state.t.save;
+  $("removeSave").disabled=false;$("undoSave").disabled=false;
+  showForm();updateViewBtn();state.ready=true;
+  setSaveEnabled(true,state.exists?Capture.update():state.t.save);
+  if (state.clip?.image && !state.clip.cover) {
+    setStatus(state.lang === "zh" ? "无法读取缩略图，将保存图片网址与来源。" : "No preview available. Saving the image URL and source.");
+  } else setStatus(state.exists?state.t.exists:state.trashed ? state.t.inTrash:"",state.exists?"ok":"");
 }
 
 /**
@@ -339,6 +342,11 @@ async function loadModel(opts) {
   var client = DavflareDav.createDavClient(options.cfg);
   var res = await client.getBookmarks();
   if (!res.ok) {
+    if(["network","timeout"].includes(res.kind)&&!state.model){
+      await applyLoadedModel(Bookmarks.emptyModel(),null,options);
+      state.offline=true;setStatus(state.lang==="zh"?"离线 · 保存到本机等待同步":"Offline · queue locally");
+      return;
+    }
     showNotice(errorText(res.kind), state.t.retry, function () {
       init();
     });
@@ -375,6 +383,7 @@ async function softSync(cfg) {
       if (state.ready && !state.exists) setStatus("");
       return;
     }
+    if(!state.ready||Capture.dirty())return;
     var model = parseRemoteLibrary(res);
     writeCache(model, res.etag || null);
     // Refresh exists / folders; keep whatever the user already typed.
@@ -384,76 +393,66 @@ async function softSync(cfg) {
   }
 }
 
-async function saveCurrent(event) {
+async function saveCurrent(event, remove=false) {
   event.preventDefault();
-  if (!state.ready) return;
-  state.ready = false;
-  setSaveEnabled(false, state.t.saving);
-  setStatus("");
-
-  var title = $("saveTitle").value.trim() || (state.tab && state.tab.title) || state.url;
-  var folder = $("saveFolder").value.trim().replace(/^\/+|\/+$/g, "");
-  var note = $("saveNote").value.trim();
-  var tags = $("saveTags")
-    .value
-    .split(",")
-    .map(function (tag) {
-      return tag.trim();
-    })
-    .filter(Boolean);
-
-  // The popup form shows the title the user will get (prefilled from the
-  // trashed entry on revive, #130), so its value wins.
-  var add = Bookmarks.addBookmark(
-    state.model,
-    {
-      title: title,
-      url: state.url,
-      folder: folder,
-      tags: tags,
-      note: note,
-      added: Date.now(),
-    },
-    { overwriteTitle: true }
-  );
-  if (!add.added) {
-    state.exists = true;
-    setStatus(state.t.exists, "ok");
-    setSaveEnabled(false, state.t.exists);
-    return;
-  }
-
-  var cfg = await loadConfig();
-  var client = DavflareDav.createDavClient(cfg);
-  var put = await client.putBookmarks({
-    html: Bookmarks.serializeHtml(add.model),
-    json: Bookmarks.modelToJsonText(add.model),
-    etag: state.etag,
-  });
-  if (!put.ok) {
-    if (put.kind === "conflict") {
-      // Remote moved on: reload model + etag, keep what the user typed.
-      // loadModel may flip to the "already saved" state if the URL landed remotely.
-      await loadModel({ cfg: cfg });
-      if (!state.exists) setStatus(state.t.errConflict, "err");
-    } else {
-      setStatus(errorText(put.kind), "err");
-      state.ready = true;
-      setSaveEnabled(true, state.t.save);
+  if(!state.ready)return;
+  const cfg=await loadConfig();
+  if(!state.ready)return;
+  if(LibraryTools.scope(cfg)!==state.scope){setStatus(state.t.errConflict,"err");return}
+  const before=state.model,existing=state.existing;
+  const note=$("saveNote").value.trim();
+  const entry={
+    title:$("saveTitle").value.trim()||state.tab.title||state.url,
+    url:state.url,folder:$("saveFolder").value.trim().replace(/^\/+|\/+$/g,""),
+    tags:Capture.tags(),note: note,
+    cover:state.cover,reading:$("later").checked?"later":existing?.reading==="later"?"":existing?.reading,
+    added:Date.now()
+  };
+  const added=existing?null:Bookmarks.addBookmark(before,entry,{ overwriteTitle: true });
+  const next=existing?LibraryTools.change(before,existing,entry,Bookmarks,remove):added.added?added.model:null;
+  if(!next){setStatus(state.t.errConflict,"err");return}
+  if(state.offline){state.lastFailure="network";state.ready=false;}
+  const saved=!state.offline&&await writeChange(cfg,next);
+  if(!saved){
+    if(!existing&&!state.trashed&&["network","timeout"].includes(state.lastFailure)){
+      const result=await chrome.runtime.sendMessage({type:"queue-bookmark",entry,scope:state.scope});
+      if(!result?.ok){state.ready=true;setSaveEnabled(true,state.t.retry);setStatus(state.t.errOther,"err");return}
+      if(result?.ok){
+        setStatus(state.lang==="zh"?"已存本机，联网后重试同步":"Queued locally for retry","ok");
+        state.ready=false;setSaveEnabled(false,state.lang==="zh"?"待同步":"Pending");
+      }
     }
     return;
   }
-  state.model = add.model;
-  state.etag = put.etag || null;
-  state.exists = true;
-  state.trashed = false;
-  writeCache(add.model, put.etag || null);
-  setStatus(add.restored ? state.t.restored : state.t.saved, "ok");
-  setSaveEnabled(false, state.t.saved);
-  updateViewBtn();
-  chrome.storage.local.set({ popupLastFolder: folder }, function () {
-    void chrome.runtime.lastError;
-  });
+  state.exists=!remove;state.trashed=remove;
+  const label=existing&&!remove?(state.lang==="zh"?"已更新书签":"Bookmark updated"):remove?(state.lang==="zh"?"已移至回收站":"Trashed"):added?.restored?state.t.restored:state.t.saved;
+  setStatus(label,"ok");setSaveEnabled(false,label);updateViewBtn();
+  $("removeSave").hidden=true;$("undoSave").hidden=false;
+  $("undoSave").onclick=async()=>{
+    $("undoSave").disabled=true;
+    if(LibraryTools.scope(await loadConfig())!==state.scope){setStatus(state.t.errConflict,"err");return}
+    if(await writeChange(cfg,before)){
+      $("undoSave").hidden=true;
+      await applyLoadedModel(before,state.etag,{force:true});
+    }else $("undoSave").disabled=false;
+  };
+  if(!remove)chrome.storage.local.set({popupLastFolder:entry.folder});
+}
+
+async function writeChange(cfg,next){
+  state.ready=false;$("removeSave").disabled=true;setSaveEnabled(false,state.t.saving);state.lastFailure="";
+  const client=DavflareDav.createDavClient(cfg);
+  const put=await client.putBookmarks({html:Bookmarks.serializeHtml(next),json:Bookmarks.modelToJsonText(next),etag:state.etag});
+  if(!put.ok||put.jsonSaved===false){
+    state.lastFailure=put.kind;
+    if(put.ok)state.etag=put.etag;
+    setStatus(put.ok?(state.lang==="zh"?"标签同步失败，请重试":"Retry syncing metadata"):errorText(put.kind),"err");
+    state.ready=put.kind!=="conflict";$("removeSave").disabled=!state.ready;
+    setSaveEnabled(state.ready,state.ready?state.t.retry:state.t.errConflict);
+    if(!state.ready){$("viewBtn").classList.remove("hidden");chrome.storage.local.remove(CACHE_KEY)}
+    return false;
+  }
+  state.model=next;state.etag=put.etag||null;writeCache(next,state.etag);return true;
 }
 
 function renderHeader() {
@@ -622,14 +621,26 @@ async function init() {
   $("titleLabel").textContent = t.titleLabel;
   $("folderLabel").textContent = t.folderLabel;
   $("saveFolder").placeholder = t.folderPlaceholder;
-  $("tagsLabel").textContent = t.tagsLabel;
+  $("tagsLabel").textContent = state.lang === "zh" ? "标签" : "Tags";
+  $("tagEntry").placeholder = state.lang === "zh" ? "输入后按回车" : "Add a tag";
+  $("saveNote").placeholder = state.lang === "zh" ? "记录值得回看的内容…" : "What is worth revisiting?";
   $("noteLabel").textContent = t.noteLabel;
   $("viewBtn").textContent = t.viewInLibrary;
   $("homeBtn").textContent = t.home;
   $("settingsBtn").textContent = t.settings;
 
-  var tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  state.tab = tabs && tabs[0] ? tabs[0] : null;
+  const clipId = new URLSearchParams(location.search).get("clip");
+  if (clipId) {
+    state.clip = state.clip || await Clips.consume(clipId).catch(() => null);
+    if (!state.clip) {
+      showNotice(state.lang === "zh" ? "剪藏已过期，请重新选择。" : "Clip expired. Select it again.");
+      return;
+    }
+    state.tab = { title: state.clip.title, url: state.clip.url };
+  } else {
+    var tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    state.tab = tabs && tabs[0] ? tabs[0] : null;
+  }
   state.url = (state.tab && state.tab.url) || "";
   renderHeader();
   renderShortcutHint();
@@ -638,8 +649,11 @@ async function init() {
     showNotice(t.skipPage);
     return;
   }
-  refreshEdgeState();
-  renderEdgeShortcut();
+  if (state.clip) $("edgeSection").closest("details").hidden = true;
+  else {
+    refreshEdgeState();
+    renderEdgeShortcut();
+  }
 
   var cfg = await loadConfig();
   if (!cfg.instanceUrl) {
@@ -649,10 +663,12 @@ async function init() {
     return;
   }
 
+  await Capture.init(cfg);
+  if(navigator.onLine) chrome.runtime.sendMessage({type:"flush-bookmarks"}).catch(()=>{});
   // Cache-first (#69): enable Save from local library, then soft-sync.
   var stored = await chrome.storage.local.get([CACHE_KEY]);
   var cache = stored && stored[CACHE_KEY];
-  if (cache && cache.model) {
+  if (cache && cache.model && cache.scope===state.scope) {
     await applyLoadedModel(Bookmarks.normalizeModel(cache.model), cache.etag || null, {
       prefillTitle: true,
       prefillFolder: true,

@@ -105,6 +105,7 @@ function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {})
       },
     },
     tabs: {
+      onActivated: event(), onUpdated: event(),
       sendMessage: async (tabId: number, msg: unknown) => void calls.sent.push({ tabId, msg }),
       query: async () => [],
       create: async () => ({}),

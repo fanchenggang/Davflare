@@ -555,3 +555,56 @@ describe("extension/dav.js large-library helpers (#68/#69)", () => {
     });
   });
 });
+
+describe("bookmark HTML behind a transforming proxy", () => {
+  test("reads the complete byte range, then uses that HTML validator on update", async () => {
+    const calls: MockCall[] = [];
+    const client = DavflareDav.createDavClient({
+      instanceUrl: "https://drive.example",
+      fetchImpl: async (url: string, init: RequestInit) => {
+        calls.push({ url, init });
+        const headers = init.headers as Record<string, string>;
+        if (init.method !== "GET") return new Response(null, { status: 204 });
+        if (url.endsWith(".json")) return new Response('{"bookmarks":[]}', { headers: { etag: '"json"' } });
+        if (!headers.Range) return new Response("书签");
+        return new Response("书签", {
+          status: 206,
+          headers: { "Content-Range": "bytes 0-5/6", etag: '"original"' },
+        });
+      },
+    });
+    const read = await client.getBookmarks();
+    expect(read).toMatchObject({ ok: true, etag: '"original"', html: "书签" });
+    expect((calls[0].init.headers as Record<string, string>).Range).toBe("bytes=0-");
+    expect((calls[1].init.headers as Record<string, string>).Range).toBeUndefined();
+    await client.putBookmarks({ html: "updated", etag: read.etag });
+    const put = calls.find(c => c.init.method === "PUT")!;
+    const headers = put.init.headers as Record<string, string>;
+    expect(headers["If-Match"]).toBe('"original"');
+    expect(headers["If-None-Match"]).toBeUndefined();
+  });
+
+  test.each(["bytes 1-3/4", "bytes 0-2/10", "bytes 0-4/5", ""])(
+    "rejects a partial or truncated HTML response (%s)", async range => {
+      const client = DavflareDav.createDavClient({
+        instanceUrl: "https://drive.example",
+        fetchImpl: async (url: string) => url.endsWith(".html")
+          ? new Response("abc", { status: 206, headers: { "Content-Range": range } })
+          : new Response('{"bookmarks":[]}'),
+      });
+      expect(await client.getBookmarks()).toMatchObject({ ok: false });
+    }
+  );
+
+  test("retries an unsatisfiable range without Range, retaining the cache validator", async () => {
+    const { client, calls } = clientWith({}, (url, init) => {
+      if (url.endsWith(".json")) return { status: 404 };
+      if ((init.headers as Record<string, string>).Range) return { status: 416 };
+      return { status: 200, body: "", etag: '"empty"' };
+    });
+    expect(await client.getBookmarks({ ifNoneMatch: '"previous"' })).toMatchObject({
+      ok: true, html: "", etag: '"empty"',
+    });
+    expect((calls[2].init.headers as Record<string, string>)["If-None-Match"]).toBe('"previous"');
+  });
+});

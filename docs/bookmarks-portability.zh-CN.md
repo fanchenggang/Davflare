@@ -20,7 +20,9 @@
 1. 以 `{` 或 `[` 开头的是 JSON。`sniffJsonImport` 按行键判断口味：出现 `categoryId` / `description` / `createdAt` → HamHome；出现 `folder` / `note` / `added` / `id` → Davflare。裸数组按 HamHome 形态处理。
 2. 其余一律按 Netscape HTML 解析（有 DOMParser 用 DOMParser；MV3 Service Worker 无 DOM 时走内置分词器，#75）。
 
-所有导入按 URL 合并：库里已有的条目获胜（base wins），导入不会重复、也不会覆盖现有数据。URL 判等会去掉 http(s) 链接的 `#hash`（`urlKey`）。
+在插件书签库的「更多 → 导入 → 选择文件」中选择 `hamhome_bookmarks_*.json`。弹框会显示读取、新增、跳过重复的数量。写入失败时会保留弹框和错误信息，可以重新选择同一个文件重试。
+
+按网址合并时保留库中已有的记录，包括回收站中的记录。比较网址时忽略 `#hash` 和常见跟踪参数（例如 `utm_source`）。如果没有新增书签或文件夹，文件导入不会写入 WebDAV。
 
 ## 导出
 

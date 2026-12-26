@@ -92,6 +92,10 @@ describe("Davflare Chrome extension / default package", () => {
     // #62 P1：快捷键快藏 + omnibox 检索已藏书签。
     // Round 4: toggle-edge-panel drives the in-page save panel.
     expect(manifest.commands).toEqual({
+      "search-library": {
+        suggested_key: { default: "Alt+Shift+F", mac: "Alt+Shift+F" },
+        description: "Search Davflare bookmarks",
+      },
       "save-current-page": {
         suggested_key: { default: "Alt+Shift+S", mac: "Alt+Shift+S" },
         description: "Save the current page to Davflare",
@@ -287,6 +291,9 @@ describe("Davflare Chrome extension / release zip", () => {
     expect(names).toContain("bookmarks.css");
     expect(names).toContain("bookmarksApp.js");
     expect(names).toContain("bookmarksView.js");
+    for (const file of ["clips.js", "capture.js", "studio.js", "studio.css", "studioTools.js", "intelligence.js", "assistantDialog.js"]) {
+      expect(names).toContain(file);
+    }
     expect(names).toContain("bookmarks.js");
     expect(names).toContain("dav.js");
     expect(names).toContain("popup.html");
@@ -322,7 +329,7 @@ describe("Davflare Chrome extension / library live refresh (#77)", () => {
       /async function refresh\(\)[\s\S]*?inflightSync\+\+[\s\S]*?finally\s*\{[\s\S]*?inflightSync--/
     );
     expect(app).toMatch(
-      /async function persist\(\)[\s\S]*?inflightSync\+\+[\s\S]*?finally\s*\{[\s\S]*?inflightSync--/
+      /async function persist\(onPartial\)[\s\S]*?inflightSync\+\+[\s\S]*?finally\s*\{[\s\S]*?inflightSync--/
     );
   });
 
@@ -370,7 +377,7 @@ describe("Davflare Chrome extension / #107 snapshot capture + bookmarks perm", (
   ) as { version: string };
 
   test("manifest bumped for snapshot/perm hotfix", () => {
-    expect(manifest.version).toBe("1.3.19");
+    expect(manifest.version).toBe("2.1.2");
   });
 
   test("capture requests page host permission before tabs.create / executeScript", () => {
@@ -437,7 +444,7 @@ describe("Davflare Chrome extension / #112 snapshot index first-create 412", () 
   ) as { version: string };
 
   test("manifest bumped for snapshot index create hotfix", () => {
-    expect(manifest.version).toBe("1.3.19");
+    expect(manifest.version).toBe("2.1.2");
   });
 
   test("putFile refuses If-Match * / junk (would 412 on missing object)", () => {
@@ -697,8 +704,8 @@ describe("Davflare Chrome extension / #126 folder delete count + ⋯ menu arrows
     document.body.innerHTML = "";
   });
 
-  test("manifest version is current (1.3.19, bumped by #141 menu clip fix)", () => {
-    expect(manifest.version).toBe("1.3.19");
+  test("manifest version is current (2.1.2, bumped by #141 menu clip fix)", () => {
+    expect(manifest.version).toBe("2.1.2");
   });
 });
 
@@ -722,7 +729,7 @@ describe("Davflare Chrome extension / #130 re-saving a trashed URL keeps the ori
     expect(popupJs).toContain('$("saveNote").value = trashed.note || ""');
     expect(popupJs).toContain("{ overwriteTitle: true }");
     expect(popupJs).toContain("state.trashed ? state.t.inTrash");
-    expect(popupJs).toContain("add.restored ? state.t.restored : state.t.saved");
+    expect(popupJs).toMatch(/added\?\.restored\s*\?\s*state\.t\.restored\s*:\s*state\.t\.saved/);
   });
 
   test("quick save (context menu / shortcut) never forces the page title over the original", () => {
@@ -730,8 +737,8 @@ describe("Davflare Chrome extension / #130 re-saving a trashed URL keeps the ori
     expect(quickJs).not.toContain("overwriteTitle");
   });
 
-  test("manifest version is current (1.3.19 after #141)", () => {
-    expect(manifest.version).toBe("1.3.19");
+  test("manifest version is current (2.1.2 after #141)", () => {
+    expect(manifest.version).toBe("2.1.2");
   });
 });
 

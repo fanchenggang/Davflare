@@ -173,6 +173,7 @@ async function publishNav(
     lang: parsed.lang,
     title: parsed.title,
     groups: parsed.groups,
+    layout: parsed.layout,
   });
   // 覆盖前把用户的首页移进回收站（#177）
   await putGeneratedSiteIndex(env.BUCKET, `${SITES_PREFIX}${slug}/`, html);

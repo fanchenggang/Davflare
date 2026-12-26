@@ -65,6 +65,8 @@ var Bookmarks = (function () {
         typeof src.pinnedAt === "number" && isFinite(src.pinnedAt) && src.pinnedAt > 0
           ? src.pinnedAt
           : 0,
+      ...(["later","read","archive"].includes(src.reading) ? {reading:src.reading} : {}),
+      ...(typeof src.cover==="string" && /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]{1,48000}$/.test(src.cover) ? {cover:src.cover} : {}),
       deleted: deleted,
       deletedAt: deleted ? deletedAt : 0,
     };
@@ -493,10 +495,13 @@ var Bookmarks = (function () {
   }
 
   function indexOfUrl(model, key) {
+    var trashed = -1;
     for (var i = 0; i < model.bookmarks.length; i++) {
-      if (urlKey(model.bookmarks[i].url) === key) return i;
+      if (!model.bookmarks[i] || urlKey(model.bookmarks[i].url) !== key) continue;
+      if (!model.bookmarks[i].deleted) return i;
+      if (trashed === -1) trashed = i;
     }
-    return -1;
+    return trashed;
   }
 
   /**
@@ -539,6 +544,8 @@ var Bookmarks = (function () {
     if (clean.folder) existing.folder = clean.folder;
     if (clean.tags.length) existing.tags = clean.tags;
     if (clean.note) existing.note = clean.note;
+    if (clean.reading) existing.reading=clean.reading;
+    if (clean.cover) existing.cover=clean.cover;
     if (!existing.added && clean.added) existing.added = clean.added;
   }
 
@@ -547,10 +554,8 @@ var Bookmarks = (function () {
     var key = urlKey(url);
     var items = model && Array.isArray(model.bookmarks) ? model.bookmarks : [];
     if (!key) return null;
-    for (var i = 0; i < items.length; i++) {
-      if (items[i] && urlKey(items[i].url) === key) return items[i].deleted === true ? items[i] : null;
-    }
-    return null;
+    const index = indexOfUrl({ bookmarks: items }, key);
+    return index >= 0 && items[index].deleted ? items[index] : null;
   }
 
   /** Merge incoming into base by URL; base entries win on collision —
@@ -558,9 +563,12 @@ var Bookmarks = (function () {
   function mergeModels(base, incoming) {
     var out = normalizeModel(base);
     var add = normalizeModel(incoming);
+    var seen = new Set(out.bookmarks.map(function (item) { return urlKey(item.url); }));
     for (var i = 0; i < add.bookmarks.length; i++) {
       var item = add.bookmarks[i];
-      if (!item.url || indexOfUrl(out, urlKey(item.url)) !== -1) continue;
+      var key = urlKey(item.url);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
       out.bookmarks.push(item);
     }
     if (add.folders.length) {
@@ -714,6 +722,11 @@ var Bookmarks = (function () {
       if (typeof src.note === "string") item.note = src.note;
       if (typeof src.folder === "string") item.folder = src.folder;
       if (src.tags !== undefined) item.tags = sanitizeTags(src.tags);
+      for (const key of ["reading","cover"]) if (key in src) {
+        const value=sanitizeBookmark({...item,[key]:src[key]})[key];
+        if (value) item[key]=value;
+        else delete item[key];
+      }
       return next;
     }
     return next;
@@ -958,6 +971,14 @@ var Bookmarks = (function () {
 
   function adoptFrom(item, donor) {
     if (donor.id) item.id = donor.id;
+    // Netscape ADD_DATE only stores seconds. Preserve imported milliseconds
+    // when both representations agree, without overriding a newer HTML date.
+    if (Number.isFinite(donor.added) && donor.added > 0 &&
+        Math.floor(donor.added / 1000) * 1000 === item.added) {
+      item.added = donor.added;
+    }
+    if (donor.reading) item.reading=donor.reading;
+    if (donor.cover) item.cover=donor.cover;
     if (donor.tags && donor.tags.length) item.tags = donor.tags.slice();
     if (donor.note) item.note = donor.note;
     if (donor.pinned) {
@@ -1295,3 +1316,6 @@ var Bookmarks = (function () {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = Bookmarks;
 }
+
+// The Web workspace imports this same classic script as a side effect.
+if (typeof window !== "undefined") window.DavflareBookmarks = Bookmarks;
