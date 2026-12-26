@@ -14,6 +14,8 @@ vi.mock("../../App", () => ({
 const storageStore: Record<string, unknown> = {};
 
 function stubChrome(opts: { granted: boolean }) {
+  vi.stubGlobal("DavflareCredentials", { read: async () => storageStore, save: vi.fn() });
+  vi.stubEnv("VITE_EXTENSION_BUILD", "true");
   (globalThis as unknown as { chrome: unknown }).chrome = {
     storage: {
       local: {
@@ -51,6 +53,8 @@ describe("DavflareDrive bridge", () => {
     delete (globalThis as unknown as { chrome?: unknown }).chrome;
     delete (window as unknown as { DavflareDrive?: unknown }).DavflareDrive;
     delete window.DavflareTheme;
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -83,7 +87,7 @@ describe("DavflareDrive bridge", () => {
     expect(target.textContent).toContain("Grant access");
   });
 
-  it("seeds chrome.storage credentials into the app auth module", async () => {
+  it("seeds vault credentials in memory without a plaintext mirror", async () => {
     // 走未授权路径:seedCredentials 在权限门之前执行,且不会渲染 <App/>
     stubChrome({ granted: false });
     storageStore.davUsername = "alice";
@@ -92,9 +96,10 @@ describe("DavflareDrive bridge", () => {
     const target = document.createElement("div");
     document.body.appendChild(target);
     await act(async () => { window.DavflareDrive!.mount(target, "https://drive.example.com"); });
-    await vi.waitFor(() => {
-      expect(window.localStorage.getItem("flaredrive.auth")).toContain("alice");
-    });
+    const auth = await import("../../app/auth");
+    expect(auth.getCredentials()?.username).toBe("alice");
+    expect(window.localStorage.getItem("flaredrive.auth")).toBeNull();
+    expect(window.sessionStorage.getItem("flaredrive.auth")).toBeNull();
   });
 
 it("embedded drive follows extension theme changes and writes selections back", async () => {

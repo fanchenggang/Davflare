@@ -251,6 +251,15 @@ describe("Davflare Chrome extension / toolbar URL helper", () => {
     expect(normalizeInstanceUrl("drive.example")).toBe("https://drive.example");
   });
 
+  test("rejects remote plaintext and embedded credentials, including synced standalone settings", () => {
+    for (const url of ["http://example.org", "http://localhost.example.org", "https://u:p@example.org", "https://example.org/?token=x"]) {
+      expect(normalizeInstanceUrl(url)).toBe("");
+      expect(mergeSettings({ instanceUrl: "webdav+" + url }).instanceUrl).toBe("");
+    }
+    expect(mergeSettings({ instanceUrl: "webdav+https://dav.example/root/" }).instanceUrl).toBe("webdav+https://dav.example/root");
+    expect(normalizeInstanceUrl("http://127.0.0.1:8788")).toBe("http://127.0.0.1:8788");
+  });
+
   test("bookmark mode routes to the library page even before a URL is configured", () => {
     expect(resolveToolbarTarget({ toolbarMode: "bookmarks" })).toEqual({
       action: "bookmarks",
@@ -296,6 +305,24 @@ describe("Davflare Chrome extension / release zip", () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
+  test("store build has a single localized item, matching override and first-run assets", () => {
+    execFileSync("bash", [packageScript, tmp, "store"], { cwd: repoRoot, stdio: "pipe" });
+    const store = path.join(tmp, "davflare-chrome-store.zip");
+    const manifest = unzipManifest(store);
+    expect(manifest).toMatchObject({
+      name: "__MSG_extensionName__", description: "__MSG_extensionDescription__",
+      default_locale: "en", chrome_url_overrides: { newtab: "bookmarks.html" },
+    });
+    const files = unzipList(store);
+    for (const file of ["credentials.js", "welcome.html", "welcome.js", "welcome.css", "drive/drive.js"])
+      expect(files).toContain(file);
+    for (const lang of ["en", "zh_CN"]) {
+      const messages = JSON.parse(execFileSync("unzip", ["-p", store, "_locales/" + lang + "/messages.json"], { encoding: "utf8" }));
+      expect(messages.extensionName.message).toMatch(/New Tab|新标签页/);
+      expect(messages.extensionDescription.message.length).toBeLessThanOrEqual(132);
+    }
+  }, 120_000);
+
   test("standard zip ships the shell, drive bundle, and no overrides", () => {
     const manifest = unzipManifest(defaultZip);
     const names = unzipList(defaultZip);
@@ -332,6 +359,11 @@ describe("Davflare Chrome extension / release zip", () => {
     expect(names).toContain("snapshots.js");
     expect(names).toContain("hamhome.js");
     expect(names).toContain("drive/drive.js");
+    expect(names.filter(n => /^(screenshots|README)|\.map$/.test(n))).toEqual([]);
+    const code = execFileSync("unzip", ["-p", defaultZip, "*.js", "*.html"], {
+      encoding: "utf8", maxBuffer: 12 * 1024 * 1024,
+    });
+    expect(code).not.toMatch(/cdnjs\.cloudflare\.com|(?:import|importScripts)\s*\(\s*["'`]https?:|<script[^>]*src=["']https?:/i);
   });
 });
 

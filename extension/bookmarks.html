@@ -217,12 +217,15 @@
           <section class="settingsCard appearanceCard"><label id="appearanceLabel" for="themePreference">Appearance</label><select id="themePreference"></select></section>
           <section class="settingsCard">
             <form id="settingsForm" novalidate>
+              <p class="hint"><span id="dataNotice"></span>
+                <a id="privacyPolicy" href="https://github.com/fanchenggang/Davflare/blob/extension-privacy/docs/extension-privacy.md" target="_blank" rel="noreferrer">Privacy policy</a>
+              </p>
               <label id="storageModeLabel" for="storageMode">Library storage</label>
               <select id="storageMode">
                 <option value="davflare">Davflare</option>
                 <option value="webdav">WebDAV</option>
               </select>
-              <p class="hint" id="storageNote"></p>
+              <p class="hint" id="storageModeHint"></p>
               <label for="instanceUrl" id="urlLabel">Instance URL</label>
               <input
                 id="instanceUrl"
@@ -635,6 +638,7 @@
       <button id="undoBtn" class="ghost" type="button"></button>
     </div>
 
+    <script src="credentials.js"></script>
     <script src="url.js"></script>
     <script src="bookmarks.js"></script>
     <script src="libraryTools.js"></script>

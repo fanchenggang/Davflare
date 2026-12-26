@@ -5,7 +5,7 @@ importScripts("url.js", "bookmarks.js", "dav.js", "quickSave.js", "edgePerms.js"
 var MENU_SAVE = "davflare-save-page";
 var MENU_SAVE_LINK = "davflare-save-link";
 var MENU_MODE = "davflare-toggle-mode";
-importScripts("libraryTools.js", "clips.js");
+importScripts("credentials.js", "libraryTools.js", "clips.js");
 var CACHE_KEY = "bookmarksCache";
 
 /* Edge panel (round 4): one dynamic content-script registration whose
@@ -540,7 +540,10 @@ function ensureContextMenus() {
   });
 }
 
-chrome.runtime.onInstalled.addListener(function () {
+chrome.runtime.onInstalled.addListener(function (details) {
+  if (details?.reason === "install" && chrome.runtime.getManifest().chrome_url_overrides?.newtab === "bookmarks.html") {
+    chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+  }
   ensureContextMenus();
   ensureEdgeRegistration();
 });

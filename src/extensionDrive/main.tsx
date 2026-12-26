@@ -18,7 +18,7 @@ import {
   setCredentials,
   subscribeAuth,
 } from "../app/auth";
-import { credentialsToExtRecord, extRecordToCredentials } from "./credentials";
+import { credentialsToExtRecord, extRecordToCredentials, type ExtCredentialRecord } from "./credentials";
 
 // 扩展网盘视图:把 Web 端 App 直接挂进 bookmarks.html 的 #driveRoot,
 // 取代原先的 iframe(实例 _headers 下发 X-Frame-Options: DENY,无法内嵌)。
@@ -138,28 +138,22 @@ function DriveGate({ origin }: { origin: string }) {
   );
 }
 
-let mirrorWired = false;
+declare const DavflareCredentials: {
+  read(endpoint: string): Promise<ExtCredentialRecord>;
+  save(endpoint: string, account: ExtCredentialRecord): Promise<void>;
+};
 
-/** App 内登录/登出 → 写回 chrome.storage.local,background 的 dav.js 共用同一份凭据 */
-function wireCredentialMirror() {
-  if (mirrorWired) return;
-  mirrorWired = true;
-  subscribeAuth(() => {
-    const record = credentialsToExtRecord(getCredentials());
-    if (record.davUsername && record.davPassword) {
-      void chrome.storage.local.set(record);
-    } else {
-      void chrome.storage.local.remove(["davUsername", "davPassword"]);
-    }
-  });
-}
-
-/** chrome.storage 是扩展侧凭据的权威来源,每次挂载都覆盖 App 侧(含清空) */
-async function seedCredentials() {
-  const record = await chrome.storage.local.get(["davUsername", "davPassword"]);
+let unsubscribeMirror: (() => void) | undefined;
+async function seedCredentials(endpoint: string) {
+  unsubscribeMirror?.();
+  const record = await DavflareCredentials.read(endpoint);
+  if (endpoint !== lastInstanceUrl) return;
   const creds = extRecordToCredentials(record);
   if (creds) setCredentials(creds);
   else clearCredentials();
+  unsubscribeMirror = subscribeAuth(() => {
+    void DavflareCredentials.save(endpoint, credentialsToExtRecord(getCredentials()));
+  });
 }
 
 let root: Root | null = null;
@@ -177,7 +171,6 @@ function mount(target: HTMLElement, instanceUrl: string) {
     target.textContent = COPY[lang].invalidInstance;
     return;
   }
-  wireCredentialMirror();
   if (origin !== lastOrigin) {
     // 换实例必须重挂:App 里残留的目录路由/列表属于旧实例
     lastOrigin = origin;
@@ -187,7 +180,8 @@ function mount(target: HTMLElement, instanceUrl: string) {
       rootContainer = null;
     }
   }
-  void seedCredentials().then(() => {
+  void seedCredentials(instanceUrl).then(() => {
+    if (instanceUrl !== lastInstanceUrl) return;
     if (!root || rootContainer !== target) {
       if (root) root.unmount();
       root = createRoot(target);

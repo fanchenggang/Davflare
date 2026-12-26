@@ -41,6 +41,7 @@
     "test:mounts": "bash scripts/run-mounts-e2e.sh",
     "test:ego": "bash scripts/run-ego-e2e.sh",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.extension.json",
+    "package:store": "bash scripts/package-extension.sh dist-extension/chrome-store store",
     "build:extension": "vite build --config vite.extension.config.ts",
     "test:e2e": "bash scripts/run-e2e.sh",
     "test:litmus": "bash scripts/run-litmus.sh",

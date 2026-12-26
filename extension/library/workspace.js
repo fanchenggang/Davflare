@@ -134,13 +134,17 @@ function storageMode(url) {
 function applyStorageMode() {
   const mode = $("storageMode").value;
   const zh = lang === "zh";
+  $("dataNotice").textContent = zh
+    ? "书签和保存的网页内容会同步到你指定的服务器，登录凭据加密保存在本机。远程地址须使用 HTTPS。"
+    : "Bookmarks and saved page content sync to your server. Credentials are encrypted on this device. Remote servers require HTTPS.";
+  $("privacyPolicy").textContent = zh ? "隐私政策" : "Privacy policy";
   $("storageModeLabel").textContent = zh ? "书签存储方式" : "Library storage";
   $("davHint").hidden = mode !== "davflare";
   $("modeDrive").closest("fieldset").hidden = mode !== "davflare";
   $("urlLabel").textContent = mode === "webdav" ? "WebDAV URL" : (zh ? "实例地址" : "Instance URL");
   $("urlHint").hidden = mode === "webdav";
   $("pathHint").hidden = mode !== "davflare";
-  $("storageNote").textContent = mode === "webdav" ? (zh ? "填写完整 WebDAV 根地址。需要 Basic 认证和条件写入支持。" : "Full WebDAV root URL. Requires Basic auth and conditional writes.")
+  $("storageModeHint").textContent = mode === "webdav" ? (zh ? "填写完整 WebDAV 根地址。需要 Basic 认证和条件写入支持。" : "Full WebDAV root URL. Requires Basic auth and conditional writes.")
     : (zh ? "使用自建网盘与多设备同步。" : "Sync with your own drive.");
 }
 function storageUrl() {
@@ -153,7 +157,7 @@ function storageUrl() {
 }
 function driveControls(url) {
   const standalone = storageMode(url) !== "davflare";
-  for (const id of ["switchDrive", "driveBtn", "publishNavBtn"]) $(id).hidden = standalone;
+  for (const id of ["switchDrive", "driveBtn", "publishNavBtn", "batchPublishNav"]) $(id).hidden = standalone;
 }
 async function loadSettings() {
   var sync = await chrome.storage.sync.get(["instanceUrl", "toolbarMode", "bookmarkPath"]);
@@ -196,18 +200,24 @@ async function saveSettings(event) {
   var raw = $("instanceUrl").value;
   var normalized = storageUrl();
   if ((raw.trim() || $("storageMode").value === "webdav") && !normalized) {
-    setSettingsStatus(t.invalidUrl, "err");
+    setSettingsStatus(t.invalidEndpoint, "err");
     $("instanceUrl").focus();
     return;
   }
   var bookmarkPath = sanitizeBookmarkPath($("bookmarkPath").value);
   var toolbarMode = storageMode(normalized) !== "davflare" || $("modeBookmarks").checked ? "bookmarks" : "drive";
   const account = { davUsername: $("davUser").value.trim(), davPassword: $("davPass").value };
+  setSettingsStatus("");
   const perm = await ensureOriginPermission(normalized);
-  if (storageMode(normalized) === "webdav") {
-    await chrome.storage.local.set({ standaloneDav: {endpoint: normalized, ...account} });
-  } else {
-    await chrome.storage.local.set(account);
+  if (!perm.granted) {
+    setSettingsStatus(t.savedNoGrant, "err");
+    return;
+  }
+  try {
+    await DavflareCredentials.save(normalized, account);
+  } catch {
+    setSettingsStatus(lang === "zh" ? "凭据保存失败，请检查浏览器存储权限。" : "Could not save credentials. Check browser storage.", "err");
+    return;
   }
   await chrome.storage.sync.set({
     instanceUrl: normalized,
@@ -218,10 +228,6 @@ async function saveSettings(event) {
   $("bookmarkPath").value = bookmarkPath;
   if (!normalized) {
     setSettingsStatus(t.settingsCleared, "ok");
-    return;
-  }
-  if (!perm.granted) {
-    setSettingsStatus(t.savedNoGrant, "err");
     return;
   }
   setSettingsStatus(t.settingsSaved, "ok");
@@ -235,7 +241,7 @@ async function saveSettings(event) {
 async function testConnection() {
   var url = storageUrl();
   if (!url) {
-    setSettingsStatus(t.invalidUrl, "err");
+    setSettingsStatus(t.invalidEndpoint, "err");
     $("instanceUrl").focus();
     return;
   }

@@ -6,17 +6,21 @@
 
 Chrome Manifest V3 扩展。打开设置，选择书签存储方式。
 
-- **独立 WebDAV**。填完整根地址和单独的凭据。服务端需支持 Basic 认证、MKCOL、ETag 和条件写入。推荐 HTTPS。不会自动追加 /webdav。
+- **独立 WebDAV**。填完整根地址和单独的凭据。服务端需支持 Basic 认证、MKCOL、ETag 和条件写入。远程服务器须使用 HTTPS，本机回环地址可用 HTTP。不会自动追加 /webdav。
 - **Davflare**。连接实例后可使用网盘、书签和导航站发布。
 
 切换模式不会迁移数据。迁移请先导出再导入。标准包和新标签页版任选一个。
+
+### Chrome 网上应用店构建
+
+运行 `npm run package:store` 生成一个新标签页扩展。首次安装时选择完整书签库或轻量首页，之后可以在「设置 → 新标签页」切换。可在 Chrome 中停用扩展恢复原新标签页。扩展上传 PDF 时不生成缩略图。旧版未绑定服务器的 Davflare 凭据需重新填写。[隐私政策](../docs/extension-privacy.md) · [提交材料](../docs/chrome-store/README.md)
 
 ### Davflare 模式
 
 - **设置内嵌在主页**：没有独立选项页。首次打开扩展页会直接进入设置视图——填实例地址（Workers / Pages / 自定义域名，默认空白，没有内置站点）、书签目录、WebDAV 凭据，保存并授权后自动进入网盘/书签视图（HamHome 式：先配置后使用）；侧栏「设置」随时可改。
 - **工具栏双模式**：两种模式都打开扩展自己的页面——*网盘*（默认）**直接挂载 Web 端 React 组件**渲染文件管理器（不再 iframe 嵌实例网页，服务端的 `X-Frame-Options: DENY` 不再有影响），*书签* 打开书签库视图。在设置里选默认，随时右键工具栏图标切换；未配置实例时，工具栏点击直接打开设置视图。首次进入网盘视图会请求实例域名的 host 权限（`/api/*` 没有 CORS 头，必须授权后才能用搜索/回收站等能力；`/webdav` 本就开放 CORS）；「新标签页打开」按钮保留作兜底。
 - 页面右键菜单有「收藏此页」——把当前标签页的标题 + URL 合并进你 WebDAV 上的书签文件；链接右键「收藏链接到 Davflare」同样处理（标题取链接文字：借助右键点击授予的 `activeTab` + `scripting` 在所点的 frame 中读取，不需要额外站点权限；取不到时依次退回选中文字、URL）；`Alt+Shift+S` 可在任意页面唤起收藏弹窗（两个快捷键均可在 chrome://extensions/shortcuts 修改）。
-- WebDAV 凭据（与部署时的 `WEBDAV_USERNAME` / `WEBDAV_PASSWORD` 一致）**仅**保存在 `chrome.storage.local`，不会同步到 Google 账号。保存实例地址时会按需申请该站点的 host 权限（可选权限，不预授权任何域名）。
+- WebDAV 凭据（与部署时的 `WEBDAV_USERNAME` / `WEBDAV_PASSWORD` 一致）在本机加密保存并绑定服务器地址，不会同步到 Google 账号。保存实例地址时会按需申请该站点的 host 权限（可选权限，不预授权任何域名）。
 - 默认包保持原有新标签页。需要书签新标签页的用户可单独构建下方可选包。
 
 GitHub Release 提供标准包和新标签页版，标准包为`davflare-extension.zip`（工具栏 + 内嵌设置 + 书签库 + 网盘视图）。

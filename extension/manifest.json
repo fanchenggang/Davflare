@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Davflare",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Save and sync bookmarks with your Davflare drive or a standalone WebDAV server.",
   "icons": {
     "16": "icons/icon16.png",

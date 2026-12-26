@@ -2270,3 +2270,7 @@ dialog textarea {
 }
 
 body.navigationOpen { overflow: hidden; }
+
+#switchDrive[hidden], #driveBtn[hidden], #publishNavBtn[hidden],
+#batchPublishNav[hidden], #viewSettings #startChoice[hidden] { display: none; }
+#privacyPolicy { color: var(--orange-dark); }

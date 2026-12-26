@@ -144,7 +144,7 @@ const { loadTabRules, persistTabRules, renderTabRules, applyGroupsToCurrentWindo
       if (!plan.tabIds.length) continue;
       if (plan.kind === "domain" && plan.tabIds.length < 2) continue;
       try {
-        var gid = await chrome.tabGroups.group({ tabIds: plan.tabIds });
+        var gid = await chrome.tabs.group({ tabIds: plan.tabIds });
         await chrome.tabGroups.update(gid, {
           title: plan.title || "Group",
           color: plan.color,

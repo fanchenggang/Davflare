@@ -179,7 +179,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
       (area === "sync" && (changes.instanceUrl || changes.bookmarkPath)) ||
-      (area === "local" && (changes.davUsername || changes.davPassword || changes.standaloneDav))
+      (area === "local" && (changes.driveAccount || changes.webdavAccount))
     ) {
       $("links").replaceChildren();
       location.reload();

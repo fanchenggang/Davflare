@@ -320,7 +320,7 @@ const { loadWorkspaces, persistWorkspaces, renderWorkspaces, saveCurrentWindow, 
     var titles = Object.keys(groupsByTitle);
     for (var j = 0; j < titles.length; j++) {
       try {
-        var gid = await chrome.tabGroups.group({ tabIds: groupsByTitle[titles[j]].tabIds });
+        var gid = await chrome.tabs.group({ tabIds: groupsByTitle[titles[j]].tabIds });
         await chrome.tabGroups.update(gid, {
           title: titles[j],
           color: groupsByTitle[titles[j]].color,

@@ -1,8 +1,6 @@
 import { Credentials } from "../app/auth";
 
-// 扩展侧凭据存在 chrome.storage.local 的 davUsername/davPassword(background
-// 的 dav.js 也读同一份);Web 端 App 的 auth 模块用 localStorage。桥接层在
-// 两者间镜像:挂载时 chrome.storage → App,App 内登录/登出 → chrome.storage。
+// The extension credential vault and embedded drive share this in-memory shape.
 
 export interface ExtCredentialRecord {
   davUsername?: string;

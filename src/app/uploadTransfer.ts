@@ -78,7 +78,8 @@ export async function generateThumbnail(file: File) {
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
-  } else if (file.type === "application/pdf") {
+  } else if (!import.meta.env.VITE_EXTENSION_BUILD && file.type === "application/pdf") {
+    // MV3 disallows loading PDF.js from a CDN. Only the web app generates PDF thumbnails.
     const pdfjsLib = await import(
       // @ts-ignore
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs"
@@ -460,7 +461,7 @@ export async function processTransferTask({
   if (
     file.type.startsWith("image/") ||
     file.type === "video/mp4" ||
-    file.type === "application/pdf"
+    (!import.meta.env.VITE_EXTENSION_BUILD && file.type === "application/pdf")
   ) {
     try {
       const thumbnailBlob = await generateThumbnail(file);

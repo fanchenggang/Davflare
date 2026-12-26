@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Davflare</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="welcome.css">
+    <script src="theme.js"></script>
+    <script defer src="welcome.js"></script>
+  </head>
+  <body>
+    <main>
+      <header><img alt="" width="40" height="40" src="icons/icon48.png">Davflare</header>
+      <h1 id="heading">Choose your new tab</h1>
+      <p id="intro">Davflare replaces Chrome’s new tab page. You can switch layouts later in Settings.</p>
+      <form>
+        <fieldset aria-labelledby="heading">
+          <label>
+            <input type="radio" name="layout" value="full" checked>
+            <span class="preview full" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <strong id="full">Full library</strong>
+            <span id="fullText">Browse folders, organize tags and edit bookmarks.</span>
+          </label>
+          <label>
+            <input type="radio" name="layout" value="light">
+            <span class="preview light" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <strong id="light">Quick access</strong>
+            <span id="lightText">Search your library and open pinned or recent links.</span>
+          </label>
+        </fieldset>
+        <footer>
+          <p><span id="note">Next, connect your own Davflare or WebDAV server to sync bookmarks.</span>
+            <a id="privacy" href="https://github.com/fanchenggang/Davflare/blob/extension-privacy/docs/extension-privacy.md" target="_blank" rel="noreferrer">Privacy policy</a>
+          </p>
+          <button id="next" type="submit">Continue</button>
+        </footer>
+      </form>
+    </main>
+  </body>
+</html>

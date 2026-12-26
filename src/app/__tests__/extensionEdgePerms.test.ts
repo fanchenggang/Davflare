@@ -27,7 +27,7 @@ function event() {
 
 type Script = { id: string; matches: string[]; js: string[] };
 
-function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {}) {
+function loadBackground(opts: { instanceUrl?: string; granted?: string[]; newtab?: boolean } = {}) {
   const local: Record<string, unknown> = { davUsername: "u", davPassword: "p" };
   const sync: Record<string, unknown> = { instanceUrl: opts.instanceUrl || "https://drive.example.net" };
   const granted = new Set(opts.granted || []);
@@ -67,7 +67,7 @@ function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {})
     onStartup: event(),
     lastError: undefined,
     getURL: (p: string) => "chrome-extension://id/" + p,
-    getManifest: () => ({ version: "test" }),
+    getManifest: () => ({ version: "test", chrome_url_overrides: opts.newtab ? { newtab: "bookmarks.html" } : undefined }),
   };
   const chrome = {
     storage: {
@@ -108,7 +108,7 @@ function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {})
       onActivated: event(), onUpdated: event(),
       sendMessage: async (tabId: number, msg: unknown) => void calls.sent.push({ tabId, msg }),
       query: async () => [],
-      create: async () => ({}),
+      create: vi.fn(async () => ({})),
     },
     contextMenus: { onClicked: event(), create: () => undefined, removeAll: (cb?: () => void) => cb && cb() },
     commands: { onCommand: event(), getAll: (cb: (c: unknown[]) => void) => cb([]) },
@@ -401,4 +401,17 @@ test("save shortcut opens the popup, falls back to the active tab and matches th
   expect(bg.calls.saved).toEqual([tab, tab]);
   await bg.chrome.commands.onCommand.fire("unknown");
   expect(bg.calls.saved).toHaveLength(2);
+});
+
+
+test("only a fresh install declaring a new tab opens the layout chooser", async () => {
+  for (const newtab of [true, false]) {
+    const { chrome } = loadBackground({ newtab });
+    await chrome.runtime.onInstalled.fire({ reason: "update" });
+    await chrome.runtime.onStartup.fire();
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    await chrome.runtime.onInstalled.fire({ reason: "install" });
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(newtab ? 1 : 0);
+    if (newtab) expect(chrome.tabs.create).toHaveBeenCalledWith({ url: chrome.runtime.getURL("welcome.html") });
+  }
 });

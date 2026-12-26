@@ -125,7 +125,7 @@ var CaptureWorker = (() => {
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
-      (area === "local" && (changes.bookmarksCache || changes.davUsername)) ||
+      (area === "local" && (changes.bookmarksCache || changes.driveAccount || changes.webdavAccount)) ||
       (area === "sync" && (changes.instanceUrl || changes.bookmarkPath))
     ) {
       keys = null;
