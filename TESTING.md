@@ -1,4 +1,4 @@
-# FlareDrive 回归测试清单
+# Davflare 回归测试清单
 
 ## 自动回归入口
 
@@ -18,7 +18,33 @@
 | `npm run build && npm run test:deploy` | 检查一键部署按钮、密钥模板、默认 Worker 入口、静态文件与 R2 绑定，不上传 |
 | `npm run test:litmus` | 单独运行 WebDAV 的 basic、copymove 和 props |
 | `npm run test:mounts` | 启动独立挂载服务和网盘，检查 Service Binding、挂载分享、隔离和撤销 |
+| `npm run test:browser` | 构建并安装三个扩展候选包，验证真实 MV3、Web 生产构建、端到端文件传输、书签和集合。插件发布前必跑 |
 | `npm run test:ego` | 通过已连接的 Ego Lite 回归登录、文件操作、书签写入失败与恢复、万条列表、窄屏和跨端数据一致性，仅本地运行 |
+
+### 插件发布前必查
+
+安装 Node.js 24、zip 和 unzip，在仓库根目录运行以下命令。Linux CI 使用 `npx --no-install playwright install --with-deps chromium` 同时安装系统依赖。
+
+```bash
+npm ci
+npx --no-install playwright install chromium
+npm run test:browser
+```
+
+命令重新构建 Web 和三种 ZIP。每套测试使用临时浏览器配置、回环地址、随机端口和独立存储，退出时清理。扩展以解压方式安装在 Chromium 中。为避免无头环境卡在权限弹窗，测试在临时副本上预授权回环地址，恢复原始 manifest 后重启，再核对运行中的权限和 MV3 后台。标准版的独立 WebDAV 迁移使用本地测试服务器。其余浏览器套件连接本机 Wrangler 和模拟 R2。
+
+| 浏览器场景 | 必须满足的结果 |
+| --- | --- |
+| 新标签页版和 Web 生产构建 | 通过表单连接实例，Web 拒绝错误密码并允许重新登录。扩展从 `chrome://newtab/` 启动，切到网盘才加载网盘脚本 |
+| 两端的传输 | 27 字节中文文件名含空格和 #，核对 PUT 目标、201、WebDAV 回读、浏览器下载文件名和字节。中断首次上传后手动重试。50,000,137 字节文件的两个分片分别一次成功，合并后逐字节比较 |
+| 两端的文件操作 | 复制编码后的实例直链、改名、公开下载、撤销后 404、Esc 关闭、建目录、移动、删除、回收站恢复和内容回读 |
+| 标准版 | 不接管新标签页。离线试用、重启、搜索、冲突、工作区、规则、取消和确认迁移。三种 ZIP 的网盘脚本字节一致 |
+| 商店候选包与 Web 书签库 | 拒绝授权时保留表单、并发新标签页只校验一次、键盘搜索、手动刷新、跨端编辑、图标、集合、剪藏失败重试不重复写书签、侧边面板 |
+| Web 工作台与集合 | 九个模块先匹配实际标题，再检查 1440、820、390、320 像素宽度。访客访问快照、实时变更、撤回和凭据隔离 |
+
+`ci.yml` 在 PR、main 推送和插件发布时运行浏览器套件、覆盖率、构建、CLI、PicGo、适配器、独立运行时、Workers 与 Pages 协议、Litmus 和挂载测试。`release-extension.yml` 的发布任务依赖整套 CI 成功，只取本次运行的 `verified-extensions` 中两个已测 ZIP。任何检查失败或包缺失都会阻止 GitHub Release。手动发布时，已有标签必须指向本次测试的提交。普通 PR 和 main 推送只检查，不创建版本。
+
+排查失败时先看首个失败的场景和请求地址。已有本次构建产物时可用 `bash scripts/run-browser-e2e.sh` 单独复跑。剪贴板写入、断网、权限拒绝和部分原生书签输入由测试控制。操作系统权限弹窗、原生快捷键、商店自动更新、真实云存储与私有部署升级仍需按目标环境验收。
 
 ### 运行条件和结果解读
 
@@ -33,7 +59,7 @@
 
 `extension/bookmarks.html` 决定两端页面结构和脚本顺序。Vite 用 `scripts/library-document.ts` 为 Web 生成引用同一批静态资源的文档，跳过插件凭据和赞助脚本。插件仅在进入网盘时加载内嵌网盘入口。Web 在同源 `srcdoc` 中加载页面，由 `src/BookmarkLibrary.tsx` 传入当前账号的请求方法、主题、目录和返回操作。网盘保留原有页面防嵌入响应头。扩展仍直接打开打包后的 HTML。
 
-`npm test -- BookmarkLibrary extensionTheme` 覆盖共享脚本、目录隔离、编辑冲突、部分写入和万条列表。跨端浏览器回归需要 Playwright、Chrome for Testing 和 unzip。设置 `PW` 为 Playwright 模块路径，`CHROMIUM` 为浏览器可执行文件路径，执行以下命令。可选的 `SHOTS` 指向已有截图目录。
+`npm test -- BookmarkLibrary extensionTheme` 覆盖共享脚本、目录隔离、编辑冲突、部分写入和万条列表。跨端浏览器回归需要 Playwright、Chrome for Testing 和 unzip。使用仓库锁定的 Playwright 和已安装的 Chromium 即可。单独调试可用 `PW` 和 `CHROMIUM` 覆盖路径。可选的 `SHOTS` 指向已有截图目录。
 
 ```bash
 npm run build && npm run package:store
@@ -44,7 +70,7 @@ SKIP_BUILD=1 bash -c 'unset WEBDAV_USER WEBDAV_PASS; source scripts/test-runtime
 
 ### 主题集合与版本混用
 
-先构建 Web 和商店候选包，准备临时浏览器的 `PW`、`CHROMIUM`，可选 `SHOTS` 指向已创建的截图目录。仅在隔离的回环服务上执行。每个脚本使用新的存储目录和临时账号。
+先构建 Web 和商店候选包，安装上述 Chromium，可选 `SHOTS` 指向已创建的截图目录。仅在隔离的回环服务上执行。每个脚本使用新的存储目录和临时账号。
 
 ```bash
 npm run build && npm run package:store

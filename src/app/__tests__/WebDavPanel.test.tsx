@@ -7,6 +7,7 @@ import { setLang, strings, translate } from "../strings";
 
 vi.mock("../auth", () => ({
   authFetch: vi.fn(),
+  getApiBase: () => window.location.origin,
 }));
 
 const mockAuthFetch = authFetch as unknown as Mock;

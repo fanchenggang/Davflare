@@ -34,19 +34,21 @@ const { chromium } = require(process.env.PW || "playwright"),
     );
     await p.reload({ waitUntil: "networkidle" });
     await p.getByText("主题集合", { exact: true }).first().waitFor();
-    for (const [slug, hash] of Object.entries({
-      home: "#workspace:",
-      files: "#/",
-      collections: "#collection:",
-      shares: "#/shares",
-      trash: "#/trash",
-      sites: "#/sites",
-      images: "#/images",
-      settings: "#/settings",
-      mcp: "#/mcp",
-    })) {
+    for (const [slug, hash, heading] of [
+      ["home", "#workspace:", "个人工作台"],
+      ["files", "#/", "这里还没有文件"],
+      ["collections", "#collection:", "主题集合"],
+      ["shares", "#/shares", "分享"],
+      ["trash", "#/trash", "回收站"],
+      ["sites", "#/sites", "静态站点"],
+      ["images", "#/images", "图床"],
+      ["settings", "#/settings", "存储容量"],
+      ["mcp", "#/mcp", "MCP 试玩台"],
+    ]) {
       await p.goto(BASE + "/" + hash);
-      await p.waitForLoadState("networkidle");
+      // Changing the hash does not reset networkidle. Wait for the lazy view
+      // itself so that a blank page or the previous route cannot pass.
+      await p.getByRole("heading", { name: heading, exact: true }).first().waitFor();
       await p.evaluate(() => document.fonts.ready);
       for (const width of [1440, 820, 390, 320]) {
         await p.setViewportSize({ width, height: 844 });

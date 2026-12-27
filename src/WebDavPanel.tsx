@@ -13,7 +13,7 @@ import {
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 
-import { authFetch } from "./app/auth";
+import { authFetch, getApiBase } from "./app/auth";
 import { NotifyFn } from "./app/notify";
 import { strings, translate } from "./app/strings";
 import { errorMessage } from "./app/utils";
@@ -37,7 +37,7 @@ function WebDavPanel({
   const [info, setInfo] = useState<WebDavInfo | null>(null);
   const [loading, setLoading] = useState(false);
   // 挂载地址与 Obsidian 卡片统一用带结尾斜杠的集合地址（两种写法服务端都接受）
-  const webdavUrl = `${window.location.origin}/webdav/`;
+  const webdavUrl = `${getApiBase()}/webdav/`;
 
   useEffect(() => {
     if (!open) return;

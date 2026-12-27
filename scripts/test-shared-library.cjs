@@ -1,11 +1,48 @@
 // Use scripts/test-runtime.sh with an isolated 127.0.0.1 bucket, after package:store.
 // Only the disposable profile's copy has loopback access pre-granted.
-const { chromium } = require(process.env.PW || "playwright");
-const { mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { withLoopbackGrant } = require("./browser-extension.cjs");
+const { mkdtempSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+
+async function checkNewTabs(context, plugin) {
+  await plugin.evaluate(async () => {
+    localStorage.setItem("davflare.newTabLayout", "light");
+    const { bookmarksCache } = await chrome.storage.local.get("bookmarksCache");
+    await chrome.storage.local.set({
+      bookmarksCache: { ...bookmarksCache, syncedAt: Date.now() - 120000 },
+    });
+  });
+  const tabs = await Promise.all([context.newPage(), context.newPage()]);
+  const reads = [];
+  const isLibraryRead = req => req.method() === "GET" &&
+    new URL(req.url()).pathname.endsWith("/bookmarks.html") &&
+    req.url().startsWith(process.env.BASE + "/webdav/");
+  try {
+    await Promise.all(tabs.map(async tab => {
+      tab.on("request", req => { if (isLibraryRead(req)) reads.push(req.url()); });
+      await tab.goto("chrome://newtab/");
+      await tab.locator("#cards h3").waitFor();
+      await tab.waitForFunction(() => !inflightSync && !state.unavailable);
+      assert.equal(await tab.locator("#cards h3").innerText(), "云盘使用指南");
+    }));
+    assert.equal(reads.length, 1, "concurrent tabs must share a single remote validation");
+    const tab = tabs[0];
+    await tab.bringToFront();
+    await tab.fill("#search", "使用指南");
+    await tab.press("#search", "ArrowDown");
+    assert.equal(await tab.evaluate(() => document.activeElement.href), "https://example.org/docs");
+    await Promise.all([tab.waitForRequest(isLibraryRead), tab.click("#libRefresh")]);
+    await tab.waitForFunction(() => !inflightSync && !state.unavailable);
+    assert.equal(reads.length, 2);
+    console.log("PASS legacy preference, concurrent new tabs, keyboard search and explicit refresh");
+  } finally {
+    await Promise.all(tabs.map(tab => tab.close()));
+    await plugin.bringToFront();
+  }
+}
 
 async function run() {
   const { BASE, WEBDAV_USER: username, WEBDAV_PASS: password } = process.env;
@@ -23,27 +60,11 @@ async function run() {
       "-d",
       ext,
     ]);
-    const file = join(ext, "manifest.json");
-    const manifest = require(file);
-    manifest.host_permissions = ["http://127.0.0.1/*"];
-    writeFileSync(file, JSON.stringify(manifest));
-    context = await chromium.launchPersistentContext(join(tmp, "profile"), {
-      executablePath: process.env.CHROMIUM,
-      headless: true,
-      locale: "zh-CN",
-      viewport: { width: 1440, height: 900 },
-      args: [
-        "--disable-extensions-except=" + ext,
-        "--load-extension=" + ext,
-        "--lang=zh-CN",
-      ],
-    });
+    const launched = await withLoopbackGrant(ext, join(tmp, "profile"), "zh-CN");
+    context = launched.context;
+    const worker = launched.worker;
     const errors = [];
     context.on("weberror", (error) => errors.push(error.error().message));
-    context.setDefaultTimeout(8000);
-    const worker =
-      context.serviceWorkers()[0] ||
-      (await context.waitForEvent("serviceworker"));
     const plugin = await context.newPage();
     await plugin.goto(
       new URL("bookmarks.html?view=settings", worker.url()).href,
@@ -100,6 +121,7 @@ async function run() {
       { polling: 300 },
     );
     if(!compat){
+      await checkNewTabs(context, plugin);
       await plugin.locator("#cards .card").first().hover();
       await plugin.locator("#cards .pick").first().click();
       await plugin.click("#batchCollection");
