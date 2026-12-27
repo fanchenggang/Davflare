@@ -412,10 +412,22 @@ var Studio = (() => {
         } catch (err) {
           return showBanner(err instanceof RangeError ? t.mergeOverflow : t.errConflict);
         }
-        await commit(
-          merged,
-          tr("已合并，副本移至回收站", "Merged and moved copies to trash"),
-        );
+        const before = state.model;
+        const after = merged.bookmarks.find(item => item.id === keep);
+        const preview = [
+          tr("保留书签 · ", "Keep · ") + (after.title || after.url),
+          tr("合并后的标签 · ", "Merged tags · ") + (after.tags.join(", ") || "—"),
+          tr("合并后的备注", "Merged note") + "\n" + (after.note || "—"),
+          tr("其余副本将移至回收站，关联的实时分享将隐藏这些副本。", "Other copies move to trash and disappear from live shares."),
+        ].join("\n\n");
+        confirmThen(preview, async () => {
+          if (state.model !== before || state.readOnly || state.pending) return showBanner(t.errConflict);
+          await commit(merged,tr("已合并，副本移至回收站", "Merged and moved copies to trash"));
+        });
+        $("confirmOk").textContent = tr("确认合并", "Merge");
+        $("confirmDialog").addEventListener("close", () => {
+          $("confirmOk").textContent = t.deleteLabel;
+        }, { once:true });
       }),
     );
   }

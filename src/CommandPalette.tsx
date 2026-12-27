@@ -1,3 +1,5 @@
+import { useCollections } from "./app/collections";
+import { LayersOutlined } from "@mui/icons-material";
 import React, {
   useCallback,
   useEffect,
@@ -194,6 +196,7 @@ function CommandPalette({
   }, [onNavigate, onOpenTransfers, onOpenWebDav, onThemeToggle]);
 
   // 站点/图床命令跟随功能开关
+  const {items: collections}=useCollections(open);
   const commandItems = useMemo(() => {
     const keyword = query.trim().toLowerCase();
     return commands
@@ -204,8 +207,9 @@ function CommandPalette({
         return true;
       })
       .map((command) => ({ command, label: strings[command.labelKey] }))
+      .concat(collections.map(item=>({command:{id:"collection-"+item.id,icon:<LayersOutlined/>,labelKey:"",handler:()=>onNavigate({kind:"collections",id:item.id})},label:(zh?"集合 · ":"Collection · ")+item.title})))
       .filter((item) => !keyword || item.label.toLowerCase().includes(keyword));
-  }, [commands, flags.sites, flags.imageHost, flags.mcp, flags.apiKey, query]);
+  }, [collections,zh,onNavigate,commands, flags.sites, flags.imageHost, flags.mcp, flags.apiKey, query]);
 
   const fileItems = useMemo(() => (query.trim() ? results : []), [query, results]);
 

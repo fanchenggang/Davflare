@@ -1,5 +1,6 @@
 "use strict";
 
+importScripts("collectionClient.js");
 importScripts("url.js", "bookmarks.js", "dav.js", "quickSave.js", "edgePerms.js");
 
 var MENU_SAVE = "davflare-save-page";
@@ -906,14 +907,31 @@ async function edgePanelMeta(pageUrl) {
 // sendResponse channel open for the async work (MV3 requirement).
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg || typeof msg.type !== "string") return;
+  if (msg.type === "davflare-edge-search" && sender?.tab && typeof msg.query==="string") {
+    const url = new URL(chrome.runtime.getURL("bookmarks.html"));
+    url.searchParams.set("q",msg.query.trim().slice(0,256));
+    chrome.tabs.create({url:url.href,active:true}).then(()=>sendResponse({ok:true}),()=>sendResponse({ok:false}));
+    return true;
+  }
   if (msg.type === "davflare-edge-save") {
-    (msg.before ? CaptureWorker.edit(msg) : performSave(String(msg.title || ""), String(msg.url || ""), {
+    (msg.retryCollection ? Promise.resolve({ok:true,status:"saved"}) : msg.before ? CaptureWorker.edit(msg) : performSave(String(msg.title || ""), String(msg.url || ""), {
       folder: typeof msg.folder === "string" ? msg.folder : "",
       tags: Array.isArray(msg.tags) ? msg.tags : [],
       reading:msg.reading,
       note: typeof msg.note === "string" ? msg.note : "",
     }))
-      .then(function (result) {
+      .then(async function (result) {
+        if(result.ok && msg.collectionId && result.status!=="queued"){
+          try{
+            const cfg=await loadConfig();
+            if(!sender?.tab||msg.scope!==LibraryTools.scope(cfg))throw Error("scope");
+            const entry=(await readBookmarksCache(cfg))?.model?.bookmarks.find(b=>!b.deleted&&Bookmarks.urlKey(b.url)===Bookmarks.urlKey(msg.url));
+            await DavflareCollections.attach(cfg,msg.collectionId,entry?.id);
+            return sendResponse({ok:true,status:"saved",message:pickLang()==="zh"?"已加入集合":"Saved to collection"});
+          }catch{
+            return sendResponse({ok:false,retryCollection:true,message:pickLang()==="zh"?"书签已保存，请重试加入集合":"Bookmark saved. Retry adding to collection."});
+          }
+        }
         // The panel renders `message`; badge/notification stay silent so the
         // in-page panel is the single feedback surface.
         sendResponse({
@@ -930,6 +948,13 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
           message: errorText("unexpected", err && err.message ? err.message : ""),
         });
       });
+    return true;
+  }
+  if(msg.type==="davflare-edge-collections"&&sender?.tab){
+    loadConfig().then(async cfg=>{
+      if(msg.scope!==LibraryTools.scope(cfg)||!DavflareCollections.supported(cfg))return [];
+      return (await DavflareCollections.list(cfg)).slice(0,12).map(({id,title})=>({id,title}));
+    }).then(sendResponse,()=>sendResponse([]));
     return true;
   }
   if (msg.type === "davflare-edge-meta") {

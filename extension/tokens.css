@@ -139,3 +139,19 @@ body[data-accent="iris"] {
 body[data-accent] {
   --focus: color-mix(in srgb, var(--orange) 18%, transparent);
 }
+
+/* Shared compact collection controls */
+:is(#collectionFilter,#collectionPicker,#collectionName,#captureCollection) {
+  width:100%; min-width:0; max-width:100%; min-height:36px; margin:5px 0;
+  padding:6px 10px; font:inherit; font-size:13px; color:var(--text);
+  border:1px solid var(--line-strong); border-radius:10px; background:var(--paper-soft);
+  text-overflow:ellipsis;
+}
+:is(#collectionFilter,#collectionPicker,#collectionName,#captureCollection):focus-visible {
+  outline:2px solid var(--orange); outline-offset:2px;
+}
+#collectionForm { padding:20px; min-width:min(320px,70vw); }
+#collectionForm .actions { display:flex; justify-content:flex-end; gap:8px; }
+#collectionNav { border-block:1px solid var(--line); padding-block:6px; margin-block:6px; }
+#collectionRefresh::before { content:"◈"; color:var(--orange); margin-inline-end:6px; }
+:is(#captureCollection,#collectionFilter,#collectionName,#collectionNav,#batchCollection,#retryCollection)[hidden] {display:none!important}

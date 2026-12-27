@@ -11,13 +11,15 @@ async function run() {
   const { BASE, WEBDAV_USER: username, WEBDAV_PASS: password } = process.env;
   assert.equal(new URL(BASE).hostname, "127.0.0.1");
   assert(username && password);
+  const compat=process.env.DAVFLARE_COMPAT;
+  assert([undefined,"old-client","old-server"].includes(compat));
   const tmp = mkdtempSync(join(tmpdir(), "davflare-dual-"));
   const ext = join(tmp, "extension");
   let context;
   try {
     execFileSync("unzip", [
       "-q",
-      "dist-extension/chrome-store/davflare-chrome-store.zip",
+      join(compat==="old-client"?process.env.OLD:".","dist-extension/chrome-store/davflare-chrome-store.zip"),
       "-d",
       ext,
     ]);
@@ -50,6 +52,24 @@ async function run() {
     await plugin.fill("#davUser", username);
     await plugin.fill("#davPass", password);
     await plugin.check("#modeBookmarks");
+    if (!compat) {
+      // Simulate denial in this disposable context, then restore the real
+      // loopback grants. Native prompt behavior needs a separate manual test.
+      await plugin.evaluate(()=>{
+        const p=chrome.permissions;
+        const {contains,request}=p;
+        p.contains=async()=>false;
+        p.request=async()=>false;
+        window.restorePermissionChecks=()=>Object.assign(p,{contains,request});
+      });
+      await plugin.click("#settingsSave");
+      await plugin.locator("#settingsStatus.err").waitFor();
+      assert.equal(await plugin.inputValue("#instanceUrl"),BASE);
+      assert.equal(await plugin.inputValue("#davUser"),username);
+      assert.equal(await plugin.evaluate(async()=>!!(await chrome.storage.sync.get("instanceUrl")).instanceUrl),false);
+      await plugin.evaluate(()=>{window.restorePermissionChecks()});
+      console.log("PASS simulated permission denial keeps the unsaved form");
+    }
     await plugin.click("#settingsSave");
     await plugin.locator("#emptyState:not(.hidden)").waitFor();
     await plugin.click("#createBtn");
@@ -79,6 +99,18 @@ async function run() {
       undefined,
       { polling: 300 },
     );
+    if(!compat){
+      await plugin.locator("#cards .card").first().hover();
+      await plugin.locator("#cards .pick").first().click();
+      await plugin.click("#batchCollection");
+      await plugin.locator("#collectionName").fill("京都旅行");
+      await plugin.click("#collectionConfirm");
+      await plugin.locator("#collectionDialog").waitFor({state:"hidden"});
+    }
+    if(compat==="old-server"){
+      await plugin.locator("#collectionRefresh").filter({hasText:"集合需要升级"}).waitFor();
+      assert(await plugin.locator("#batchCollection").isHidden());
+    }
     const page = await context.newPage();
     await page.addInitScript(
       ({ base, username, password }) => {
@@ -114,30 +146,37 @@ async function run() {
         return "data:image/png;base64," + btoa(String.fromCharCode(...data));
       });
     assert.equal(await icon.getAttribute("src"), localPng);
-    const shared = [
-      "#cards .card",
-      "#search",
-      "#navAll",
-      "#createBtn",
-      "#viewGallery",
-    ];
-    const layout = async (target) =>
-      target.evaluate((el) => {
-        const s = getComputedStyle(el);
-        return [
-          s.backgroundColor,
-          s.color,
-          s.fontSize,
-          s.borderRadius,
-          s.padding,
-        ];
-      });
-    for (const selector of shared)
-      assert.deepEqual(
-        await layout(frame.locator(selector).first()),
-        await layout(plugin.locator(selector).first()),
-        selector,
-      );
+    if(!compat){
+      await frame.locator("#collectionRefresh").click();
+      await frame.locator("#collectionFilter").selectOption({label:"京都旅行"});
+      assert.equal(await frame.locator("#cards h3").count(),1);
+      await frame.locator("#collectionFilter").selectOption("");
+      console.log("PASS extension collection → embedded bookmark filter");
+      const shared = [
+        "#cards .card",
+        "#search",
+        "#navAll",
+        "#createBtn",
+        "#viewGallery",
+      ];
+      const layout = async (target) =>
+        target.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return [
+            s.backgroundColor,
+            s.color,
+            s.fontSize,
+            s.borderRadius,
+            s.padding,
+          ];
+        });
+      for (const selector of shared)
+        assert.deepEqual(
+          await layout(frame.locator(selector).first()),
+          await layout(plugin.locator(selector).first()),
+          selector,
+        );
+    }
     await frame.locator("#cards .card").first().hover();
     await frame.locator("#cards .edit").first().click();
     await frame.locator("#tagTitleInput").fill("跨端编辑");
@@ -169,7 +208,7 @@ async function run() {
     assert.equal(await bookmark.textContent(), "跨端编辑");
     await frame.locator("#filterReset").click();
     await frame.locator("#cards h3").nth(1).waitFor();
-    for (const width of [1440, 820, 390]) {
+    for (const width of [1440, 1024, 1023, 820, 601, 600, 599, 390]) {
       await page.setViewportSize({ width, height: 844 });
       if (width === 820) {
         await frame.locator("#themeToggle").click();
@@ -226,6 +265,82 @@ async function run() {
     await frame.locator("#switchDrive").click();
     await page.locator("iframe[title=书签库]").waitFor({ state: "detached" });
     await page.getByText("另一个网页", { exact: true }).first().waitFor();
+    if(compat){
+      assert.deepEqual(errors,[]);
+      console.log("PASS", compat, "sync, icons, edit, search, layouts and fallback");
+      return;
+    }
+    // A failed association must not repeat the original write.
+    const clip=await worker.evaluate(async()=>{
+      const id=crypto.randomUUID();
+      const draft=Clips.draft({selectionText:"private note"},{title:"Kyoto walks",url:"https://example.org/kyoto"});
+      await chrome.storage.session.set({["clip."+id]:draft});
+      return id;
+    });
+    const popup=await context.newPage();
+    await popup.setViewportSize({width:380,height:590});
+    let failure=true;
+    let puts=0;
+    await popup.route(BASE+"/**",async route=>{
+      const req=route.request();
+      if(req.method()==="PUT") puts++;
+      if(failure && req.url()===BASE+"/api/collections" && req.method()==="PATCH"){
+        failure=false;
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await popup.goto(new URL("popup.html?clip="+clip,worker.url()).href);
+    await popup.selectOption("#captureCollection",{label:"京都旅行"});
+    if(process.env.SHOTS)await popup.screenshot({path:join(process.env.SHOTS,"popup.png")});
+    await popup.click("#saveBtn");
+    await popup.waitForFunction(()=>!document.querySelector("#retryCollection").hidden||document.querySelector("#saveStatus").classList.contains("err"));
+    if(await popup.isHidden("#retryCollection")){
+      assert(await popup.isEnabled("#saveBtn"));
+      assert.equal(await popup.inputValue("#saveTitle"),"Kyoto walks");
+      await popup.click("#saveBtn");
+    }
+    await popup.waitForSelector("#retryCollection:visible").catch(async err=>{
+      console.log("popup state",failure,puts,await popup.locator("#saveStatus").innerText(),errors);throw err;
+    });
+    const firstWrites=puts;
+    assert(firstWrites>=2);
+    await popup.click("#retryCollection");
+    await popup.waitForSelector("#retryCollection",{state:"hidden"});
+    assert.equal(puts,firstWrites);
+    await popup.close();
+    const count=()=>worker.evaluate(async()=> (await DavflareCollections.list(await readLibraryConfig()))[0].count);
+    assert.equal(await count(),2);
+    console.log("PASS popup failure and retry without duplicate bookmark writes");
+    await page.bringToFront();
+    const saved=await worker.evaluate(async()=>{
+      const [active]=await chrome.tabs.query({active:true,currentWindow:true});
+      const target={tabId:active.id};
+      await chrome.scripting.executeScript({target,files:["edgePanel.js"]});
+      const [result]=await chrome.scripting.executeScript({target,func:async()=>{
+        window.__davflareEdgePanelToggle(true);
+        const meta=await chrome.runtime.sendMessage({type:"davflare-edge-meta",url:location.href});
+        const list=await chrome.runtime.sendMessage({type:"davflare-edge-collections",scope:meta.scope});
+        if(!list.length || Object.keys(list[0]).sort().join(",")!=="id,title")return false;
+        const reply=await chrome.runtime.sendMessage({type:"davflare-edge-save",url:location.href,title:"Edge",collectionId:list[0].id,scope:meta.scope});
+        return reply.ok;
+      }});
+      return result.result;
+    });
+    assert(saved);
+    assert.equal(await count(),3);
+    assert(await page.locator("#davflare-edge-panel-host").evaluate(el=>el.shadowRoot===null));
+    await page.waitForFunction(()=>document.activeElement?.id==="davflare-edge-panel-host");
+    if(process.env.SHOTS)await page.screenshot({path:join(process.env.SHOTS,"edge.png"),animations:"disabled"});
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.insertText("跨端编辑");
+    const opened=context.waitForEvent("page",{timeout:7000});
+    await page.keyboard.press("Enter");
+    const search=await opened;
+    await search.waitForURL(/bookmarks.html[?]q=/);
+    assert.equal(new URL(search.url()).searchParams.get("q"),"跨端编辑");
+    await search.locator("#cards h3").filter({hasText:"跨端编辑"}).waitFor();
+    console.log("PASS isolated edge panel, recent collections and background save");
     assert.deepEqual(errors, []);
     console.log(
       "PASS extension → drive → extension, shared styles, edits, search, views, mobile return, live workspace",

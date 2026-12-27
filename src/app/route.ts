@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type Route =
   | { kind: "home" }
+  | { kind: "collections"; id?: string }
   | { kind: "folder"; path: string }
   | { kind: "mounts"; id?: string; path?: string }
   | { kind: "trash" }
@@ -14,6 +15,7 @@ export type Route =
 
 function encodeRoute(route: Route): string {
   switch (route.kind) {
+    case "collections": return "#collection:" + (route.id || "");
     case "home":
       return "#workspace:";
     case "folder":
@@ -41,6 +43,7 @@ function encodeRoute(route: Route): string {
 }
 
 function decodeRoute(hash: string): Route {
+  if (/^#collection:[a-f0-9-]*$/.test(hash)) return {kind:"collections", id: hash.slice(12) || undefined};
   if (hash === "#workspace:") return { kind: "home" };
   if (hash.startsWith("#mount:")) {
     try {

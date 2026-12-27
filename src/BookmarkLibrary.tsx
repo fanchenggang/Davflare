@@ -76,11 +76,18 @@ export function driveLibraryHost(
           getCredentials() !== session ||
           url.origin !== location.origin ||
           !(
-            url.pathname.startsWith("/webdav/") || url.pathname === "/api/sites"
+            url.pathname.startsWith("/webdav/") ||
+            url.pathname === "/api/sites" ||
+            (url.pathname === "/api/collections" && ["GET","POST","PATCH"].includes(init.method || "GET"))
           )
         )
           throw Error("Invalid library request");
-        return authFetch(url.href, { ...init, redirect: "error" });
+        const response = await authFetch(url.href, { ...init, redirect: "error" });
+        if (connected && url.pathname === "/api/collections" && init.method && init.method !== "GET" && response.ok) {
+          window.dispatchEvent(new Event("davflare-collections"));
+          window.dispatchEvent(new Event("davflare-library-change"));
+        }
+        return response;
       },
     },
     preferences: {

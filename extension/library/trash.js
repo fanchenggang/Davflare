@@ -233,6 +233,12 @@ const { loadTrash, restoreSelectedTrash, emptyTrash, loadDuplicates, keepOldestA
           BookmarksView.domainOf(item.url) + (folder ? " · " + folder : "");
         main.appendChild(rTitle);
         main.appendChild(rSub);
+        if (item.tags?.length || item.note) {
+          const info = document.createElement("span");
+          info.className = "dupDetails";
+          info.textContent = [item.tags?.map(tag=>"#"+tag).join(" "),item.note].filter(Boolean).join(" · ");
+          main.appendChild(info);
+        }
         link.appendChild(main);
         row.appendChild(link);
         var added = document.createElement("time");

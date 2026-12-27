@@ -22,6 +22,7 @@ import {
 } from "@mui/material";
 import {
   MoreHoriz,
+  ArrowBack,
   StarOutline,
   Tune,
   Close,
@@ -46,7 +47,7 @@ import { FolderShortcut } from "./app/shortcuts";
 import { useFeatures } from "./app/features";
 import { Density, FileTypeFilter, SortField, SortPref, ViewMode } from "./app/prefs";
 import { RecentEntry } from "./app/recent";
-import { strings, translate } from "./app/strings";
+import { strings, translate, getLang } from "./app/strings";
 import { warmShadow } from "./app/theme";
 
 export type ExplorerSection =
@@ -71,6 +72,7 @@ const TYPE_FILTERS: Array<{ value: FileTypeFilter; labelKey: string }> = [
 
 function ExplorerBar({
   onLibrary,
+  onWorkspace,
   showSections = true,
   onOpenShortcut,
   section,
@@ -90,6 +92,7 @@ function ExplorerBar({
   onSortChange,
   onOpenWebDav,
   onOpenApi,
+  days = 0, setDays, sizeBand = "", setSizeBand,
   typeFilter,
   onTypeFilterChange,
   showHidden,
@@ -101,6 +104,7 @@ function ExplorerBar({
   onOpenRecent,
 }: {
   onLibrary?: () => void;
+  onWorkspace?: () => void;
   showSections?: boolean;
   onOpenShortcut?: (item: FolderShortcut) => void;
   section: ExplorerSection;
@@ -120,6 +124,10 @@ function ExplorerBar({
   onSortChange: (sort: SortPref) => void;
   onOpenWebDav: () => void;
   onOpenApi: () => void;
+  days?: number;
+  setDays?: (days: number) => void;
+  sizeBand?: "" | "small" | "large";
+  setSizeBand?: (value: "" | "small" | "large") => void;
   typeFilter: FileTypeFilter;
   onTypeFilterChange: (filter: FileTypeFilter) => void;
   showHidden: boolean;
@@ -150,6 +158,9 @@ function ExplorerBar({
   const phone = useMediaQuery("(max-width:599.95px)");
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
   const closeFilters = () => setFilterAnchor(null);
+  const zh = getLang() === "zh";
+  const sizes = {small: "< 1 MB", large: "≥ 10 MB"};
+  const age = (n: number) => zh ? "近 " + n + " 天" : "Last " + n + " days";
   const filters = (
     <Box
       sx={{ p: 2, maxWidth: 400, mx: "auto", pb: "max(20px, env(safe-area-inset-bottom))" }}
@@ -189,6 +200,18 @@ function ExplorerBar({
             />
           );
         })}
+        {setDays && setSizeBand && <>
+          <Typography variant="caption" color="text.secondary" width="100%">{zh ? "更新时间" : "Updated"}</Typography>
+          {[1,7,30].map(n => <Chip key={n} label={age(n)} aria-pressed={days === n}
+            color={days === n ? "primary" : "default"} onClick={() => setDays(days === n ? 0 : n)} />)}
+          <Typography variant="caption" color="text.secondary" width="100%">{zh ? "文件大小" : "File size"}</Typography>
+          {(["small","large"] as const).map(key => <Chip key={key} label={sizes[key]} aria-pressed={key === sizeBand}
+            color={key === sizeBand ? "primary" : "default"} onClick={() => setSizeBand(key === sizeBand ? "" : key)} />)}
+          <Box width="100%"/>
+          <Button size="small" onClick={()=>{setDays(0); setSizeBand(""); onTypeFilterChange("all"); onShowHiddenChange(false)}}>
+            {strings.resetFileFilter}
+          </Button>
+        </>}
         <FormControlLabel
           sx={{ marginLeft: 0.5, marginRight: 0, whiteSpace: "nowrap" }}
           control={
@@ -245,6 +268,12 @@ function ExplorerBar({
           "& .MuiIconButton-root": { width: { xs: 44, sm: 36 }, height: { xs: 44, sm: 36 } },
         }}
       >
+        {!showSections && !inFolder && onWorkspace && (
+          <Button size="small" startIcon={<ArrowBack />} onClick={onWorkspace}
+            sx={{ mr: "auto", minHeight: 40, color: "text.secondary" }}>
+            {zh ? "返回工作台" : "Back to workspace"}
+          </Button>
+        )}
         {showSections && (
           <ToggleButtonGroup
             exclusive
@@ -466,7 +495,7 @@ function ExplorerBar({
               size="small"
               aria-label={strings.fileFilters}
               aria-expanded={Boolean(filterAnchor)}
-              variant={typeFilter !== "all" || showHidden ? "contained" : "text"}
+              variant={typeFilter !== "all" || days || sizeBand || showHidden ? "contained" : "text"}
               sx={{
                 minHeight: { xs: 44, sm: 36 },
                 px: 1,
@@ -486,6 +515,7 @@ function ExplorerBar({
                       TYPE_FILTERS.find((item) => item.value === typeFilter)?.labelKey ??
                         "fileFilters"
                     ]}
+                {days ? " · " + age(days) : ""}{sizeBand ? " · " + sizes[sizeBand] : ""}
               </span>
             </Button>
             {phone ? (

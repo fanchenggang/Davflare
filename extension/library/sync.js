@@ -101,7 +101,7 @@ const { refresh, persist } = (() => {
       const scope=LibraryTools.scope(made.cfg);
       if(scope!==state.scope){
         Studio.setScope(scope);
-        state.scope=scope;state.pending=null;state.etag=null;state.pair=undefined;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
+        state.scope=scope;globalThis.updateCollectionScope?.().catch(()=>{});state.pending=null;state.etag=null;state.pair=undefined;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
       }
       const initial = globalThis.driveLibrary?.takeInitial();
       const pending = state.pending || await made.client.pendingWrite();

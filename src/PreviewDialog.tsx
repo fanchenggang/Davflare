@@ -358,7 +358,7 @@ function PreviewDialog({
       const response = await authFetch("/webdav/" + encodeKey(file.key), {
         method: "PUT",
         // If-Match 冲突检测：他人已改动时服务端返回 412，本地修改不被覆盖
-        headers: etagRef.current ? { "If-Match": etagRef.current } : undefined,
+        headers: etagRef.current ? { "If-Match": etagRef.current, "X-Davflare-Edit": "1" } : undefined,
         body: draft,
       });
       if (response.status === 412 || response.status === 409) {

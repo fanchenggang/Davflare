@@ -16,6 +16,10 @@ Choose Workspace, Files or Bookmarks as your start page on this device. Direct f
 
 If Davflare helps you find files or organize your library, give it a **Star** on GitHub. [Sponsors](https://davflare.com/sponsor/?lang=en) can use a commemorative badge and Dusk colors, opt into the wall and vote by email. All features stay free.
 
+**Collections** bring photos, notes and bookmarks together on your own Davflare instance. Preview a selection and publish an independent snapshot or opt in to live updates. [Try the demo](https://davflare.com/demo/?view=collection) · [Setup and behavior](docs/collections.md)
+
+**Corporate sponsorship** is available [through the maintainer](https://davflare.com/sponsor/?lang=en). With mutual approval, names and links appear on the official sponsor wall and in this README. Personal drives and shared pages stay ad-free.
+
 <details><summary>Watch a file workflow</summary>
 
 ![Davflare sandbox, from upload and sharing to restoring a file](docs/screenshots/demo.gif)

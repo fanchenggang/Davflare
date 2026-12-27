@@ -249,6 +249,10 @@ export default function SponsorButton({
                     "All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key. Activate only on a trusted drive. It stores the key and shares the badge with all connected clients.",
                   )}
                 </Typography>
+                <Box sx={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:1,p:2,borderRadius:3,color:"#f8ecff",background:"linear-gradient(114deg,#30203e,#684087)"}}>
+                  <Typography variant="body2" fontWeight={700}>{t("✦ 暮光配色预览","✦ Dusk preview")}</Typography>
+                  <Typography variant="caption">{t("赞助专属外观","Sponsor appearance")}</Typography>
+                </Box>
                 <Stack direction="row" flexWrap="wrap">
                   <Button
                     variant="contained"

@@ -17,14 +17,14 @@ const fields = {
 };
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 function metadata({ httpMetadata, customMetadata }) {
-  const out = {};
+  const out = { Metadata: { "davflare-version": crypto.randomUUID() } };
   for (const [field, header] of Object.entries(fields)) {
     const value =
       httpMetadata instanceof Headers ? httpMetadata.get(header) : httpMetadata?.[lower(field)];
     if (value) out[field] = value;
   }
   if (customMetadata)
-    out.Metadata = { davflare: Buffer.from(JSON.stringify(customMetadata)).toString("base64") };
+    out.Metadata.davflare = Buffer.from(JSON.stringify(customMetadata)).toString("base64");
   return out;
 }
 function object(key, row) {
@@ -33,6 +33,7 @@ function object(key, row) {
   const contentRange = row.ContentRange?.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
   const result = {
     key,
+    version: row.VersionId && row.VersionId !== "null" ? row.VersionId : row.Metadata?.["davflare-version"],
     uploaded: row.LastModified || new Date(),
     size: contentRange ? +contentRange[3] : (row.Size ?? row.ContentLength),
     etag: row.ETag.replaceAll('"', ""),
@@ -215,7 +216,28 @@ export function s3Bucket(config) {
       abort: () => send(S3.AbortMultipartUploadCommand, input),
     };
   }
+  // Some compatible providers silently ignore conditional PUT headers. Test
+  // only a disposable private object and cache a successful check per bucket.
+  let conditionalCheck;
+  async function checkConditions() {
+    const key = "_$flaredrive$/collections/probe-" + crypto.randomUUID();
+    const create = { onlyIf: { etagDoesNotMatch: "*" } };
+    if (!await put(key,"first",create)) return false;
+    try {
+      if (await put(key,"again",create)) return false;
+      const stale = { onlyIf: { etagMatches: "00000000000000000000000000000000" } };
+      return (await put(key,"stale",stale)) === null;
+    } finally {
+      await remove(key);
+    }
+  }
   return {
+    async checkCollectionWrites() {
+      conditionalCheck ??= checkConditions().catch(() => false);
+      const ok = await conditionalCheck;
+      if (!ok) conditionalCheck = undefined;
+      return ok;
+    },
     head,
     get,
     put,

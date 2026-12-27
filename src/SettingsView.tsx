@@ -204,9 +204,10 @@ function SettingsView({
           <Box
             key={item.key}
             sx={{
-              px: 1.5,
-              py: 1,
-              borderRadius: 2,
+              px: {xs: 1.5, sm: 2.5},
+              py: 1.5,
+              borderRadius: "14px",
+              "&:focus-within": {borderColor:"primary.main"},
               border: "1px solid",
               borderColor: "divider",
               backgroundColor: "background.paper",

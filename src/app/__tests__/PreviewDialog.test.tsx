@@ -159,7 +159,7 @@ describe("PreviewDialog", () => {
     const [putUrl, putInit] = mockAuthFetch.mock.calls[1];
     expect(putUrl).toBe("/webdav/notes.txt");
     expect(putInit.method).toBe("PUT");
-    expect(putInit.headers).toEqual({ "If-Match": '"v1"' });
+    expect(putInit.headers).toEqual({ "If-Match": '"v1"', "X-Davflare-Edit": "1" });
     expect(putInit.body).toBe("hello world");
     expect(onNotify).toHaveBeenCalledWith(strings.previewSavedToast, "success");
   });

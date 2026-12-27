@@ -1,3 +1,4 @@
+import { CollectionShelf } from "./CollectionControls";
 import { useEffect, useState } from "react";
 import { Box, Button, ButtonBase, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -264,6 +265,7 @@ export default function WorkspaceHome({
             {zh ? "上传到根目录" : "Upload to root"}
           </Button>
         </Stack>
+        <CollectionShelf go={navigate}/>
         <Stack
           direction="row"
           alignItems="center"

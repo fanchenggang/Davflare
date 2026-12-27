@@ -240,6 +240,11 @@ render();
 
 // The guided examples use only built-in fixtures. User files and input are never counted.
 const tasks = {
+  collection: [
+    t("Collections","主题集合"),
+    t("Choose what to share from a private trip collection. Your booking stays private.","从私人旅行集合中挑选公开资料，酒店订单默认保密。"),
+    t("Open Kyoto trip","打开京都旅行"),
+  ],
   files: [
     t("Search", "全局搜索"),
     t(
@@ -297,7 +302,9 @@ function selectTask(id) {
   render();
   $("sample").onclick = () => {
     document.dispatchEvent(new Event("demo_start"));
-    if (id === "files") {
+    if(id==="collection"){
+      collectionDemo();
+    } else if (id === "files") {
       guide.deleted = r2.deleted = false;
       view = 0;
       folder = "";
@@ -375,3 +382,55 @@ function selectTask(id) {
 selectTask(
   Object.hasOwn(tasks, params.get("view")) ? params.get("view") : "files",
 );
+
+// Temporary fixtures only. No upload, analytics payload, or generated share URL.
+function collectionDemo() {
+  const title=t("Kyoto trip","京都旅行");
+  const content=modal({name:title});
+  const samples=Array.from({length:20},(_,i)=>t("Arashiyama ","岚山 ")+(i+1));
+  samples.push(t("Walking guide","徒步攻略"),t("Food map","美食地图"),t("Hotel booking.pdf","酒店订单.pdf"));
+  const selected=new Set([0,1,2,3,4,5,20]);
+  function renderSelection(visitor) {
+    content.replaceChildren(element("h2",title+" · "+(visitor?selected.size:samples.length)));
+    content.querySelector("h2").className="trip-cover";
+    const action=button("",()=>{
+      if(visitor){renderSelection(false);return}
+      renderSelection(true);
+    });
+    const update=()=>{
+      action.textContent=visitor?t("Edit selection","返回选择"):t("Visitor preview","访客预览")+" · "+selected.size;
+      action.disabled=!selected.size;
+    };
+    update();
+    const controls=element("div");
+    controls.className="row";
+    controls.append(action);
+    if(visitor)controls.append(button(t("Finish","完成体验"),()=>{
+      document.querySelector("#demo dialog").close();
+      complete();
+    }));
+    content.append(element("p",visitor?t("Only selected items appear. No public link was created.","仅展示选中项。体验不会生成公开链接。"):t("Private collection · choose items to include.","私密集合 · 勾选想要分享的资料。")),controls);
+    const grid=element("div");
+    grid.className="trip-grid";
+    samples.forEach((name,i)=>{
+      if(visitor&&!selected.has(i))return;
+      const card=element(visitor?"div":"label");
+      if(i<20){
+        const scene=element("span");
+        scene.className="trip-photo";
+        scene.style.filter="hue-rotate("+[0,0,-18,32,18,-32][i%6]+"deg)";
+        card.append(scene);
+      }
+      if(!visitor){
+        const input=element("input");
+        input.type="checkbox";input.checked=selected.has(i);
+        input.onchange=()=>{if(input.checked)selected.add(i);else selected.delete(i);update()};
+        card.append(input);
+      }
+      card.append(document.createTextNode(name));
+      grid.append(card);
+    });
+    content.append(grid);
+  }
+  renderSelection(false);
+}

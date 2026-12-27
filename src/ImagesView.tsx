@@ -249,14 +249,19 @@ function ImagesView({
           }
         />
       ) : (
-        <List>
+        <List sx={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,295px),1fr))",gap:1.5,px:2}}>
           {images.map((image) => (
             <ListItem
               key={image.id}
               sx={{
-                mx: 1,
-                mb: 0.5,
-                borderRadius: 2,
+                minWidth:0,
+                flexDirection:"column",
+                alignItems:"stretch",
+                "&.MuiListItem-root":{pr:2},
+                "& .MuiListItemSecondaryAction-root":{position:"static",transform:"none",alignSelf:"flex-end"},
+                "& .MuiListItemText-root":{minWidth:0,overflowWrap:"anywhere"},
+                py: 1.5,
+                borderRadius: "14px",
                 border: "1px solid",
                 borderColor: "divider",
                 backgroundColor: "background.paper",
@@ -303,6 +308,14 @@ function ImagesView({
                 </Stack>
               }
             >
+              {image.url && (
+                <Box component="a" href={image.url} target="_blank" rel="noopener noreferrer" aria-label={image.name}
+                  sx={{display:"block",height:180,bgcolor:"action.hover",borderRadius:"10px",overflow:"hidden",
+                    "&:focus-visible":{outline:"2px solid",outlineColor:"primary.main",outlineOffset:2}}}>
+                  <img src={image.url} loading="lazy" decoding="async" alt="" referrerPolicy="no-referrer"
+                    style={{width:"100%",height:"100%",objectFit:"contain"}}/>
+                </Box>
+              )}
               <ListItemText
                 primary={image.name}
                 secondary={[
