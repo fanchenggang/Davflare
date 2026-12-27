@@ -2300,3 +2300,20 @@ dialog.driveSnapshot[open] {
 }
 .driveSnapshot button { align-self: flex-end; }
 .driveSnapshot iframe { flex: 1; border: 0; background: white; }
+
+/* Review the fields that will survive a merge, including long multi-line notes. */
+#confirmText {white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow-y:auto}
+.dupDetails {display:block;font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+.dupRow:has(input:checked) {background:var(--orange-faint);box-shadow:inset 3px 0 var(--orange)}
+.dupRow .rowMain {min-width:0}
+.dupRow .rowLink {align-items:flex-start}
+#collectionDialog {border:1px solid var(--line-strong);border-radius:18px;color:var(--text);background:var(--paper);padding:0;max-width:min(92vw,440px)}
+#collectionDialog h2 {font-size:18px;letter-spacing:-.025em;margin:0 0 14px}
+#collectionDialog::backdrop {background:rgba(14,18,26,.38)}
+#viewBookmarks .card {border-radius:16px}
+#viewBookmarks .card h3 {letter-spacing:-.02em}
+#viewBookmarks .card:has(.pick:checked),#rows .row:has(.pick:checked){border-color:var(--orange);background:var(--orange-faint)}
+#viewBookmarks .topbar {border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+#viewBookmarks .rowTitle {font-weight:650}
+#viewBookmarks .rowDomain {font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#viewBookmarks .card:hover{transform:none}}

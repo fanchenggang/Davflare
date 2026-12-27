@@ -1,3 +1,4 @@
+import { sunset, river } from "../shared/collectionArt.mjs";
 import { mkdirSync, copyFileSync, writeFileSync } from "node:fs";
 import { topics, icon } from "./content.mjs";
 import { guidePages, guideSlugs } from "./guides.mjs";
@@ -8,6 +9,8 @@ const repo = "https://github.com/fanchenggang/Davflare";
 const dest = "dist-site/";
 const urls = [];
 mkdirSync(dest, { recursive: true });
+writeFileSync(dest+"sunset.svg", sunset);
+writeFileSync(dest+"river.svg", river);
 for (const file of [
   "sponsorPublic.js",
   "sponsorVerify.js",
@@ -106,6 +109,7 @@ function render(lang, slug) {
       ${preview()}
     </section>
     ${topic?"":`<nav class="scenarios" aria-label="${t("Try a workflow","体验场景")}">
+    <a href="${home}demo/?view=collection">${t("Share a curated collection","体验主题集合")} ↗</a>
     <a href="${home}demo/?view=files">${t("Find a file and a bookmark","一起搜索文件和书签")} ↗</a>
     <a href="${home}demo/?view=bookmarks">${t("Review a bookmark merge","预览书签合并")} ↗</a>
     <a href="${home}demo/?view=share">${t("View a shared album","预览共享相册")} ↗</a></nav>`}
@@ -122,6 +126,14 @@ function render(lang, slug) {
         : `<section id="features"><h2>${t("What can you do with Davflare?", "一个网盘，六种用法")}</h2>
       <div class="grid">${topics.map((item) => `<a href="${home}${item.slug}/"><div class="feature-icon">${icon(item.icon)}${icon("arrow")}</div><h3>${item[lang][0]}</h3><p>${item[lang][1]}</p></a>`).join("")}</div></section>
     ${library.related(["cloudflare-r2-drive", "obsidian-sync", "bookmark-manager"].map(library.forTopic), t("Getting started", "入门教程"))}
+    <section class="support-wall" id="sponsors">
+      <div><h2>${t("Support Davflare","支持 Davflare")}</h2>
+      <p>${t("All features stay free. Individual sponsors receive a badge and Dusk colors. Try the collection demo before deciding.","全部功能永久免费。个人赞助者可获得纪念徽章和暮光配色，欢迎先体验主题集合。")}</p>
+      <a href="${home}demo/?view=collection">${t("Try collections","体验主题集合")} ↗</a></div>
+      <div><h3>${t("Corporate sponsors","企业赞助墙")}</h3>
+      <p>${t("Contact the maintainer through the sponsorship form. After approval, your name and link can appear here and in the README. Private workspaces and shared pages stay ad-free.","请通过赞助申请联系维护者。双方确认后，可在此处和 README 署名并展示官网链接。个人工作区与访客分享页均无企业广告。")}</p>
+      <a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Discuss sponsorship","咨询企业赞助")} ↗</a></div>
+    </section>
     <section class="faq"><h2>${t("Before you start", "常见问题")}</h2>
     <details><summary>${t("Do I need to sponsor Davflare?", "使用 Davflare 需要赞助吗？")}</summary><p>${t("All features are free under the MIT license. Sponsorship is optional. Choose an amount and transfer method, then enter your email to receive instructions.", "Davflare 采用 MIT 许可，全部功能永久免费。赞助完全自愿，选择金额和渠道，填写邮箱即可提交申请。")} <a href="https://davflare.com/sponsor/?lang=${lang}" rel="noreferrer">${t("Sponsor the author", "赞助作者")} ↗</a></p></details>
     <details><summary>${t("Do I need a Cloudflare account?", "需要 Cloudflare 账号吗？")}</summary><p>${t("Only for Workers or Pages with R2. Docker uses your own server and S3-compatible storage. The demo needs no account.", "使用 Workers 或 Pages 搭配 R2 时需要。Docker 使用自己的服务器和 S3 兼容存储。在线体验无需账号。")}</p></details>

@@ -30,6 +30,7 @@ import type { TransferTask } from "../types";
 
 vi.mock("../auth", () => ({
   getApiBase: () => window.location.origin,
+  getCredentials: () => null,
   useAuth: vi.fn(),
   authFetch: vi.fn(),
 }));

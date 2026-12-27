@@ -148,6 +148,8 @@ await page.fill("#query", "Ego library");
 await visible('#links a[href="https://example.org/qa#one"]');
 console.log("PASS new-tab search");
 await page.goto(qa.base + "/qa/popup.html");
+await visible("#annotationsLabel");
+if (!await page.evaluate(()=>document.querySelector("#annotations").open)) await page.click("#annotationsLabel");
 await visible("#saveNote");
 await page.fill("#saveNote", "Ego toolbar proof");
 await page.click("#saveBtn");

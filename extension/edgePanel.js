@@ -231,6 +231,22 @@
     return dl;
   }
 
+  const quick = makeInput();
+  quick.type = "search";
+  quick.placeholder = quick.ariaLabel = t===COPY.zh?"搜索书签库 · 回车打开":"Search bookmarks · Enter to open";
+  quick.maxLength = 256;
+  quick.addEventListener("input",event=>event.stopPropagation());
+  quick.addEventListener("keydown", event => {
+    event.stopPropagation();
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    send({type:"davflare-edge-search",query:quick.value.trim()}, result=>{
+      if(result?.ok) {quick.value="";closePanel();}
+      else setStatus(t.sendFailed,"err");
+    });
+  });
+  body.appendChild(quick);
+
   var titleInput = field(t.titleLabel, makeInput());
   var urlInput = field(t.urlLabel, makeInput());
   var folderInput = field(t.folderLabel, makeInput("davflare-edge-folders"));
@@ -250,6 +266,11 @@
   var statusEl = document.createElement("p");
   statusEl.className = "status";
   statusEl.setAttribute("role", "status");
+  const collections=document.createElement("select");
+  collections.className="fieldInput";collections.hidden=true;
+  collections.ariaLabel=t===COPY.zh?"加入集合（可选）":"Collection (optional)";
+  let retryCollection=false;
+  panel.appendChild(collections);
   panel.appendChild(statusEl);
 
   var foot = document.createElement("div");
@@ -325,6 +346,14 @@
     fillDatalist(tagsList, (meta && meta.tags) || []);
     if(dirty)return;
     editing=meta?.existing||null;editScope=meta?.scope;
+    if(editScope){
+      const current=location.href;
+      send({type:"davflare-edge-collections",scope:editScope},rows=>{
+        if(location.href!==current||editScope!==meta.scope||!Array.isArray(rows)||!rows.length)return;
+        collections.replaceChildren(new Option(collections.ariaLabel,""),...rows.map(r=>new Option(r.title,r.id)));
+        collections.hidden=false;
+      });
+    }
     later.checked=(editing||meta?.trashed)?.reading==="later";
     if(editing){
       titleInput.value=editing.title;folderInput.value=editing.folder;
@@ -361,7 +390,7 @@
     wrap.classList.add("open");
     body.scrollTop = 0;
     if(lastUrl!==location.href){
-      lastUrl=location.href;dirty=false;metaFetched=false;editing=null;later.checked=false;
+      collections.hidden=true;collections.value='';retryCollection=false;lastUrl=location.href;dirty=false;metaFetched=false;editing=null;later.checked=false;
       for(const field of [titleInput,urlInput,folderInput,tagsInput,noteArea])field.value="";
       saveBtn.textContent=t.save;setStatus("","");
     }
@@ -432,7 +461,7 @@
       .filter(Boolean);
     send(
       {
-        type: "davflare-edge-save",
+        type: "davflare-edge-save", collectionId:collections.value, retryCollection,
         before: editing && url===lastUrl ? editing : null, scope:editScope,
         reading:later.checked?"later":editing?.reading==="later"?"":editing?.reading,
         title: titleInput.value.trim(),
@@ -448,6 +477,8 @@
           setStatus(t.sendFailed, "err");
           return;
         }
+        retryCollection=!!reply.retryCollection;
+        if(retryCollection)saveBtn.textContent=t===COPY.zh?"重试加入集合":"Retry collection";
         if (reply.ok && reply.status !== "exists") {
           setStatus(reply.message, "ok");
           try {
@@ -469,6 +500,7 @@
     else openPanel();
   });
   closeBtn.addEventListener("click", closePanel);
+  panel.addEventListener('input',()=>{retryCollection=false});
   saveBtn.addEventListener("click", save);
   leftBtn.addEventListener("click", function () {
     setSide("left");

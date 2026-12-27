@@ -1,3 +1,4 @@
+import { Membership } from "./CollectionControls";
 import React, { useRef } from "react";
 import {
   Box,
@@ -278,6 +279,7 @@ function FileInfoSidebar({
         ))}
       </Box>
 
+      {!shown.isDir && open && <Membership key={"member:"+shown.key} path={shown.key}/>}
       <FileOrganization key={shown.key} file={shown} onRestore={onRestore} />
       <Divider />
 

@@ -1,3 +1,5 @@
+import { onRequest as collections } from "../functions/api/collections";
+import { showcase } from "../functions/collections/visitor";
 import * as archive from "../functions/api/archive";
 import * as backup from "../functions/api/backup";
 import * as bookmarks from "../functions/api/bookmarks";
@@ -37,6 +39,8 @@ type Methods = Record<string, Handler<Env>>;
 
 // A wildcard delegates method checks to the protocol handler itself.
 export const routes: ReadonlyMap<string, Methods> = new Map<string, Methods>([
+  ["/api/collections", { "*": collections }],
+  ["/api/collection-shares", { "*": collections }],
   ["/api/archive", { POST: archive.onRequestPost, GET: archive.onRequestGet }],
   ["/api/backup", { POST: backup.onRequestPost }],
   ["/api/bookmarks", { POST: bookmarks.onRequestPost }],
@@ -92,6 +96,7 @@ export async function dispatch(
   if (methods) return invoke(methods, ctx);
   if (path === "/api/mounts" || path.startsWith("/api/mounts/")) return mounts(ctx);
 
+  if (path === "/showcase" || path.startsWith("/showcase/")) return showcase(ctx);
   const tokenPath = /^\/(share|collect)(?:\/(.*))?$/.exec(path);
   if (tokenPath) {
     const segments = tokenPath[2]?.split("/") ?? [];

@@ -1,3 +1,5 @@
+import { AddMembers } from "./CollectionControls";
+import { label as collectionLabel } from "./app/collections";
 import { isPreviewable } from "./app/preview";
 import React, {
   Suspense,
@@ -103,6 +105,7 @@ function docsTitleFor(cwd: string): string {
   return cwd.split("/").filter(Boolean).pop() || translate("siteDocsHeading");
 }
 
+const Collections = lazy(() => import("./Collections"));
 const WorkspaceHome = lazy(() => import("./WorkspaceHome"));
 function Main({
   onGlobalSearch,
@@ -159,6 +162,8 @@ function Main({
   const [showTextPadDrawer, setShowTextPadDrawer] = useState(false);
   const [showPasteDialog, setShowPasteDialog] = useState(false);
   const [showWebDav, setShowWebDav] = useState(false);
+  const [days, setDays] = useState(0);
+  const [sizeBand, setSizeBand] = useState<"" | "small" | "large">("");
   const [typeFilter, setTypeFilter] = useState<FileTypeFilter>("all");
   const [showHidden, setShowHidden] = usePersistedState("flaredrive.showHidden", false);
   const [density, setDensity] = usePersistedState<Density>("flaredrive.density", "standard");
@@ -171,6 +176,7 @@ function Main({
   const [renameTarget, setRenameTarget] = useState<FileItem | null>(null);
   const [shareTarget, setShareTarget] = useState<FileItem | null>(null);
   const [collectTarget, setCollectTarget] = useState<FileItem | null>(null);
+  const [adding,setAdding]=useState<string[]>();
   const [organize, setOrganize] = useState<{ id: string; label: string }[]>();
   const [publish, setPublish] = useState<PublishRequest | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -287,7 +293,7 @@ function Main({
     files,
     sort,
     showHidden,
-    typeFilter,
+    typeFilter, days, sizeBand,
     debouncedSearch,
     searchScope,
   });
@@ -317,7 +323,7 @@ function Main({
   clearSelectionRef.current = () => setSelectedKeys([]);
   useEffect(() => {
     clearSelection();
-  }, [clearSelection, debouncedSearch, searchScope, typeFilter, showHidden]);
+  }, [clearSelection, debouncedSearch, searchScope, typeFilter, days, sizeBand, showHidden]);
 
   useEffect(() => {
     if (focusedKey && !visibleFiles.some((file) => file.key === focusedKey)) {
@@ -385,9 +391,9 @@ function Main({
 
   const previewSiblings = useMemo(() => {
     if (!previewFile) return [];
-    const parent = parentKey(previewFile.key);
+    if (!visibleFiles.some(item => item.key === previewFile.key)) return [];
     return visibleFiles.filter(
-      (item) => !item.isDir && isPreviewable(item) && parentKey(item.key) === parent,
+      (item) => !item.isDir && isPreviewable(item),
     );
   }, [previewFile, visibleFiles]);
 
@@ -568,13 +574,13 @@ function Main({
 
   const emptyMessage = useMemo(
     () =>
-      typeFilter !== "all" ? (
+      typeFilter !== "all" || days || sizeBand ? (
         <EmptyState
           variant="search"
           icon={<SearchOffIcon />}
           title={strings.noSearchResult}
           actions={
-            <Button variant="outlined" onClick={() => setTypeFilter("all")}>
+            <Button variant="outlined" onClick={() => { setTypeFilter("all"); setDays(0); setSizeBand(""); }}>
               {strings.resetFileFilter}
             </Button>
           }
@@ -609,7 +615,7 @@ function Main({
           }
         />
       ),
-    [debouncedSearch, onSearchChange, openFilePicker, typeFilter],
+    [debouncedSearch, onSearchChange, openFilePicker, typeFilter, days, sizeBand],
   );
 
   const handleSectionChange = (next: ExplorerSection) => {
@@ -678,8 +684,9 @@ function Main({
             onNotify={onNotify}
           />
         )}
-        {route.kind !== "home" && (
+        {route.kind !== "home" && route.kind !== "collections" && (
           <ExplorerBar
+            onWorkspace={() => navigate({ kind: "home" })}
             onLibrary={() => setLibraryOpen(true)}
             showSections={compactNavigation}
             onOpenShortcut={async (item) => {
@@ -713,6 +720,7 @@ function Main({
             onSortChange={onSortChange}
             onOpenWebDav={() => setShowWebDav(true)}
             onOpenApi={onOpenApi}
+            days={days} setDays={setDays} sizeBand={sizeBand} setSizeBand={setSizeBand}
             typeFilter={typeFilter}
             onTypeFilterChange={setTypeFilter}
             showHidden={showHidden}
@@ -743,6 +751,10 @@ function Main({
           />
         </Suspense>
       )}
+      {route.kind === "collections" && <Suspense fallback={<SectionLoading/>}>
+        <Collections key={JSON.stringify([username,route.id])} id={route.id} go={navigate} openBooks={openBookmarks}
+          openFile={key=>openRecent({key,name:key.split("/").pop()!,isDir:false,at:Date.now()})}/>
+      </Suspense>}
       {route.kind === "mounts" && (
         <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto" }}>
           {config?.mountsEnabled ? (
@@ -1103,7 +1115,11 @@ function Main({
         onConfirm={handleConfirmDelete}
       />
 
+      {adding && <AddMembers sources={adding.map(key=>({kind:"file",key}))} close={()=>setAdding(undefined)}/>}
       <MobileNav
+        onBookmarks={openBookmarks}
+        onCollections={()=>{onSearchChange("");navigate({kind:"collections"})}}
+        collectionsActive={route.kind==="collections"}
         visible={selectedKeys.length === 0}
         homeActive={route.kind === "home"}
         onHome={
@@ -1136,6 +1152,11 @@ function Main({
         />
       )}
       <MultiSelectToolbar
+        onCollect={()=>{
+          const keys=selectedKeys.filter(k=>files.some(f=>f.key===k&&!f.isDir));
+          if(keys.length!==selectedKeys.length)return onNotify(collectionLabel("请单独选择文件，文件夹不会自动加入","Select individual files, not folders"),"info");
+          setAdding(keys);
+        }}
         onOrganize={() => {
           const picked = new Set(selectedKeys);
           const batch = files.filter(

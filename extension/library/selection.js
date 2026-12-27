@@ -17,7 +17,10 @@ function filteredItemsOrdered() {
   // sortItems keeps pinned-first semantics; "default" preserves the
   // historical insertion order.
   return BookmarksView.sortItems(
-    Studio.filter(BookmarksView.filterBookmarks(state.model, filter, PINYIN)),
+    Studio.filter(BookmarksView.filterBookmarks(state.model, filter, PINYIN)).filter(item=>{
+      const target=state.collectionFilter;
+      return !target||target.scope!==state.scope||target.refs.has(JSON.stringify([target.path,item.id]));
+    }),
     state.sort,
     lang === "zh" ? "zh" : "en"
   );

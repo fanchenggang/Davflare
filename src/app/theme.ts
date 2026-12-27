@@ -86,7 +86,7 @@ const palettes: Record<
   light: {
     backgroundDefault: "#f7f8fa",
     backgroundPaper: "#ffffff",
-    divider: "rgba(32, 36, 44, 0.08)",
+    divider: "rgba(32, 36, 44, 0.115)",
     textPrimary: "#0f172a",
     textSecondary: "rgba(32, 36, 44, 0.64)",
     textCaption: "rgba(32, 36, 44, 0.62)",
@@ -180,6 +180,7 @@ export function createAppTheme(mode: ThemeMode = "light", dusk = false): Theme {
         "Segoe UI",
         "sans-serif",
       ].join(","),
+      h5: {fontWeight:750,letterSpacing:"-0.035em",lineHeight:1.35},
       h6: {
         fontWeight: 700,
         letterSpacing: "-0.02em",
@@ -241,7 +242,7 @@ export function createAppTheme(mode: ThemeMode = "light", dusk = false): Theme {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { borderRadius: 8, minHeight: 36 },
+          root: { borderRadius: 10, minHeight: 36, fontWeight: 600, letterSpacing:"0.005em", "&.Mui-focusVisible":{outline:"2px solid "+p.linkColor,outlineOffset:2} },
         },
       },
       MuiToggleButton: {
@@ -259,6 +260,9 @@ export function createAppTheme(mode: ThemeMode = "light", dusk = false): Theme {
           root: { borderRadius: 8 },
         },
       },
+      MuiOutlinedInput: { styleOverrides: {root: {borderRadius: 11,backgroundColor:p.backgroundPaper},notchedOutline:{borderColor:p.divider}} },
+      MuiCard: { styleOverrides: {root:{borderRadius:16,border:"1px solid "+p.divider,boxShadow:warmShadow(mode==="dark","0 3px 12px",0.035)}} },
+      MuiAlert: { styleOverrides: {root:{borderRadius:12,alignItems:"center"}} },
       MuiPaper: {
         styleOverrides: {
           root: { backgroundImage: "none" },
@@ -268,7 +272,7 @@ export function createAppTheme(mode: ThemeMode = "light", dusk = false): Theme {
       MuiDialog: {
         styleOverrides: {
           paper: {
-            borderRadius: 16,
+            borderRadius: 20,
             border: `1px solid ${p.divider}`,
             boxShadow: warmShadow(mode === "dark", "0 24px 80px", 0.16),
           },

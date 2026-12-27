@@ -168,7 +168,7 @@ const Capture = (() => {
           ai && result.text ? await engine.summarize(result.text) : result.text;
         if (before !== $("saveNote").value) return;
         if (!ai && result.title) $("saveTitle").value = result.title;
-        if (note) $("saveNote").value = note;
+        if (note) { $("saveNote").value = note; $("annotations").open=true; }
         dirty = true;
         setStatus(
           note

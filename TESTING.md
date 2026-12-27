@@ -42,6 +42,24 @@ SKIP_BUILD=1 bash -c 'unset WEBDAV_USER WEBDAV_PASS; source scripts/test-runtime
 
 脚本只给扩展的临时副本预授权回环地址。它检查插件添加、网盘编辑、插件刷新、网盘工作台更新、关键样式、四种视图和三个视口下的菜单与键盘操作。扩展发布包的权限清单保持原样。
 
+### 主题集合与版本混用
+
+先构建 Web 和商店候选包，准备临时浏览器的 `PW`、`CHROMIUM`，可选 `SHOTS` 指向已创建的截图目录。仅在隔离的回环服务上执行。每个脚本使用新的存储目录和临时账号。
+
+```bash
+npm run build && npm run package:store
+unset WEBDAV_USER WEBDAV_PASS
+export SKIP_BUILD=1
+bash -c 'source scripts/test-runtime.sh; unset SITES_HOST; start_app; node scripts/test-collections.cjs'
+bash -c 'source scripts/test-runtime.sh; unset SITES_HOST; start_app; node scripts/test-workspaces.cjs'
+bash -c 'source scripts/test-runtime.sh; start_app; node scripts/test-shared-library.cjs'
+bash scripts/test-collection-rollback.sh 939985a
+```
+
+集合脚本检查 23 项私密资料、独立副本、实时隐藏、重新关联、键盘与触摸切图和撤回。工作区脚本检查九个模块的响应式布局。回退脚本使用本地 Git 中的旧版 Worker，在停止写入后复制撤回后的本地 R2 数据，核对回退和再升级后的读取结果。不能以此替代线上备份。
+
+可另将旧版检出到临时目录，构建其 Web 和商店包，并将 `OLD` 设为其绝对路径。设 `DAVFLARE_COMPAT=old-client` 时使用旧版扩展连接新版服务。设 `DAVFLARE_COMPAT=old-server` 时先在旧目录加载其 `scripts/test-runtime.sh` 并启动服务，再回到当前目录执行新版 `scripts/test-shared-library.cjs`。混用时检查数据互通和降级，同版本额外检查样式一致、集合筛选、模拟拒绝授权后的恢复和剪藏失败重试。系统弹窗仍需实机核验。
+
 ## 历史回归记录
 
 > 最近一轮：2026-09-06 0a-16（筛选预设选中后 ✕ 同步，issue #84）

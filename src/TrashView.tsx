@@ -177,9 +177,10 @@ function TrashView({
                 disabled={pending}
                 onClick={() => toggle(item.trashKey)}
                 sx={{
-                  mx: 1,
-                  mb: 0.5,
-                  borderRadius: 2,
+                  mx: { xs: 1.5, sm: 2 },
+                  mb: 1,
+                  py: 1.5,
+                  borderRadius: "14px",
                   border: "1px solid",
                   borderColor: selected.includes(item.trashKey)
                     ? "primary.main"

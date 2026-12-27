@@ -130,3 +130,6 @@ dialog.sponsor-dialog [hidden] {
 .sponsor-dialog .sp-box .sp-submit {background:transparent;color:inherit;border:1px solid var(--line-strong,var(--edge));box-shadow:none}
 :root.sponsor-dusk {--orange:#794497;--orange-dark:#64337e;--orange-soft:#ae77c425;--tint:#f3e6fa;--accent:#743a94;--bg:#faf6ff}
 :root.sponsor-dusk:is(.dark,[data-theme=dark]) {--orange:#edbcff;--orange-dark:#edbcff;--accent:#edbcff;--tint:#40264b;--bg:#1c1826}
+
+.sponsor-dialog .sp-swatch {display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:14px;color:#f8ecff;background:linear-gradient(114deg,#30203e,#684087);font-size:13px}
+.sponsor-dialog .sp-swatch span{font-size:12px;color:#f5dfff}

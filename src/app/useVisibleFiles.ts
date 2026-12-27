@@ -36,6 +36,8 @@ export function filterVisibleFiles(options: {
   sortedFiles: FileItem[];
   showHidden: boolean;
   typeFilter: FileTypeFilter;
+  days?: number;
+  sizeBand?: "small" | "large" | "";
   debouncedSearch: string;
   searchScope: SearchScope;
 }): FileItem[] {
@@ -48,6 +50,12 @@ export function filterVisibleFiles(options: {
       if (file.isDir) return true;
       return fileTypeCategory(file) === options.typeFilter;
     });
+  }
+  if (options.days || options.sizeBand) {
+    const since = Date.now() - (options.days || 0) * 86400000;
+    items = items.filter(file => !file.isDir &&
+      (!options.days || new Date(file.uploaded).getTime() >= since) &&
+      (!options.sizeBand || (options.sizeBand === "small" ? file.size < 1024 ** 2 : file.size >= 10 * 1024 ** 2)));
   }
   if (options.debouncedSearch && options.searchScope === "folder") {
     const q = options.debouncedSearch.toLowerCase();
@@ -65,10 +73,12 @@ export function useVisibleFiles(options: {
   sort: SortPref;
   showHidden: boolean;
   typeFilter: FileTypeFilter;
+  days?: number;
+  sizeBand?: "small" | "large" | "";
   debouncedSearch: string;
   searchScope: SearchScope;
 }) {
-  const { files, sort, showHidden, typeFilter, debouncedSearch, searchScope } =
+  const { files, sort, showHidden, typeFilter, days, sizeBand, debouncedSearch, searchScope } =
     options;
 
   const sortedFiles = useMemo(
@@ -79,13 +89,13 @@ export function useVisibleFiles(options: {
   const visibleFiles = useMemo(
     () =>
       filterVisibleFiles({
-        sortedFiles,
+        sortedFiles, days, sizeBand,
         showHidden,
         typeFilter,
         debouncedSearch,
         searchScope,
       }),
-    [debouncedSearch, searchScope, showHidden, sortedFiles, typeFilter]
+    [days, sizeBand, debouncedSearch, searchScope, showHidden, sortedFiles, typeFilter]
   );
 
   return { sortedFiles, visibleFiles };

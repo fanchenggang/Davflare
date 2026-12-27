@@ -578,7 +578,7 @@ export class InMemoryBucket {
     const showCustom = !include || include.includes("customMetadata");
     const object = {
       key: stored.key,
-      version: randomHex(16),
+      version: stored.etag, // A version stays stable across HEAD/GET until the next write.
       size: stored.bytes.length,
       etag: stored.etag,
       httpEtag: `"${stored.etag}"`,

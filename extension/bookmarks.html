@@ -54,6 +54,10 @@
             <span id="navTrashText">Trash</span>
             <span class="count" id="navTrashCount">0</span>
           </button>
+          <div id="collectionNav" hidden>
+            <button id="collectionRefresh" type="button" class="navItem"></button>
+            <select id="collectionFilter" hidden></select>
+          </div>
           <p class="navTitle" id="favoritesTitle">Favorites</p>
           <div id="favoritesNav" class="favoritesNav"></div>
           <p class="navTitle navTitleRow">
@@ -131,6 +135,7 @@
           <div id="batchBar" class="batchBar hidden">
             <span id="batchCount" class="batchCount"></span>
             <button id="copyLinks" class="ghost" type="button"></button><button id="openLinks" class="ghost" type="button"></button><button id="groupLinks" class="ghost" type="button"></button>
+            <button type="button" class="ghost" id="batchCollection" hidden></button>
             <button id="batchMove" class="ghost" type="button">Move</button>
             <button id="batchTags" class="ghost" type="button">Tags</button>
             <button id="batchPin" class="ghost" type="button">Pin</button>
@@ -515,6 +520,16 @@
       </form>
     </dialog>
 
+    <dialog id="collectionDialog" aria-labelledby="collectionHeading">
+      <form id="collectionForm">
+        <h2 id="collectionHeading"></h2>
+        <select id="collectionPicker"></select>
+        <input id="collectionName" maxlength="120" autocomplete="off" />
+        <p id="collectionMessage" role="status" class="status err"></p>
+        <div class="actions"><button class="ghost" type="button" id="collectionCancel"></button>
+        <button class="primary" type="submit" id="collectionConfirm"></button></div>
+      </form>
+    </dialog>
     <dialog id="batchMoveDialog" aria-labelledby="batchMoveTitle">
       <form id="batchMoveForm" novalidate>
         <h2 id="batchMoveTitle">Move bookmarks</h2>
@@ -692,6 +707,8 @@
     <script src="library/transfer.js"></script>
     <script src="library/dialogs.js"></script>
     <script src="library/events.js"></script>
+    <script src="collectionClient.js"></script>
+    <script src="library/collections.js"></script>
     <script src="bookmarksApp.js"></script>
     <!-- 网盘视图是 Web 端 React App 的构建产物(npm run build:extension 生成),
          文件缺失时 bookmarksApp 会显示构建提示并保留「新标签页打开」兜底。 -->

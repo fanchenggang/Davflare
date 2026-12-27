@@ -93,3 +93,54 @@ try {
   if (apiKey) await call(`/api/keys?id=${apiKey.id}`, { method: "DELETE" }, 204);
   await limit(initial.limitBytes);
 }
+
+// Use the same suite against Workers, Pages and the Docker S3 adapter.
+{
+  const path = "/api/collections", shares = "/api/collection-shares";
+  const id = crypto.randomUUID();
+  const key = prefix + "-collection.txt";
+  const update = (method, changes, doc, endpoint = path) =>
+    fetch(base + endpoint, {
+      method,
+      headers: { Authorization: authorization, "X-Davflare-UI": "1",
+        "Content-Type": "application/json", ...(doc && { "If-Match":doc.etag }) },
+      body: JSON.stringify({ id,mutationId:crypto.randomUUID(),...changes }),
+    });
+  const result = async request => {
+    const response=await request, body=await response.text();
+    assert.equal(response.status,200,body);
+    return JSON.parse(body);
+  };
+  await call("/webdav/"+key,{method:"PUT",body:"original"},201);
+  const doc=await result(update("POST",{title:"Trip",add:[{kind:"file",key}]}));
+  const race=await Promise.all(["A","B"].map(title=>update("PATCH",{title},doc)));
+  assert.equal(race.filter(r=>r.ok).length,1);
+  assert.ok([409,412,503].includes(race.find(r=>!r.ok).status));
+  const saved=await result(race.find(r=>r.ok));
+  const fields={title:"Snapshot",selection:[doc.items[0].id],mode:"snapshot"};
+  const {review}=await result(update("POST",{action:"preview",...fields},saved,shares));
+  const pub=await result(update("POST",{action:"publish",...fields,review},saved,shares));
+  const raw=base+"/showcase/"+id+"/"+pub.publication.token+"/"+doc.items[0].id;
+  const probe=await fetch(raw);
+  assert.equal(probe.status,200);
+  assert.equal(await probe.text(),"original");
+  const before = await status();
+  // Enough for the marker and copied file, but not for the longer record.
+  await limit(before.usedBytes + 44);
+  const next = {...fields,title:"L".repeat(120)};
+  const preview = await result(update("POST",{action:"preview",...next},pub,shares));
+  const rejected = await update("POST",{action:"publish",...next,review:preview.review},pub,shares);
+  assert.equal(rejected.status,507);
+  await limit(null);
+  assert.equal((await status()).usedBytes,before.usedBytes);
+  assert.equal(await (await fetch(raw)).text(),"original");
+  assert.equal((await (await call(path+"?id="+id)).json()).etag,pub.etag);
+  await call("/webdav/"+key,{method:"DELETE"},204);
+  assert.equal(await (await fetch(raw)).text(),"original");
+  const revoked=await result(update("DELETE",{},pub,shares));
+  assert.equal((await fetch(raw)).status,404);
+  for(const opts of [{method:"HEAD"},{headers:{Range:"bytes=1-2"}}])assert.equal((await fetch(raw,opts)).status,404);
+  await result(update("DELETE",{},revoked));
+  await limit(initial.limitBytes);
+  console.log("PASS collection concurrent writers, independent snapshot, revoke and delete");
+}

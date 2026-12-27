@@ -138,9 +138,17 @@ function SiteCard({
   return (
     <ListItem
       sx={{
-        mx: 1,
-        mb: 0.5,
-        borderRadius: 2,
+        width: "auto",
+        flexDirection: {xs:"column",md:"row"},
+        alignItems: {xs:"stretch",md:"center"},
+        "&.MuiListItem-root": {pr:2},
+        "& .MuiListItemSecondaryAction-root": {position:"static",transform:"none",ml:"auto",maxWidth:"100%"},
+        "& .MuiListItemSecondaryAction-root > div": {flexWrap:"wrap",justifyContent:"flex-end"},
+        "& .MuiListItemText-root": {minWidth:0,overflowWrap:"anywhere"},
+        mx: { xs: 1.5, sm: 2 },
+        mb: 1,
+        py: 1.5,
+        borderRadius: "14px",
         border: "1px solid",
         borderColor: "divider",
         backgroundColor: "background.paper",

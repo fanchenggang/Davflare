@@ -988,3 +988,15 @@ pre {
 .sample-album button:first-child {grid-column:1/-1}
 .sample-album button img {width:100%;height:auto;max-height:25vh;object-fit:contain}
 @media(max-width:480px){.switcher{display:grid;grid-template-columns:1fr 1fr;max-width:100%}.switcher button{padding:7px 10px}}
+
+.support-wall {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;margin:60px 0;padding:clamp(20px,4vw,40px);background:var(--surface);border:1px solid var(--line);border-radius:22px}
+.support-wall :is(h2,h3){text-align:left;font-size:24px;margin:0}
+.support-wall a {color:var(--accent);font-weight:650}
+.trip-grid {margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:10px;max-height:45vh;overflow:auto}
+.trip-grid > * {background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-wrap:anywhere;font-size:14px}
+.trip-grid input {width:16px;height:16px;vertical-align:middle;margin:0 6px 0 0;accent-color:var(--accent)}
+.trip-grid label {cursor:pointer}
+.trip-grid label:has(:checked) {border-color:var(--accent)}
+.trip-cover {color:white;padding:36px 20px;border-radius:14px;background:linear-gradient(90deg,#1d1427d9,transparent),url(./sunset.svg) center 44%/cover}
+.trip-photo {display:block;border-radius:8px;margin-bottom:8px;aspect-ratio:1.8;background:url(./sunset.svg) center/cover}
+.trip-grid > :nth-child(even) .trip-photo {background-image:url(./river.svg)}

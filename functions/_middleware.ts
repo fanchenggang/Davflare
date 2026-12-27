@@ -199,6 +199,7 @@ export async function onRequest(context: RequestContext<MiddlewareEnv> & {
     path.startsWith("/webdav/") ||
     path === "/mcp" ||
     path.startsWith("/mcp/") ||
+    path === "/showcase" || path.startsWith("/showcase/") ||
     path === "/share" ||
     path.startsWith("/share/") ||
     path === "/collect" ||

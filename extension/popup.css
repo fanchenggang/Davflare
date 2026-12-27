@@ -567,3 +567,13 @@ summary {
 .saveDock {border-top:1px solid var(--line);padding-block:8px}
 #saveForm input:focus-visible,#saveForm button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 #saveForm {scroll-padding-bottom:64px}
+
+#saveForm #captureCollection {background:var(--paper);border-color:var(--line-strong);font-weight:550}
+#saveForm #retryCollection {color:var(--orange);white-space:normal}
+#saveForm .saveDock {background:var(--paper);border-radius:12px 12px 0 0}
+#saveForm .saveBtn {border-radius:11px;font-weight:650}
+.popHead .pageMeta {min-width:0}
+.popHead #pageTitle {letter-spacing:-.02em}
+#annotations summary {padding:7px 0;cursor:pointer}
+#annotations[open] summary {color:var(--orange-dark)}
+#annotations {margin-top:6px}

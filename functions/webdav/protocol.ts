@@ -1,3 +1,4 @@
+import { lineage } from "../collections/sources";
 import type { Handler } from "../../worker/http";
 import { transferBatch } from "./transferBatch";
 import { storageContext } from "../_storage";
@@ -331,6 +332,14 @@ async function handlePut({
   // 覆盖写入会整体替换 customMetadata；previousThumbnail 是即将被替换掉/保留的旧引用。
   const previousThumbnail = existing?.customMetadata?.thumbnail;
   const preservedMetadata = getPreservedCustomMetadata(existing?.customMetadata);
+  // Never inherit a live share through a generic overwrite or a reused path.
+  if (existing && request.headers.get("X-Davflare-UI") === "1" &&
+      request.headers.get("If-Match") === existing.httpEtag &&
+      request.headers.get("X-Davflare-Edit") === "1") {
+    preservedMetadata.dfLineage = lineage(existing as R2Object);
+  } else {
+    delete preservedMetadata.dfLineage;
+  }
   if (thumbnail) {
     preservedMetadata.thumbnail = thumbnail;
     // 引用先行：并发删除最后一个同缩略图文件时不会把图收走。

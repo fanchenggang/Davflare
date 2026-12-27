@@ -1,9 +1,10 @@
 import React from "react";
 import { Button, Slide, Toolbar, Typography } from "@mui/material";
 
-import { strings, translate } from "./app/strings";
+import { getLang, strings, translate } from "./app/strings";
 import { Z_INDEX, warmShadow } from "./app/theme";
 import {
+  LayersOutlined,
   Close as CloseIcon,
   ContentCopy as CopyIcon,
   ContentCut as CutIcon,
@@ -54,6 +55,7 @@ function MultiSelectToolbar({
   onClose,
   onSelectAll,
   onOrganize,
+  onCollect,
   onDownload,
   onRename,
   onDelete,
@@ -78,6 +80,7 @@ function MultiSelectToolbar({
   selectedKeys: string[];
   onClose: () => void;
   onSelectAll: () => void;
+  onCollect?: () => void;
   onOrganize?: () => void;
   onDownload: () => void;
   onRename: () => void;
@@ -152,6 +155,7 @@ function MultiSelectToolbar({
           disabled={count === 0}
           onClick={onMove}
         />
+        {onCollect && <ActionButton icon={<LayersOutlined/>} label={getLang()==="zh"?"加入集合":"Add to collection"} onClick={onCollect}/>}
         {onOrganize && <Button color="inherit" size="small" onClick={onOrganize}>{strings.aiOrganize}</Button>}
         <ActionButton
           icon={<DownloadIcon />}
