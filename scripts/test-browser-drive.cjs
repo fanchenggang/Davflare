@@ -35,7 +35,13 @@ async function webLogin(page) {
   await page.click('form button[type="submit"]');
   await button(page, "Upload file").waitFor();
   assert.equal(new URL(page.url()).origin, BASE);
-  console.log("PASS Web invalid credentials rejected and session sign-in");
+  assert(await page.evaluate(() => {
+    const entry = JSON.parse(sessionStorage.getItem("flaredrive.auth"));
+    return Boolean(entry?.session) && entry.password === "" && !localStorage.getItem("flaredrive.auth");
+  }), "default Web sign-in must store only a temporary session");
+  await page.reload();
+  await button(page, "Upload file").waitFor();
+  console.log("PASS Web invalid credentials rejected and temporary session survives reload");
 }
 
 async function pluginLogin(page, worker) {
@@ -45,7 +51,7 @@ async function pluginLogin(page, worker) {
   await page.goto("chrome://newtab/");
   await page.locator("#viewSettings").waitFor();
   assert.equal(await page.evaluate(() => location.href), base + "bookmarks.html");
-  assert.equal(await page.locator("#startChoice").count(), 0);
+  assert.equal(await page.locator("#startChoice, #startRoute, #startMode").count(), 0);
   await page.fill("#instanceUrl", BASE);
   await page.fill("#davUser", username);
   await page.fill("#davPass", password);
@@ -53,6 +59,7 @@ async function pluginLogin(page, worker) {
   await page.click("#settingsSave");
   await page.locator("#viewBookmarks").waitFor();
   assert.equal(await page.evaluate(() => !!window.DavflareDrive), false);
+  assert.equal(await page.locator(".topbar").first().evaluate(el => getComputedStyle(el).position), "sticky");
   assert(
     await worker.evaluate(async () => {
       const settings = await chrome.storage.sync.get(null);

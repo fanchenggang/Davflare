@@ -83,6 +83,20 @@ describe("auth / authFetch", () => {
     expect(getCredentials()).toBeNull();
   });
 
+  test("a late 401 from an earlier account does not log out the new session", async () => {
+    setCredentials({ username: "previous", password: "pw" });
+    const current = { username: "new", password: "", session: "active" };
+    global.fetch = vi.fn(async () => {
+      setCredentials(current);
+      return new Response(null, { status: 401 });
+    });
+    await authFetch("/api/storage");
+    expect(getCredentials()).toEqual(current);
+    global.fetch = vi.fn(async () => new Response(null, { status: 200 }));
+    await authFetch("/api/storage");
+    expect(getCredentials()).toEqual(current);
+  });
+
   test("无凭据时保留原 headers 且不新增 Authorization", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ status: 200 } as unknown as Response);
     global.fetch = fetchMock as any;

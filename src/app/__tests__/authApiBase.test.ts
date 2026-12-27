@@ -44,6 +44,18 @@ describe("authFetch apiBase", () => {
     expect(calls[0]).toBe("https://other.example/x");
   });
 
+  it("passes Request and URL objects through with either base", async () => {
+    const fetch = vi.fn(async () => new Response());
+    vi.stubGlobal("fetch", fetch);
+    for (const base of ["", "https://drive.example.com"]) {
+      setApiBase(base);
+      for (const target of [new URL("https://drive.example.com"), new Request("https://drive.example.com")]) {
+        await authFetch(target);
+        expect(fetch).toHaveBeenLastCalledWith(target, expect.anything());
+      }
+    }
+  });
+
   it("keeps relative paths when apiBase is empty (web default)", async () => {
     const calls: string[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {

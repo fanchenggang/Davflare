@@ -520,16 +520,13 @@
   });
   // Escape closes the panel before it closes whatever else — capture phase so
   // the page never sees it while the panel is open.
-  document.addEventListener(
-    "keydown",
-    function (event) {
-      if (open && event.key === "Escape") {
-        event.stopPropagation();
-        closePanel();
-      }
-    },
-    true
-  );
+  function onKeyDown(event) {
+    if (open && event.key === "Escape") {
+      event.stopPropagation();
+      closePanel();
+    }
+  }
+  document.addEventListener("keydown", onKeyDown, true);
 
   try {
     chrome.storage.sync.get(["edgePanelSide"], function (stored) {
@@ -542,7 +539,7 @@
   }
 
   var removed = false; // this instance was taken down (#137); a re-enable injects a fresh one
-  chrome.runtime.onMessage.addListener(function (msg) {
+  function onMessage(msg) {
     if (removed) return;
     if (msg && msg.type === "davflare-edge-toggle") {
       window.__davflareEdgePanelToggle();
@@ -551,6 +548,9 @@
     // instead of leaving it until the next reload.
     if (msg && msg.type === "davflare-edge-remove") {
       removed = true;
+      document.removeEventListener("keydown", onKeyDown, true);
+      chrome.runtime.onMessage.removeListener(onMessage);
+      if (collapseTimer) clearTimeout(collapseTimer);
       themeMedia.removeEventListener("change", applyAppearance);
       chrome.storage.onChanged.removeListener(appearanceChanged);
       closePanel();
@@ -558,7 +558,8 @@
       window.__davflareEdgePanelLoaded = false;
       window.__davflareEdgePanelToggle = function () {};
     }
-  });
+  }
+  chrome.runtime.onMessage.addListener(onMessage);
 
   document.documentElement.appendChild(host);
 })();
