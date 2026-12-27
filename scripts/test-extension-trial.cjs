@@ -60,6 +60,19 @@ async function main() {
     assert.deepEqual(await page.locator("#storageMode option").evaluateAll(list => list.map(x => x.value)),
       ["davflare", "webdav", "local"]);
     assert.equal(await page.inputValue("#storageMode"), "davflare");
+    await page.locator("#shortcutList dd").first().waitFor({state:"attached"});
+    const shortcutTarget = await page.evaluate(() => {
+      let target;
+      const create = chrome.tabs.create;
+      try {
+        chrome.tabs.create = ({ url }) => { target = url; };
+        document.querySelector("#shortcutsOpen").click();
+      } finally {
+        chrome.tabs.create = create;
+      }
+      return target;
+    });
+    assert.equal(shortcutTarget, "chrome://extensions/shortcuts");
     await ctx.setOffline(true);
     await trial();
     await page.click("#createBtn");
@@ -73,17 +86,46 @@ async function main() {
     assert.deepEqual(await sw.evaluate(async () => (await chrome.permissions.getAll()).origins), []);
     assert(!JSON.stringify(await sw.evaluate(() => chrome.storage.sync.get(null))).includes("private note"));
     // Exercise the actual clip popup with an ephemeral worker draft.
-    const clip = await sw.evaluate(async () => {
-      const id = crypto.randomUUID();
-      const draft = Clips.draft({selectionText: "draft"}, {title: "Popup", url: "https://example.org/clip"});
-      await chrome.storage.session.set({ ["clip." + id]: draft });
-      return id;
-    });
-    const popup = await ctx.newPage();
-    await popup.goto(base + "popup.html?clip=" + clip);
+    const clipUrl = "https://example.org/clip?item=1&lang=zh#section";
+    const openClip = async () => {
+      const clip = await sw.evaluate(async url => {
+        const id = crypto.randomUUID();
+        const draft = Clips.draft({selectionText: "draft"}, {title: "Popup", url});
+        await chrome.storage.session.set({ ["clip." + id]: draft });
+        return id;
+      }, clipUrl);
+      const popup = await ctx.newPage();
+      await popup.goto(base + "popup.html?clip=" + clip);
+      await popup.waitForSelector("#saveBtn:enabled");
+      return popup;
+    };
+    const popup = await openClip();
+    await popup.fill("#saveFolder", "Test");
+    await popup.fill("#saveNote", "Keep this note");
     await popup.click("#saveBtn");
     await page.getByText("Popup", {exact: true}).first().waitFor();
     await popup.close();
+    const edit = await openClip();
+    edit.once("dialog", dialog => dialog.accept());
+    await edit.click("#removeSave");
+    await page.getByText("Popup", {exact: true}).first().waitFor({ state: "hidden" });
+    await edit.close();
+    const restore = await openClip();
+    assert(await restore.isHidden("#viewBtn"));
+    assert.equal(await restore.inputValue("#saveFolder"), "Test");
+    assert.match(await restore.inputValue("#saveNote"), /Keep this note/);
+    assert.match(await restore.inputValue("#saveTags"), /文字剪藏/);
+    await restore.click("#saveBtn");
+    await restore.waitForSelector("#saveStatus.ok");
+    assert.match(await restore.innerText("#saveStatus"), /恢复/);
+    await page.getByText("Popup", {exact: true}).first().waitFor();
+    await Promise.all([page.waitForURL(url => url.searchParams.get("q") === clipUrl), restore.click("#viewBtn")]);
+    assert.equal(await page.inputValue("#search"), clipUrl);
+    await page.locator("#cards h3").filter({hasText:"Popup"}).waitFor();
+    assert.equal(await page.locator("#cards h3").count(), 1);
+    await page.fill("#search", "");
+    await page.getByText("Trial title", {exact: true}).first().waitFor();
+    console.log("PASS popup trash, metadata recovery and encoded deep link");
     // Substitute a synthetic Chrome bookmark tree and its native permission prompt.
     await page.evaluate(async () => {
       chrome.permissions.request = async () => true;

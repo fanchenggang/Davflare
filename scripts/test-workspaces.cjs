@@ -72,6 +72,9 @@ const { chromium } = require(process.env.PW || "playwright"),
           content: document.body.innerText.slice(-80),
           escaped: [...document.querySelectorAll("button,a,input")]
             .filter((el) => {
+              // The closed notepad stays mounted. Its hidden slide transform
+              // can still reflect the previous viewport during a resize.
+              if (!el.checkVisibility({ visibilityProperty: true })) return false;
               const r = el.getBoundingClientRect();
               return (
                 r.width > 0 && r.left < innerWidth && r.right > innerWidth + 2
@@ -88,6 +91,23 @@ const { chromium } = require(process.env.PW || "playwright"),
           measure.width <= width && !measure.escaped.length,
           JSON.stringify({ slug, width, ...measure }),
         );
+        if (slug === "files" && (width === 1440 || width === 320)) {
+          await p.getByRole("button", { name: "更多操作", exact: true }).first().click();
+          await p.getByRole("menuitem", { name: "记事本" }).click();
+          const save = p.getByRole("button", { name: "保存并上传" });
+          await save.waitFor();
+          // Clicking the field waits for the slide to settle. Check the actual
+          // open drawer as well as the underlying file workspace.
+          const name = p.getByRole("textbox", { name: "文件名", exact: true });
+          await name.click();
+          for (const field of [name, p.getByRole("textbox", { name: "内容", exact: true }), save]) {
+            const box = await field.boundingBox();
+            assert(box && box.width > 0 && box.x >= -2 && box.x + box.width <= width + 2,
+              JSON.stringify({ slug, width, drawer: "notepad", box }));
+          }
+          await p.keyboard.press("Escape");
+          await save.waitFor({ state: "hidden" });
+        }
         if (width === 390) console.log("PASS", slug);
       }
     }

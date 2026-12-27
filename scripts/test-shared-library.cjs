@@ -129,9 +129,26 @@ async function run() {
       await plugin.click("#collectionConfirm");
       await plugin.locator("#collectionDialog").waitFor({state:"hidden"});
     }
-    if(compat==="old-server"){
-      await plugin.locator("#collectionRefresh").filter({hasText:"集合需要升级"}).waitFor();
-      assert(await plugin.locator("#batchCollection").isHidden());
+    if (compat === "old-server") {
+      // Previous releases may already support collections. Check the server
+      // independently, then demand the matching UI. Never treat a 5xx as legacy.
+      const res = await fetch(BASE + "/api/collections", {
+        headers: { Authorization: "Basic " + Buffer.from(username + ":" + password).toString("base64"), "X-Davflare-UI": "1" },
+        redirect: "error",
+      });
+      const legacy = [404, 405].includes(res.status) ||
+        (res.ok && res.headers.get("content-type")?.includes("text/html"));
+      if (legacy) {
+        await plugin.locator("#collectionRefresh").filter({ hasText: "集合需要升级" }).waitFor();
+        assert(await plugin.locator("#batchCollection").evaluate(el => el.hidden));
+      } else {
+        assert.equal(res.status, 200);
+        assert(Array.isArray((await res.json()).collections));
+        await plugin.click("#collectionRefresh");
+        await plugin.locator("#collectionFilter").waitFor();
+        assert.equal(await plugin.locator("#batchCollection").evaluate(el => el.hidden), false);
+      }
+      console.log("PASS older server collection support:", legacy ? "upgrade message" : "available");
     }
     const page = await context.newPage();
     await page.addInitScript(

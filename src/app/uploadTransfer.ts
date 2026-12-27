@@ -234,7 +234,10 @@ export async function selectDirectoryFiles(): Promise<File[]> {
 
 function xhrFetch(
   path: string,
-  requestInit: RequestInit & {
+  requestInit: {
+    method: "PUT";
+    body: Blob;
+    headers: HeadersInit;
     signal?: AbortSignal;
     onUploadProgress?: (progressEvent: ProgressEvent) => void;
   }
@@ -243,7 +246,7 @@ function xhrFetch(
     const xhr = new XMLHttpRequest();
     xhr.upload.onprogress = requestInit.onUploadProgress ?? null;
     // 扩展页的相对路径指向 chrome-extension://，直传和分片都要使用网盘实例地址。
-    xhr.open(requestInit.method ?? "GET", getApiBase() + path);
+    xhr.open(requestInit.method, getApiBase() + path);
     const headers = new Headers(requestInit.headers);
     headers.set("X-Davflare-UI", "1");
     const authorization = basicAuthHeader();
@@ -301,12 +304,7 @@ function xhrFetch(
       requestInit.signal?.removeEventListener("abort", abort);
       reject(new DOMException("Aborted", "AbortError"));
     };
-    if (
-      requestInit.body instanceof Blob ||
-      typeof requestInit.body === "string"
-    ) {
-      xhr.send(requestInit.body);
-    }
+    xhr.send(requestInit.body);
   });
 }
 

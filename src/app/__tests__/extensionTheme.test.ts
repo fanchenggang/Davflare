@@ -172,6 +172,7 @@ test("real edge panel reads extension storage, follows changes and removes theme
     runtime: {
       onMessage: {
         addListener: (fn: (m: { type: string }) => void) => messages.push(fn),
+        removeListener: vi.fn((fn) => messages.splice(messages.indexOf(fn), 1)),
       },
       sendMessage: vi.fn(),
     },
@@ -180,6 +181,8 @@ test("real edge panel reads extension storage, follows changes and removes theme
     createRequire(import.meta.url).resolve("../../../extension/edgePanel.js"),
     "utf8",
   );
+  const added = vi.spyOn(document, "addEventListener");
+  const removed = vi.spyOn(document, "removeEventListener");
   const before = new Set(Array.from(document.documentElement.children));
   try {
     new Function("chrome", source)(chromeMock);
@@ -196,11 +199,20 @@ test("real edge panel reads extension storage, follows changes and removes theme
     expect(host.dataset.theme).toBe("dark");
     listeners[0]({ "davflare.themeMode": { newValue: "light" } }, "sync");
     expect(host.dataset.theme).toBe("dark");
+    const keydown = added.mock.calls.find(([type]) => type === "keydown")!;
+    expect(host.shadowRoot).toBeNull();
+    messages[0]({ type: "davflare-edge-toggle" });
+    expect(chromeMock.runtime.sendMessage).toHaveBeenCalledWith(
+      { type: "davflare-edge-meta", url: location.href }, expect.any(Function));
     messages[0]({ type: "davflare-edge-remove" });
+    expect(messages).toHaveLength(0);
+    expect(removed).toHaveBeenCalledWith(...keydown);
     expect(host.isConnected).toBe(false);
     expect(changes.removeListener).toHaveBeenCalled();
     expect(media.removeEventListener).toHaveBeenCalled();
   } finally {
+    added.mockRestore();
+    removed.mockRestore();
     window.matchMedia = old;
     delete (window as unknown as Record<string, unknown>)
       .__davflareEdgePanelLoaded;

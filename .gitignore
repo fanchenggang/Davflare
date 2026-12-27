@@ -60,3 +60,7 @@ dist-extension/
 !.env.example
 /website/node_modules/
 /website/.wrangler/
+
+# StrykerJS sandboxes and local reports
+/.stryker-tmp/
+/reports/mutation/

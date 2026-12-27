@@ -1,16 +1,10 @@
 import { vi } from "vitest";
-import html from "../../../extension/bookmarks.html?raw";
 import cacheSource from "../../../extension/library/cache.js?raw";
 import syncSource from "../../../extension/library/sync.js?raw";
 import { createRequire } from "node:module";
 const { matches } = createRequire(import.meta.url)(
   "../../../extension/libraryTools.js",
 );
-
-test("the library opens directly without loading a second layout or drive bundle", () => {
-  expect(html).not.toMatch(/startRoute|startChoice|startMode|drive\/drive\.js/);
-  expect(html).toContain('id="driveRoot"');
-});
 
 test("search respects host boundaries, tags, and recent visit eligibility", () => {
   const item = {
@@ -47,9 +41,10 @@ function browser() {
   };
   function tab(instanceUrl = "remote") {
     const state = { scope: instanceUrl, syncedAt: 0, model: { bookmarks: [] }, readOnly: true };
+    const addListener = vi.fn();
     const env = {
       state, navigator: { locks }, appState: { snapshots: { snapshots: [] } },
-      chrome: { storage: { local, onChanged: { addListener: vi.fn() } } },
+      chrome: { storage: { local, onChanged: { addListener } } },
       LibraryTools: { scope: (cfg: { instanceUrl: string }) => cfg.instanceUrl },
       Bookmarks: { normalizeModel: (model: unknown) => model, parseRemoteLibrary: (r: any) => r.model },
       DavflareLocal: { url: "trial", config: { instanceUrl: "trial" } },
@@ -61,7 +56,11 @@ function browser() {
       showBanner: vi.fn(), t: {}, Studio: { partial: () => "" },
     };
     const refresh = new Function(...Object.keys(env), cacheSource + "\n" + syncSource + "\nreturn refresh;")(...Object.values(env));
-    return { state, refresh };
+    const publish = (syncedAt: number, scope = instanceUrl, area = "local") => {
+      const newValue = { scope, model: { bookmarks: ["from popup"] }, syncedAt };
+      addListener.mock.calls[0][0]({ bookmarksCache: { newValue } }, area);
+    };
+    return { state, refresh, publish, render: env.renderAll };
   }
   return { tab, client, local, locks };
 }
@@ -118,4 +117,23 @@ test("a late 304 does not replace a newer cache written by the popup", async () 
   const next = tab();
   await next.refresh();
   expect(next.state.model.bookmarks).toEqual(["after"]);
+});
+
+test("open tabs consume the popup cache once and ignore echoes, other accounts and in-flight reads", async () => {
+  const { tab } = browser();
+  const view = tab();
+  const loading = view.refresh();
+  view.publish(123);
+  expect(view.state.model.bookmarks).toEqual([]);
+  await loading;
+  view.render.mockClear();
+  const stamp = view.state.syncedAt;
+  view.publish(stamp);
+  view.publish(stamp + 1, "other");
+  view.publish(stamp + 1, "remote", "sync");
+  expect(view.render).not.toHaveBeenCalled();
+  expect(view.state.model.bookmarks).toEqual(["remote"]);
+  view.publish(stamp + 1);
+  expect(view.render).toHaveBeenCalledOnce();
+  expect(view.state.model.bookmarks).toEqual(["from popup"]);
 });

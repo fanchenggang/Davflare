@@ -624,3 +624,163 @@ test.each([true, false])(
     ).toBe(true);
   },
 );
+
+const second = { ...guide, id: "second", title: "Second", url: "https://example.net/b#here", folder: "Work" };
+
+test("card menu owns arrow keys, Escape restores focus and copy uses the selected URL", async () => {
+  server([guide, second]);
+  const { w, doc, $, click, count } = mount();
+  await count(2);
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(w.navigator, "clipboard", { value: { writeText } });
+  const toggle = $(".card:has(.pick[aria-label='Second']) .cardMore");
+  expect(toggle.getAttribute("aria-label")).toBe("More");
+  expect($("#navAll").getAttribute("aria-current")).toBe("true");
+  expect($("#syncInfo").getAttribute("role")).toBe("status");
+  toggle.focus();
+  toggle.click();
+  const items = doc.querySelectorAll(".popMenu.open .menuItem");
+  const press = (key: string) => doc.activeElement!.dispatchEvent(
+    new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+  );
+  expect(doc.activeElement).toBe(items[0]);
+  press("ArrowUp");
+  expect(doc.activeElement).toBe(items[items.length - 1]);
+  press("ArrowDown");
+  expect(doc.activeElement).toBe(items[0]);
+  press("ArrowDown");
+  expect(doc.activeElement).toBe(items[1]);
+  press("ArrowUp");
+  expect(doc.activeElement).toBe(items[0]);
+  press("Escape");
+  expect(doc.querySelector(".popMenu.open")).toBeNull();
+  expect(doc.activeElement).toBe(toggle);
+  toggle.click();
+  click('.popMenu.open [aria-label="Copy link"]');
+  expect(writeText.mock.calls).toEqual([[second.url]]);
+});
+
+test("move persists the chosen folder and editing rejects duplicate URLs without a write", async () => {
+  const db = server([guide, second]);
+  const { $, click, fill, submit, count } = mount();
+  await count(2);
+  const card = ".card:has(.pick[aria-label='Guide'])";
+  click(card + " .cardMore");
+  click('.popMenu.open [aria-label="Move to folder…"]');
+  click('#moveFolderList [aria-selected="false"]');
+  const saved = () => JSON.parse(db.json).bookmarks.find((row: typeof guide) => row.id === guide.id);
+  await waitFor(() => expect(saved().folder).toBe("Work"));
+  click(card + " .edit");
+  fill("#tagUrlInput", second.url);
+  submit("#tagForm");
+  expect($("#tagError").textContent).toBeTruthy();
+  expect($("#tagDialog").hasAttribute("open")).toBe(true);
+  expect(db.writes).toHaveLength(2);
+  fill("#tagUrlInput", "https://example.org/revised");
+  fill("#tagTitleInput", "Revised");
+  submit("#tagForm");
+  await waitFor(() => expect(saved()).toMatchObject({ title: "Revised", url: "https://example.org/revised" }));
+});
+
+test.each(["Delete", "Backspace"])("%s only trashes selected entries outside text fields, then Undo persists", async key => {
+  const db = server([guide, second]);
+  const { w, $, click, count } = mount();
+  await count(2);
+  click('.pick[aria-label="Guide"]');
+  const press = (target: HTMLElement) => target.dispatchEvent(new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  press($("#search"));
+  expect($("#confirmDialog").hasAttribute("open")).toBe(false);
+  press($("#cards"));
+  expect($("#confirmDialog").hasAttribute("open")).toBe(true);
+  click("#confirmOk");
+  await count(1);
+  await waitFor(() => expect(db.writes).toHaveLength(2));
+  expect($("#cards h3").textContent).toBe("Second");
+  expect($("#undoToast").classList.contains("hidden")).toBe(false);
+  click("#undoBtn");
+  await count(2);
+  await waitFor(() => expect(db.writes).toHaveLength(4));
+  expect(JSON.parse(db.json).bookmarks.filter((row: {deleted?: boolean}) => row.deleted)).toEqual([]);
+  expect($("#undoToast").classList.contains("hidden")).toBe(true);
+});
+
+test("deleting a parent counts nested bookmarks and Undo restores their folders", async () => {
+  const db = server([guide, second].map(item => ({ ...item, folder: "Work/Sub" })));
+  const { $, click, count } = mount();
+  await count(2);
+  click('.navTreeItem:has(.navLabel[title="Work"]) .navFolderMore');
+  click('.popMenu.open [aria-label="Delete folder"]');
+  expect($("#confirmText").textContent).toContain("2 bookmark(s)");
+  click("#confirmOk");
+  const paths = () => JSON.parse(db.json).bookmarks.map((row: {folder: string}) => row.folder || "");
+  await waitFor(() => expect(paths()).toEqual(["", ""]));
+  expect($("#undoToastMsg").textContent).toContain("2 bookmark(s)");
+  click("#undoBtn");
+  await waitFor(() => expect(paths()).toEqual(["Work/Sub", "Work/Sub"]));
+  expect($('.navLabel[title="Work"]')).toBeTruthy();
+});
+
+test.each(["", "New title"])("adding a trashed URL with title '%s' restores its metadata", async title => {
+  const db = server([{ ...guide, folder: "Docs", deleted: true, deletedAt: Date.now() }]);
+  const { $, click, fill, submit, count } = mount();
+  await count(0);
+  fill("#search", "missing");
+  await waitFor(() => expect($("#emptyState .emptyActions .primary")).toBeTruthy());
+  click("#emptyState .emptyActions .primary");
+  expect($("#addDialog").hasAttribute("open")).toBe(true);
+  fill("#addUrl", guide.url);
+  fill("#addTitleInput", title);
+  submit("#addForm");
+  await count(1);
+  const rows = JSON.parse(db.json).bookmarks;
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ id: guide.id, title: title || guide.title, folder: "Docs", tags: guide.tags, note: guide.note });
+  expect(rows[0].deleted).toBeFalsy();
+});
+
+// #132: exercise the real library boot, event handlers, lock and paired writes.
+test.each([
+  { all: false, removed: 1, message: "Kept 1, moved 1 duplicate(s) to the trash." },
+  { all: true, removed: 2, message: "Kept the oldest in 2 group(s), moved 2 duplicate(s) to the trash." },
+])("duplicate cleanup updates the active panel on undo (all=$all)", async ({ all, removed, message }) => {
+  const db = server([
+    { ...guide, id: "a1", title: "A old", added: 1 },
+    { ...guide, id: "a2", title: "A new", added: 2 },
+    { ...guide, id: "b1", title: "B old", added: 3, url: "https://two.com/" },
+    { ...guide, id: "b2", title: "B new", added: 4, url: "https://two.com" },
+  ]);
+  const { click, count, $, doc } = mount();
+  const deleted = () => JSON.parse(db.json).bookmarks
+    .filter((b: { deleted?: boolean }) => b.deleted)
+    .map((b: { id: string }) => b.id).sort();
+  const groups = (n: number) => {
+    expect(doc.querySelectorAll("#dupList .dupGroup")).toHaveLength(n);
+    expect($("#dupHint").textContent).toBe(n + " group(s) share the same URL.");
+  };
+  await count(4);
+  click("#navDuplicates");
+  groups(2);
+  click(all ? "#dupKeepOldestAll" : "#dupList .dupActions button");
+  const undo = $("#undoBtn") as HTMLButtonElement;
+  expect(undo.disabled).toBe(true);
+  undo.click();
+  expect($("#undoToastMsg").textContent).toBe(message);
+  await waitFor(() => expect($("#syncInfo").textContent).toBe(message));
+  expect(undo.disabled).toBe(false);
+  groups(2 - removed);
+  expect(db.writes).toHaveLength(2);
+  if (all) {
+    expect(deleted()).toEqual(["a2", "b2"]);
+    click("#navTrash");
+    expect(doc.querySelectorAll("#trashList .trashRow")).toHaveLength(2);
+  } else expect(deleted()).toHaveLength(1);
+  undo.click();
+  await waitFor(() => expect($("#syncInfo").textContent).toBe(`Restored ${removed} bookmark(s).`));
+  expect(db.writes).toHaveLength(4);
+  expect(deleted()).toEqual([]);
+  if (all) {
+    expect(doc.querySelectorAll("#trashList .trashRow")).toHaveLength(0);
+    click("#navDuplicates");
+  }
+  groups(2);
+});
