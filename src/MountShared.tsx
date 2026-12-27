@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { useEffect, useState } from "react";
 import { Alert, Button, CircularProgress } from "@mui/material";
 import { mountJson, mountMessage } from "./app/mountApi";
@@ -8,7 +9,7 @@ export type Navigate = (route: Route) => void;
 
 export const tr = (zh: string, en: string) => (getLang() === "zh" ? zh : en);
 export const join = (path: string, name: string) => (path ? path + "/" + name : name);
-export const linkUrl = (token: string) => location.origin + "/share/" + token;
+export const linkUrl = (token: string) => getApiBase() + "/share/" + token;
 export const message = (e: unknown) => (e instanceof Error ? e.message : mountMessage("UPSTREAM_ERROR"));
 
 export function useData<T>(path: string) {

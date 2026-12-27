@@ -94,6 +94,7 @@ describe("ShareDialog", () => {
     await waitFor(() =>
       expect(onNotify).toHaveBeenCalledWith(translate("shareLinkRevoked"), "success")
     );
+    expect(screen.getByRole("button", { name: strings.close })).toHaveFocus();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByText(share.url)).not.toBeInTheDocument();
   });

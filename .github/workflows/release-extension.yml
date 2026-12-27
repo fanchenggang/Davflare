@@ -13,26 +13,36 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  package:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: verify
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 24
-          cache: npm
+          name: verified-extensions
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Package standard and new tab extensions
-        run: bash scripts/package-extension.sh . both
+      - name: Check the selected tag against the tested commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          git check-ref-format "refs/tags/$TAG"
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          refs=$(git ls-remote --tags "$remote" "refs/tags/$TAG" "refs/tags/$TAG^{}")
+          if [[ -n "$refs" ]]; then
+            test "$(echo "$refs" | tail -1 | cut -f1)" = "$GITHUB_SHA" || {
+              echo "Existing tag points to a different commit" >&2
+              exit 1
+            }
+          fi
 
       - name: Attach zips to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -40,6 +50,7 @@ jobs:
           files: |
             davflare-extension.zip
             davflare-bookmark-newtab.zip
+          target_commitish: ${{ github.sha }}
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           body: |
             [Drive & WebDAV](https://github.com/fanchenggang/Davflare#drive) · [Deployment](https://github.com/fanchenggang/Davflare/blob/main/docs/self-host.md) · [Upgrade](https://github.com/fanchenggang/Davflare/blob/main/docs/self-host.md#upgrade)

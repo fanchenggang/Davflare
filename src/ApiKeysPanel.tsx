@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { alpha } from "@mui/material/styles";
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useMemo, useState } from "react";
@@ -78,7 +79,7 @@ function ApiKeysPanel({
   const [created, setCreated] = useState<(ApiKeyInfo & { key: string }) | null>(
     null
   );
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const origin = typeof window === "undefined" ? "" : getApiBase();
   const { flags } = useFeatures();
   const usageKey = created?.key || "<apiKey>";
   const includeMcp = flags.mcp && flags.apiKey;

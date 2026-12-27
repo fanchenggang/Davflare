@@ -4,12 +4,37 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 jobs:
+  browser:
+    name: Browser (Web + installed MV3 packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Save the exact packages exercised by Chromium
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-extensions
+          path: |
+            dist-extension/davflare-extension.zip
+            dist-extension/davflare-bookmark-newtab.zip
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
   frontend:
     name: Frontend (typecheck / test / build)
     runs-on: ubuntu-latest

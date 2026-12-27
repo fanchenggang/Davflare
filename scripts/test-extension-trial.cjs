@@ -1,6 +1,6 @@
-// Run after extracting npm run package:store. Pass the unpacked directory as argv[2].
+// Run after extracting a candidate package. Pass the unpacked directory as argv[2].
 // PW and CHROMIUM can point to a separate Playwright install and Chrome for Testing.
-const { chromium } = require(process.env.PW || "playwright");
+const { launchExtension } = require("./browser-extension.cjs");
 const { resolve, join } = require("node:path");
 const { mkdtempSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
@@ -35,13 +35,10 @@ async function main() {
   const errors = [];
   let ctx, page, sw, base;
   async function launch() {
-    ctx = await chromium.launchPersistentContext(profile, {
-      executablePath: process.env.CHROMIUM, headless: true, locale: "zh-CN",
-      args: ["--disable-extensions-except=" + ext, "--load-extension=" + ext, "--lang=zh-CN"],
-    });
-    ctx.setDefaultTimeout(6000);
+    const launched = await launchExtension(ext, profile, "zh-CN");
+    ctx = launched.context;
+    sw = launched.worker;
     ctx.on("weberror", e => errors.push(e.error().message));
-    sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker");
     base = sw.url().replace(/background.js$/, "");
     page = await ctx.newPage();
     await page.goto(base + "bookmarks.html?view=settings");

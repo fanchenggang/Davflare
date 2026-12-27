@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchPath } from "./app/transfer";
 import { getLang, strings, translate } from "./app/strings";
 import {
@@ -49,6 +49,7 @@ function ShareDialog({
   onClose: () => void;
   onNotify: NotifyFn;
 }) {
+  const closeButton = useRef<HTMLButtonElement>(null);
   const zh = getLang() === "zh";
   const [preview, toggle] = useState(false);
   const [limit, setLimit] = useState("");
@@ -258,6 +259,8 @@ function ShareDialog({
                             setRevoking(share.token);
                             try {
                               await revokeShare(share.token);
+                              // The focused revoke button is about to disappear. Keep Escape in the dialog.
+                              closeButton.current?.focus({ preventScroll: true });
                               setShares((prev) =>
                                 prev.filter((item) => item.token !== share.token),
                               );
@@ -282,7 +285,7 @@ function ShareDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{strings.close}</Button>
+        <Button ref={closeButton} onClick={onClose}>{strings.close}</Button>
       </DialogActions>
     </Dialog>
   );

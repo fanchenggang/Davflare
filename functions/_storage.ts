@@ -4,7 +4,7 @@ import { snapshot } from "./_history";
 
 export const STORAGE_KEY = "_$flaredrive$/storage.json";
 
-type Pending = { keys: string[]; bytes: number; startedAt: string; failed?: boolean; previousBytes?: number };
+type Pending = { keys: string[]; partNumber?: number; bytes: number; startedAt: string; failed?: boolean; previousBytes?: number };
 type Upload = { key: string; parts: Record<string, { size: number; etag: string }> };
 type StorageState = {
   version: 1;
@@ -196,12 +196,19 @@ export function withStorageQuota(
     return size;
   }
 
-  async function begin(keys: string[]): Promise<string> {
+  async function begin(keys: string[], partNumber?: number): Promise<string> {
     const id = crypto.randomUUID();
     await mutate(bucket, (state) => {
-      if (Object.values(state.pending).some((entry) => entry.keys.some((key) => keys.includes(key)))) throw new StorageError(503, "This file has a pending write; retry later");
+      // Distinct parts can reserve capacity concurrently. A full upload lock
+      // (complete, abort, legacy or uncertain write) still excludes every part.
+      const locked = Object.values(state.pending).some((entry) => {
+        if (!entry.keys.some((key) => keys.includes(key))) return false;
+        return entry.failed || partNumber === undefined ||
+          entry.partNumber === undefined || entry.partNumber === partNumber;
+      });
+      if (locked) throw new StorageError(503, "This file has a pending write; retry later");
       if (Object.keys(state.pending).length >= 100) throw new StorageError(503, "Too many pending storage writes");
-      state.pending[id] = { keys, bytes: 0, startedAt: new Date().toISOString() };
+      state.pending[id] = { keys, partNumber, bytes: 0, startedAt: new Date().toISOString() };
     });
     return id;
   }
@@ -249,7 +256,7 @@ export function withStorageQuota(
       uploadId: upload.uploadId,
       uploadPart: (partNumber, value, options) => guarded(async () => {
         const size = sizeOf(value);
-        const id = await begin([resource]);
+        const id = await begin([resource], partNumber);
         try {
           await mutate(bucket, (state) => {
             const entry = state.uploads[upload.uploadId];

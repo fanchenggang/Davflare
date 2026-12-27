@@ -1,3 +1,5 @@
+import { linkUrl } from "../../MountShared";
+import { mcpEndpoint } from "../mcpPlayground";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { authFetch, setApiBase } from "../auth";
 
@@ -22,6 +24,12 @@ describe("authFetch apiBase", () => {
 
     await authFetch("/webdav/a%20b");
     expect(calls[1]).toBe("https://drive.example.com/webdav/a%20b");
+  });
+
+  it("keeps the instance path for mount links and the MCP endpoint", () => {
+    setApiBase("https://drive.example.com/prefix/");
+    expect(linkUrl("token")).toBe("https://drive.example.com/prefix/share/token");
+    expect(mcpEndpoint()).toBe("https://drive.example.com/prefix/mcp");
   });
 
   it("leaves absolute URLs untouched", async () => {

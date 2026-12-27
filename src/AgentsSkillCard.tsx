@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
@@ -18,7 +19,7 @@ import { strings, translate } from "./app/strings";
  * how to use Davflare; it does not export mcp.json.
  */
 function AgentsSkillCard({
-  origin = typeof window !== "undefined" ? window.location.origin : "",
+  origin = typeof window !== "undefined" ? getApiBase() : "",
   onNotify,
 }: {
   origin?: string;

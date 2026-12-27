@@ -39,6 +39,7 @@
     "test:coverage:web": "vitest run --coverage --exclude 'src/app/__tests__/extension*.test.ts'",
     "test:coverage:extension": "vitest run --coverage --config vitest.extension.config.ts",
     "test:mounts": "bash scripts/run-mounts-e2e.sh",
+    "test:browser": "npm run build && bash scripts/package-extension.sh dist-extension both && npm run package:store && bash scripts/run-browser-e2e.sh",
     "test:ego": "bash scripts/run-ego-e2e.sh",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.extension.json",
     "package:store": "bash scripts/package-extension.sh dist-extension/chrome-store store",
@@ -63,6 +64,7 @@
     "@vitest/coverage-v8": "^2.1.0",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^25.0.0",
+    "playwright": "1.64.1",
     "vite": "^5.4.0",
     "vitest": "^2.1.0",
     "wrangler": "4.152.0"

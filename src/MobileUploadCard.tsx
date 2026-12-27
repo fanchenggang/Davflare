@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -30,7 +31,7 @@ import { strings, translate } from "./app/strings";
  * Always uses YOUR_API_KEY — never embeds a live key. No new APIs.
  */
 function MobileUploadCard({
-  origin = typeof window !== "undefined" ? window.location.origin : "",
+  origin = typeof window !== "undefined" ? getApiBase() : "",
   onNotify,
 }: {
   origin?: string;
