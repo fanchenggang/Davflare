@@ -140,13 +140,68 @@ const search = await page.evaluate(async () => {
   return {p95Ms:Math.round(times[18]), maximumMs:Math.round(times[19])};
 });
 console.log("PASS 10,000-bookmark input-to-DOM search", search);
-await page.click("#switchSettings");
-await page.selectOption("#startMode", "light");
-await page.goto(qa.base + "/qa/bookmarks.html");
-await visible("#query");
-await page.fill("#query", "Ego library");
-await visible('#links a[href="https://example.org/qa#one"]');
-console.log("PASS new-tab search");
+await page.fill("#search", "Sample");
+await page.press("#search", "ArrowUp");
+await wait(() => document.activeElement.closest(".row")?.dataset.idx === "9999");
+await page.press("#search", "ArrowDown");
+await wait(() => document.activeElement.closest(".row")?.dataset.idx === "0");
+console.log("PASS search reaches both ends of 10,000 virtual rows");
+// Verify that an old layout selection is ignored and two cold tabs share a single read.
+const peer = await task.newPage();
+await peer.goto(qa.base);
+await peer.evaluate(config => sessionStorage.setItem("qa-config", JSON.stringify(config)),
+  { davUsername: qa.username, davPassword: qa.password });
+await page.evaluate(() => {
+  localStorage.setItem("davflare.newTabLayout", "light");
+  const cache = JSON.parse(localStorage.getItem("qa-library-cache"));
+  cache.syncedAt = Date.now() - 61000;
+  localStorage.setItem("qa-library-cache", JSON.stringify(cache));
+});
+const libraryURL = qa.base + "/qa/bookmarks.html";
+const reads = await Promise.all([page, peer].map(async tab => {
+  await tab.goto(libraryURL);
+  await tab.waitForFunction(() => !window.inflightSync && document.querySelector('input.pick[aria-label="Ego library"]'));
+  return tab.evaluate(() => performance.getEntriesByType("resource").filter(r => r.name.endsWith("/webdav/bookmarks/bookmarks.html")).length);
+}));
+assert.equal(reads[0] + reads[1], 1);
+await peer.close();
+assert(await page.evaluate(() => !window.DavflareDrive && !document.querySelector("#startMode") &&
+  !performance.getEntriesByType("resource").some(r => r.name.endsWith("/drive/drive.js"))));
+await page.fill("#search", "Ego library");
+await page.press("#search", "ArrowDown");
+await wait(() => document.activeElement.href === "https://example.org/qa#one");
+await page.evaluate(() => {
+  document.addEventListener("click", e => {
+    const link = e.target.closest("a[href]");
+    if (link) { e.preventDefault(); window.qaOpened = link.href; }
+  }, { once: true, capture: true });
+  document.querySelector("#search").focus();
+});
+await page.press("#search", "Enter");
+assert.equal(await page.evaluate(() => window.qaOpened), "https://example.org/qa#one");
+await page.click("#libRefresh");
+await wait(n => !window.inflightSync && performance.getEntriesByType("resource")
+  .filter(r => r.name.endsWith("/webdav/bookmarks/bookmarks.html")).length > n, reads[0]);
+console.log("PASS full new tab, keyboard, shared cache, forced refresh", reads);
+await page.click("#switchDrive");
+await visible('#driveRoot input, #driveRoot button');
+await page.click("#switchBookmarks");
+await page.click("#switchDrive");
+await wait(() => document.querySelector("#driveRoot button"));
+assert.equal(await page.evaluate(() => performance.getEntriesByType("resource")
+  .filter(r => r.name.endsWith("/drive/drive.js")).length), 1);
+console.log("PASS drive loaded only on demand, once");
+const embeddedFile = qa.directory + "/embedded.txt";
+await fs.writeFile(embeddedFile, "Davflare upload probe 12345");
+const embeddedUpload = '#driveRoot button[aria-label="Upload file"]';
+await visible(embeddedUpload);
+const embeddedChooser = page.waitForFileChooser({ timeout: 8000 });
+await page.click(embeddedUpload);
+await (await embeddedChooser).setFiles(embeddedFile);
+await visible('#driveRoot [aria-label="embedded.txt actions"]');
+assert(await page.evaluate(() => performance.getEntriesByType("resource").some(r =>
+  r.initiatorType === "xmlhttprequest" && r.name === location.origin + "/webdav/embedded.txt")));
+console.log("PASS embedded drive upload");
 await page.goto(qa.base + "/qa/popup.html");
 await visible("#annotationsLabel");
 if (!await page.evaluate(()=>document.querySelector("#annotations").open)) await page.click("#annotationsLabel");

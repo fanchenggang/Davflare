@@ -495,9 +495,15 @@ chrome.contextMenus.onClicked.addListener(function (info, tab) {
   }
 });
 
+// Startup and installation can overlap. Two removeAll callbacks would
+// otherwise both register the same menu IDs after the second removal.
+var rebuildingMenus = false;
 function ensureContextMenus() {
+  if (rebuildingMenus) return;
+  rebuildingMenus = true;
   var zh = pickLang() === "zh";
   chrome.contextMenus.removeAll(function () {
+    rebuildingMenus = false;
     void chrome.runtime.lastError;
     chrome.contextMenus.create(
       {
@@ -542,7 +548,7 @@ function ensureContextMenus() {
 
 chrome.runtime.onInstalled.addListener(function (details) {
   if (details?.reason === "install" && chrome.runtime.getManifest().chrome_url_overrides?.newtab === "bookmarks.html") {
-    chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+    chrome.tabs.create({ url: chrome.runtime.getURL("bookmarks.html?view=settings") });
   }
   ensureContextMenus();
   ensureEdgeRegistration();

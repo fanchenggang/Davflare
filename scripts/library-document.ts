@@ -21,7 +21,7 @@ export function libraryDocument(): Plugin {
       this.addWatchFile(file);
       const imports: string[] = [];
       let template = readFileSync(file, "utf8").replace(
-        /<script[^>]*src="(?:startRoute|credentials|drive\/drive|sponsorUi)\.js"><\/script>/g,
+        /<script[^>]*src="(?:credentials|sponsorUi)\.js"><\/script>/g,
         "",
       );
       // Keep theme initialization in the head. Ship the ordered body scripts

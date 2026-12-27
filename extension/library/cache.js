@@ -1,6 +1,6 @@
 "use strict";
 
-const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushTrialRevision } = (() => {
+const { loadConfig, makeClient, saveCache, markCacheValidated, renderFromCache, computeBytes, flushTrialRevision } = (() => {
   /* ---------- data ---------- */
 
   async function loadConfig() { return readLibraryConfig(); }
@@ -25,24 +25,41 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushT
       driveLibrary.cache.write(payload[CACHE_KEY]);
       return;
     }
-    chrome.storage.local.set(payload).catch(()=>flashStatus(Studio.partialCache()));
+    return chrome.storage.local.set(payload).catch(()=>flashStatus(Studio.partialCache()));
   }
 
-  function renderFromCache() {
-    if (globalThis.driveLibrary) return;
-    chrome.storage.local.get([CACHE_KEY], async function (stored) {
-      var cache = stored && stored[CACHE_KEY];
-      const scope=LibraryTools.scope(await loadConfig());
-      if (cache && cache.model && cache.scope===scope && !state.syncedAt && !state.pending) {
-        Studio.setScope(scope);
-        state.scope=scope;
-        state.model = Bookmarks.normalizeModel(cache.model);
-        state.etag = cache.etag || null; state.pair = cache.pair;
-        state.syncedAt = cache.syncedAt || 0;
-        state.bytes = cache.bytes || 0;
-        renderAll();
-      }
-    });
+  // A popup can save a new revision during the conditional GET. Never
+  // overwrite it with the older model just to renew a timestamp.
+  async function markCacheValidated(scope) {
+    try {
+      const cached = (await chrome.storage.local.get([CACHE_KEY]))[CACHE_KEY];
+      if (state.scope !== scope || cached?.scope !== scope || !cached.model ||
+          cached.etag !== state.etag || cached.syncedAt !== state.syncedAt) return;
+      state.syncedAt = Date.now();
+      await chrome.storage.local.set({ [CACHE_KEY]: { ...cached, syncedAt: state.syncedAt } });
+    } catch {
+      // The current view is verified. A later tab can validate again.
+    }
+  }
+
+  // Read inside the opening lock. Another tab may have refreshed while we waited.
+  async function renderFromCache(scope) {
+    let cache;
+    try {
+      cache = (await chrome.storage.local.get([CACHE_KEY]))[CACHE_KEY];
+    } catch {
+      return false; // A storage failure must not prevent a remote read.
+    }
+    if (scope !== state.scope || state.pending || cache?.scope !== scope ||
+        !cache.model || !Number.isFinite(cache.syncedAt) || cache.syncedAt < state.syncedAt) return false;
+    state.model = Bookmarks.normalizeModel(cache.model);
+    state.etag = cache.etag || null;
+    state.pair = cache.pair;
+    state.syncedAt = cache.syncedAt;
+    state.bytes = cache.bytes || 0;
+    renderAll();
+    const age = Date.now() - cache.syncedAt;
+    return age >= 0 && age < 60_000;
   }
 
   /* ---------- live updates from other contexts (#77) ----------
@@ -90,5 +107,5 @@ const { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushT
   function computeBytes() {
     return Bookmarks.serializeHtml(state.model).length + Bookmarks.modelToJsonText(state.model).length;
   }
-  return { loadConfig, makeClient, saveCache, renderFromCache, computeBytes, flushTrialRevision };
+  return { loadConfig, makeClient, saveCache, markCacheValidated, renderFromCache, computeBytes, flushTrialRevision };
 })();

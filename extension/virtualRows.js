@@ -65,6 +65,10 @@ function createVirtualRows({ $, rowNode, finish, canScroll }) {
       if (Math.abs(next - first) >= 8 || first < 0) draw(next);
     });
   }
+  function reveal(index) {
+    if (items && (index < first || index >= first + $("rows").children.length))
+      draw(Math.max(0, index - 12));
+  }
   function move(node, dir, home, end) {
     if (!items || !$("rows").contains(node)) return false;
     const index = home
@@ -73,8 +77,7 @@ function createVirtualRows({ $, rowNode, finish, canScroll }) {
         ? items.length - 1
         : Number(node.dataset.idx) + dir;
     if (index < 0 || index >= items.length) return true;
-    if (index < first || index >= first + $("rows").children.length)
-      draw(Math.max(0, index - 12));
+    reveal(index);
     const link = $("rows").querySelector('[data-idx="' + index + '"] a');
     link?.focus({ preventScroll: true });
     link?.scrollIntoView({ block: "nearest" });
@@ -86,7 +89,7 @@ function createVirtualRows({ $, rowNode, finish, canScroll }) {
   }
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", resize);
-  return { render, move, dispose() {
+  return { render, move, reveal, size: () => items?.length || 0, dispose() {
     items = null;
     window.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", resize);

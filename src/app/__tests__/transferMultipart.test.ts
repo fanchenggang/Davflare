@@ -14,7 +14,7 @@ import {
   selectDirectoryFiles,
   SIZE_LIMIT,
 } from "../transfer";
-import { authFetch, basicAuthHeader } from "../auth";
+import { authFetch, basicAuthHeader, getApiBase } from "../auth";
 import { setLang } from "../strings";
 import { asAuthFetchMock, jsonResponse } from "../testUtils";
 import type { UploadPart } from "../types";
@@ -296,6 +296,30 @@ describe("processTransferTask 缩略图副作用与分块路径", () => {
       ...extra,
     } as any;
   }
+
+  test("扩展直传使用网盘实例地址并保留路径编码", async () => {
+    const open = vi.spyOn(MockXHR.prototype, "open");
+    try {
+      vi.mocked(getApiBase).mockReturnValueOnce("https://drive.example.com/storage");
+      const file = new File(["hello"], "note #1.txt");
+      await processTransferTask({ task: uploadTask(file, { remoteKey: file.name }) });
+      expect(open).toHaveBeenCalledWith("PUT", "https://drive.example.com/storage/webdav/note%20%231.txt");
+    } finally {
+      open.mockRestore();
+    }
+  });
+
+  test("扩展续传分片使用网盘实例地址并保留查询参数", async () => {
+    const open = vi.spyOn(MockXHR.prototype, "open");
+    try {
+      vi.mocked(getApiBase).mockReturnValueOnce("https://drive.example.com");
+      mockAuthFetch.mockResolvedValueOnce(okComplete());
+      await multipartUpload("big.bin", new File(["part"], "big.bin"), { uploadId: "a+b" });
+      expect(open).toHaveBeenCalledWith("PUT", "https://drive.example.com/webdav/big.bin?partNumber=1&uploadId=a%2Bb");
+    } finally {
+      open.mockRestore();
+    }
+  });
 
   test("大文件走 multipart，且缩略图上传成功时带 fd-thumbnail", async () => {
     // 图片缩略图：MockImage 立即 onload

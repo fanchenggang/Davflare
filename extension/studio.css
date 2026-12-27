@@ -1053,5 +1053,3 @@ body:not([data-workspace="bookmarks"]) .sidebar .addMain {
 .aiResults button:disabled {
   opacity: 0.55;
 }
-
-#startChoice[hidden] { display: none; }

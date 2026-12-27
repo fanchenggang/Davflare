@@ -14,7 +14,7 @@ Chrome Manifest V3 扩展。打开设置，选择书签存储方式。
 
 ### Chrome 网上应用店构建
 
-运行 `npm run package:store` 生成一个新标签页扩展。首次安装时选择完整书签库或轻量首页，之后可以在「设置 → 新标签页」切换。可在 Chrome 中停用扩展恢复原新标签页。扩展上传 PDF 时不生成缩略图。旧版未绑定服务器的 Davflare 凭据需重新填写。[隐私政策](../docs/extension-privacy.md) · [提交材料](../docs/chrome-store/README.md)
+运行 `npm run package:store` 生成一个新标签页扩展。首次安装直接进入设置，配置后新标签页打开完整书签库。可在 Chrome 中停用扩展恢复原新标签页。扩展上传 PDF 时不生成缩略图。旧版未绑定服务器的 Davflare 凭据需重新填写。[隐私政策](../docs/extension-privacy.md) · [提交材料](../docs/chrome-store/README.md)
 
 ### Davflare 模式
 
@@ -44,7 +44,7 @@ GitHub Release 提供标准包和新标签页版，标准包为`davflare-extensi
 - **收藏**　点击工具栏可以修改已有收藏，或手动将可见页面截图作为封面。请先确认截图中没有敏感信息，保存后封面会随书签同步。可选的本地 AI 摘要需浏览器已提供可用的 Summarizer 模型，生成的关键词可点选为标签。「整理与偏好」支持按行配置 `github.com | 开发 | Git,代码` 或 `#关键词 | 目录 | 标签`，按顺序匹配第一条。
 - **同步**　新增收藏遇到断网时保存在当前浏览器。启动浏览器、打开弹窗或书签库、书签库联网时重试。可在「整理与偏好 → 离线收藏」复制或丢弃待核对草稿。编辑、删除冲突时需重新加载核对。HTML 和 JSON 分两次写入。如果只有 HTML 保存成功，扩展会按实例、账号和目录保留本机副本。重新打开书签库后点「重试」，核对远端版本后只补写 JSON。出现冲突时可导出草稿再核对。若提示本机空间不足，请保持页面打开。旧版扩展写回时可能丢失封面和阅读状态，建议一起升级。
 - **网页端**　部署新版 Web 并启用 WebDAV 后，从网页侧栏或手机导航打开「书签库」。首次使用请核对目录，默认 `bookmarks`。设置可隐藏本机入口。导航站的图标网格和紧凑样式也需要新版服务端。
-- **可选新标签页**　运行 `bash scripts/package-bookmark-newtab.sh` 生成 `dist-extension/davflare-bookmark-newtab.zip`。该变体默认直接打开完整书签库。在「设置 → 新标签页」可切换到轻量首页，支持置顶、稍后阅读、最近访问和全库搜索。可输入 `site:example.org 关键词`，用方向下键选择第一条结果。标准包保留原新标签页，两种包任选其一。另一路径安装会产生独立的本机配置。
+- **可选新标签页**　运行 `bash scripts/package-bookmark-newtab.sh` 生成 `dist-extension/davflare-bookmark-newtab.zip`。新标签页直接打开完整书签库，支持置顶、稍后阅读、最近访问和全库搜索。输入 `site:example.org 关键词`，按 Enter 打开首条结果，或按 ↓ 聚焦首条、↑ 聚焦末条。标准包保留原新标签页，两种包任选其一。另一路径安装会产生独立的本机配置。
 
 ## 书签库历史截图（三轮视觉）
 

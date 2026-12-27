@@ -86,9 +86,28 @@ function switchView(view) {
 /* ---------- drive view (embedded React app) ---------- */
 
 var driveMountedUrl = null;
+var driveLoading;
+var driveRequest = 0;
+
+function loadDriveModule() {
+  if (window.DavflareDrive) return Promise.resolve();
+  if (!driveLoading) {
+    driveLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = chrome.runtime.getURL("drive/drive.js");
+      script.onload = () => window.DavflareDrive ? resolve() : reject(new Error("Missing drive bridge"));
+      script.onerror = reject;
+      document.head.appendChild(script);
+    }).finally(() => { driveLoading = null; });
+  }
+  return driveLoading;
+}
 
 async function loadDriveView() {
+  const request = ++driveRequest;
   var made = await makeClient();
+  if (request !== driveRequest || appState.view !== "drive") return;
   if (!made.cfg.instanceUrl || storageMode(made.cfg.instanceUrl) !== "davflare") {
     $("driveUrl").textContent = "";
     driveMountedUrl = null;
@@ -96,11 +115,13 @@ async function loadDriveView() {
     return;
   }
   $("driveUrl").textContent = made.cfg.instanceUrl;
-  if (!window.DavflareDrive) {
-    // drive/drive.js 未构建(load unpacked 直接指向源码目录时)
-    showIn("bannerDrive", t.driveNeedsBuild);
+  try {
+    await loadDriveModule();
+  } catch {
+    if (request === driveRequest) showIn("bannerDrive", t.driveNeedsBuild);
     return;
   }
+  if (request !== driveRequest || appState.view !== "drive") return;
   $("bannerDrive").classList.add("hidden");
   if (driveMountedUrl !== made.cfg.instanceUrl) {
     driveMountedUrl = made.cfg.instanceUrl;
