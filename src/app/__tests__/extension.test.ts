@@ -306,7 +306,7 @@ describe("Davflare Chrome extension / release zip", () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
-  test("store build has a single localized item, matching override and first-run assets", () => {
+  test("store build has a single localized item, matching override and no layout chooser", () => {
     execFileSync("bash", [packageScript, tmp, "store"], { cwd: repoRoot, stdio: "pipe" });
     const store = path.join(tmp, "davflare-chrome-store.zip");
     const manifest = unzipManifest(store);
@@ -315,7 +315,7 @@ describe("Davflare Chrome extension / release zip", () => {
       default_locale: "en", chrome_url_overrides: { newtab: "bookmarks.html" },
     });
     const files = unzipList(store);
-    for (const file of ["credentials.js", "welcome.html", "welcome.js", "welcome.css", "drive/drive.js"])
+    for (const file of ["credentials.js", "bookmarks.html", "drive/drive.js"])
       expect(files).toContain(file);
     for (const lang of ["en", "zh_CN"]) {
       const messages = JSON.parse(execFileSync("unzip", ["-p", store, "_locales/" + lang + "/messages.json"], { encoding: "utf8" }));
@@ -332,6 +332,7 @@ describe("Davflare Chrome extension / release zip", () => {
       false
     );
     expect(manifest.options_ui).toBeUndefined();
+    expect(names.filter(name => /^(start(Route)?|welcome)\./.test(name))).toEqual([]);
     expect(names).not.toContain("newtab.html");
     expect(names).not.toContain("newtab.js");
     expect(names).not.toContain("options.html");

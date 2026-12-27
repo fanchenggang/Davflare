@@ -25,6 +25,7 @@ const { wireEvents } = (() => {
     });
     $("driveRefresh").addEventListener("click", function () {
       if (window.DavflareDrive && driveMountedUrl) window.DavflareDrive.reload();
+      else loadDriveView();
     });
     // 显式刷新入口（#77）：条件 GET，未变更时 304 秒回；外部写入漏报
     // （如缓存写入失败）时用它兜底。
@@ -132,6 +133,29 @@ const { wireEvents } = (() => {
         searchTimer = null;
         renderItems();
       }, 32);
+    });
+    $("search").addEventListener("keydown", function (event) {
+      if (event.isComposing || event.keyCode === 229 || event.repeat ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+          !["Enter", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+      if (searchTimer) {
+        clearTimeout(searchTimer);
+        searchTimer = null;
+        renderItems();
+      }
+      const last = event.key === "ArrowUp";
+      const rows = state.view === "list";
+      const host = $(rows ? "rows" : "cards");
+      const count = rows ? VirtualRows.size() || host.children.length :
+        host.querySelectorAll(".card:not(.skel)").length;
+      if (!count) return;
+      const index = last ? count - 1 : 0;
+      if (rows) VirtualRows.reveal(index);
+      const link = host.querySelector('[data-idx="' + index + '"] a[href]');
+      if (!link) return;
+      event.preventDefault();
+      if (event.key === "Enter") link.click();
+      else link.focus();
     });
     $("folderSelect").addEventListener("change", function (event) {
       var value = event.target.value;

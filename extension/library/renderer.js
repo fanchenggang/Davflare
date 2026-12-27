@@ -371,7 +371,7 @@ const { rowNode, showSkeleton, onMasonryResize, renderItems, allSelectedPinned }
   /**
    * First-load placeholder: shimmering card/row skeletons so the library
    * paints structure instantly. Skipped when a cached render is already on
-   * screen (refresh happens after renderFromCache in the normal boot path).
+   * screen.
    */
   function showSkeleton() {
     var cards = $("cards");

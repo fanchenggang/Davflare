@@ -404,7 +404,7 @@ test("save shortcut opens the popup, falls back to the active tab and matches th
 });
 
 
-test("only a fresh install declaring a new tab opens the layout chooser", async () => {
+test("only a fresh install declaring a new tab opens the settings view", async () => {
   for (const newtab of [true, false]) {
     const { chrome } = loadBackground({ newtab });
     await chrome.runtime.onInstalled.fire({ reason: "update" });
@@ -412,6 +412,20 @@ test("only a fresh install declaring a new tab opens the layout chooser", async 
     expect(chrome.tabs.create).not.toHaveBeenCalled();
     await chrome.runtime.onInstalled.fire({ reason: "install" });
     expect(chrome.tabs.create).toHaveBeenCalledTimes(newtab ? 1 : 0);
-    if (newtab) expect(chrome.tabs.create).toHaveBeenCalledWith({ url: chrome.runtime.getURL("welcome.html") });
+    if (newtab) expect(chrome.tabs.create).toHaveBeenCalledWith({ url: chrome.runtime.getURL("bookmarks.html?view=settings") });
   }
+});
+
+test("overlapping startup and update rebuild the context menus only once", async () => {
+  const { chrome } = loadBackground({ newtab: true });
+  const callbacks: Array<() => void> = [];
+  chrome.contextMenus.removeAll = cb => { if (cb) callbacks.push(cb); };
+  const create = vi.spyOn(chrome.contextMenus, "create");
+  await chrome.runtime.onInstalled.fire({ reason: "update" });
+  await chrome.runtime.onStartup.fire();
+  expect(callbacks).toHaveLength(1);
+  callbacks[0]();
+  expect(create).toHaveBeenCalledTimes(5);
+  await chrome.runtime.onStartup.fire();
+  expect(callbacks).toHaveLength(2);
 });

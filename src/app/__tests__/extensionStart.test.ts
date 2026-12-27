@@ -1,65 +1,17 @@
 import { vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
-const route = readFileSync(
-  resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "../../../extension/startRoute.js",
-  ),
-  "utf8",
-);
 import html from "../../../extension/bookmarks.html?raw";
+import cacheSource from "../../../extension/library/cache.js?raw";
+import syncSource from "../../../extension/library/sync.js?raw";
 import { createRequire } from "node:module";
 const { matches } = createRequire(import.meta.url)(
   "../../../extension/libraryTools.js",
 );
 
-function run(search = "", mode = "", override = true) {
-  const replace = vi.fn(),
-    setItem = vi.fn();
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const getManifest = () =>
-    override ? { chrome_url_overrides: { newtab: "bookmarks.html" } } : {};
-  new Function(
-    "globalThis",
-    "document",
-    "location",
-    "localStorage",
-    "navigator",
-    route,
-  )(
-    { chrome: { runtime: { getManifest } } },
-    doc,
-    { search, replace },
-    { getItem: () => mode, setItem },
-    { language: "zh-CN" },
-  );
-  doc.dispatchEvent(new Event("DOMContentLoaded"));
-  return { replace, setItem, doc };
-}
-test("new tabs default to the full library and allow opting into quick access", () => {
-  const { doc, replace, setItem } = run();
-  expect(replace).not.toHaveBeenCalled();
-  expect(run("", "full").replace).not.toHaveBeenCalled();
-  const field = doc.getElementById("startMode") as unknown as HTMLSelectElement;
-  expect(field.value).toBe("full");
-  field.value = "light";
-  field.dispatchEvent(new Event("change"));
-  expect(setItem).toHaveBeenCalledWith("davflare.newTabLayout", "light");
+test("the library opens directly without loading a second layout or drive bundle", () => {
+  expect(html).not.toMatch(/startRoute|startChoice|startMode|drive\/drive\.js/);
+  expect(html).toContain('id="driveRoot"');
 });
-test("quick access only redirects bare new tabs and can be turned off", () => {
-  expect(run("", "light").replace).toHaveBeenCalledWith("start.html");
-  expect(run("", "light", false).replace).not.toHaveBeenCalled();
-  for (const search of ["?view=bookmarks", "?view=drive", "?q=test"])
-    expect(run(search, "light").replace).not.toHaveBeenCalled();
-  const { doc, setItem } = run("?view=settings", "light");
-  const field = doc.getElementById("startMode") as unknown as HTMLSelectElement;
-  expect(field.value).toBe("light");
-  field.value = "full";
-  field.dispatchEvent(new Event("change"));
-  expect(setItem).toHaveBeenCalledWith("davflare.newTabLayout", "full");
-});
+
 test("search respects host boundaries, tags, and recent visit eligibility", () => {
   const item = {
     id: "a",
@@ -77,18 +29,93 @@ test("search respects host boundaries, tags, and recent visit eligibility", () =
   );
 });
 
-test.each(["light", "full"])("first run remembers %s and deep-links to settings", layout => {
-  const html = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../extension/welcome.html"), "utf8");
-  const script = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../extension/welcome.js"), "utf8");
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const replace = vi.fn(), setItem = vi.fn();
-  new Function("document", "location", "localStorage", "navigator", script)(
-    doc, { replace }, { getItem: () => null, setItem }, { language: "zh-CN" },
-  );
-  const form = doc.querySelector("form")!;
-  (form.querySelector('input[value="' + layout + '"]') as HTMLInputElement).checked = true;
-  form.dispatchEvent(new Event("submit", { cancelable: true }));
-  expect(setItem).toHaveBeenCalledWith("davflare.newTabLayout", layout);
-  expect(replace).toHaveBeenCalledWith("bookmarks.html?view=settings");
-  expect(doc.documentElement.lang).toBe("zh-CN");
+// Each tab gets a separate copy of the shipped page scripts, sharing only
+// the browser storage area and the lock manager.
+function browser() {
+  const local = { get: vi.fn(async () => ({})), set: vi.fn(async (value) => {
+    await Promise.resolve();
+    local.get.mockResolvedValue(value);
+  }) };
+  let tail = Promise.resolve();
+  const locks = { request: vi.fn((_name: string, read: () => Promise<void>) => {
+    tail = tail.then(read);
+    return tail;
+  }) };
+  const client = {
+    getBookmarks: vi.fn(async () => ({ ok: true, etag: "e1", model: { bookmarks: ["remote"] } })),
+    pendingWrite: vi.fn(async (): Promise<null | {json:string}> => null),
+  };
+  function tab(instanceUrl = "remote") {
+    const state = { scope: instanceUrl, syncedAt: 0, model: { bookmarks: [] }, readOnly: true };
+    const env = {
+      state, navigator: { locks }, appState: { snapshots: { snapshots: [] } },
+      chrome: { storage: { local, onChanged: { addListener: vi.fn() } } },
+      LibraryTools: { scope: (cfg: { instanceUrl: string }) => cfg.instanceUrl },
+      Bookmarks: { normalizeModel: (model: unknown) => model, parseRemoteLibrary: (r: any) => r.model },
+      DavflareLocal: { url: "trial", config: { instanceUrl: "trial" } },
+      DavflareDav: { createDavClient: () => client },
+      readLibraryConfig: async () => ({ instanceUrl }),
+      loadSnapshots: async () => false, SiteIcons: { sync: vi.fn() },
+      CACHE_KEY: "bookmarksCache", inflightSync: 0, writingLibrary: false,
+      $: () => ({}), hideBanner: vi.fn(), showSkeleton: vi.fn(), renderAll: vi.fn(),
+      showBanner: vi.fn(), t: {}, Studio: { partial: () => "" },
+    };
+    const refresh = new Function(...Object.keys(env), cacheSource + "\n" + syncSource + "\nreturn refresh;")(...Object.values(env));
+    return { state, refresh };
+  }
+  return { tab, client, local, locks };
+}
+
+test("two cold opens share one read, while explicit refresh bypasses a fresh cache", async () => {
+  const { tab, client, locks } = browser();
+  const first = tab(), second = tab();
+  await Promise.all([first.refresh(), second.refresh()]);
+  expect(locks.request).toHaveBeenCalledTimes(2);
+  expect(client.getBookmarks).toHaveBeenCalledTimes(1);
+  expect(second.state.model.bookmarks).toEqual(["remote"]);
+  expect(second.state.readOnly).toBe(false);
+  await second.refresh(true);
+  expect(client.getBookmarks).toHaveBeenCalledTimes(2);
+});
+
+test("expired cache revalidates once even when the pair is unchanged", async () => {
+  const { tab, client, local } = browser();
+  local.get.mockResolvedValue({ bookmarksCache: {
+    scope: "remote", model: { bookmarks: ["cached"] }, syncedAt: Date.now() - 60000,
+    etag: "e1", pair: { html: "e1", metadata: "e2" },
+  } });
+  client.getBookmarks.mockResolvedValueOnce({ ok: true, notModified: true } as any);
+  await tab().refresh();
+  const next = tab();
+  await next.refresh();
+  expect(client.getBookmarks).toHaveBeenCalledTimes(1);
+  expect(client.getBookmarks).toHaveBeenCalledWith({ ifNoneMatch: "e1", pair: { html: "e1", metadata: "e2" } });
+  expect(next.state.model.bookmarks).toEqual(["cached"]);
+});
+
+test("pending changes override fresh cache, different libraries and local trials do not reuse it", async () => {
+  const { tab, client, locks } = browser();
+  await tab().refresh();
+  client.pendingWrite.mockResolvedValueOnce({ json: JSON.stringify({ bookmarks: ["draft"] }) });
+  const pending = tab();
+  await pending.refresh();
+  expect(pending.state.model.bookmarks).toEqual(["draft"]);
+  expect(pending.state.readOnly).toBe(true);
+  await tab("other").refresh();
+  await tab("trial").refresh();
+  expect(client.getBookmarks).toHaveBeenCalledTimes(3);
+  expect(locks.request).toHaveBeenCalledTimes(3);
+});
+
+test("a late 304 does not replace a newer cache written by the popup", async () => {
+  const { tab, client, local } = browser();
+  const old = { scope: "remote", model: { bookmarks: ["before"] }, syncedAt: Date.now() - 61000, etag: "old" };
+  const latest = { ...old, model: { bookmarks: ["after"] }, syncedAt: Date.now(), etag: "new" };
+  local.get.mockResolvedValueOnce({ bookmarksCache: old }).mockResolvedValue({ bookmarksCache: latest });
+  client.getBookmarks.mockResolvedValueOnce({ ok: true, notModified: true } as any);
+  await tab().refresh();
+  expect(local.set).not.toHaveBeenCalled();
+  const next = tab();
+  await next.refresh();
+  expect(next.state.model.bookmarks).toEqual(["after"]);
 });

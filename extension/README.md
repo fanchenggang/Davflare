@@ -14,7 +14,7 @@ Switching modes keeps libraries separate. After connecting a server, choose More
 
 ### Chrome Web Store build
 
-Run `npm run package:store` to create one new-tab extension. Choose Full library or Quick access at installation and switch under Settings → New tab. Disable the extension in Chrome to restore the previous new tab. PDF uploads skip thumbnail generation in the extension. Re-enter legacy Davflare credentials that were not bound to a server. [Privacy policy](../docs/extension-privacy.md) · [Submission materials](../docs/chrome-store/README.md)
+Run `npm run package:store` to create one new-tab extension. Installation opens Settings. After setup, each new tab opens the full library. Disable the extension in Chrome to restore the previous new tab. PDF uploads skip thumbnail generation in the extension. Re-enter legacy Davflare credentials that were not bound to a server. [Privacy policy](../docs/extension-privacy.md) · [Submission materials](../docs/chrome-store/README.md)
 
 ### Davflare mode
 
@@ -44,7 +44,7 @@ One zip on the GitHub Release: `davflare-extension.zip` (toolbar + in-shell sett
 - The popup can update existing entries and optionally capture the visible area as a cover. Check for sensitive content before syncing. Optional on-device summaries require an available browser Summarizer model. Click suggested keywords to add tags. First matching rule wins, for example `github.com | Dev | Git,Code` or `#keyword | Folder | Tag`.
 - New saves queue locally on network errors. The extension retries at startup, when the popup or library opens, and when an open library comes online. Inspect or discard drafts under Tools. Review conflicts before making edits again. HTML and JSON writes are separate. If only HTML was saved, reopen the library and choose Retry. The extension keeps a pending copy per instance, user and folder, checks the remote version and retries only the JSON write. Export the pending copy if a conflict occurs. Keep the page open if local storage is full. Older clients may drop covers and reading status when writing.
 - Deploy the updated web app and enable WebDAV to open Bookmarks from desktop or mobile navigation. Match your extension folder (default `bookmarks`). Hide this browser’s entry in Settings. Icon grid and compact published navigation layouts also require the updated server.
-- Optional build: `bash scripts/package-bookmark-newtab.sh` creates `dist-extension/davflare-bookmark-newtab.zip`. New tabs open the full bookmark library by default. Choose Quick access under Settings → New tab for a lightweight page with pinned links, reading queue, recent visits and search across all bookmarks. Try `site:example.org keyword` and use Arrow Down to focus the first match. The standard package leaves your new tab unchanged. Choose one version. A separate installation path has its own local settings.
+- Optional build: `bash scripts/package-bookmark-newtab.sh` creates `dist-extension/davflare-bookmark-newtab.zip`. New tabs open the full bookmark library. Search for `site:example.org keyword` and press Enter to open the first result, Arrow Down to focus the first, or Arrow Up to focus the last. The standard package leaves your new tab unchanged. Choose one version. A separate installation path has its own local settings.
 
 ## Historical library screenshots (round 3 redesign)
 

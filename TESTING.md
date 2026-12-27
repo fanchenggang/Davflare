@@ -31,7 +31,7 @@
 
 ### 网盘和插件共用书签库
 
-`extension/bookmarks.html` 决定两端页面结构和脚本顺序。Vite 用 `scripts/library-document.ts` 为 Web 生成引用同一批静态资源的文档，跳过插件启动路由、凭据、赞助和内嵌网盘入口。Web 在同源 `srcdoc` 中加载页面，由 `src/BookmarkLibrary.tsx` 传入当前账号的请求方法、主题、目录和返回操作。网盘保留原有页面防嵌入响应头。扩展仍直接打开打包后的 HTML。
+`extension/bookmarks.html` 决定两端页面结构和脚本顺序。Vite 用 `scripts/library-document.ts` 为 Web 生成引用同一批静态资源的文档，跳过插件凭据和赞助脚本。插件仅在进入网盘时加载内嵌网盘入口。Web 在同源 `srcdoc` 中加载页面，由 `src/BookmarkLibrary.tsx` 传入当前账号的请求方法、主题、目录和返回操作。网盘保留原有页面防嵌入响应头。扩展仍直接打开打包后的 HTML。
 
 `npm test -- BookmarkLibrary extensionTheme` 覆盖共享脚本、目录隔离、编辑冲突、部分写入和万条列表。跨端浏览器回归需要 Playwright、Chrome for Testing 和 unzip。设置 `PW` 为 Playwright 模块路径，`CHROMIUM` 为浏览器可执行文件路径，执行以下命令。可选的 `SHOTS` 指向已有截图目录。
 

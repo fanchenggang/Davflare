@@ -117,9 +117,9 @@ async function main() {
     await ctx.close();
     await launch();
     assert.equal(await page.inputValue("#storageMode"), "local");
-    await page.goto(base + "start.html");
-    await page.fill("#query", "sample");
-    await page.locator("#links a").first().waitFor();
+    await page.goto(base + "bookmarks.html?view=bookmarks");
+    await page.fill("#search", "sample");
+    await page.locator(".cardMain[href], .rowLink[href]").first().waitFor();
     await page.goto(base + "finder.html");
     await page.fill("#term", "sample");
     await page.locator("#results a").first().waitFor();

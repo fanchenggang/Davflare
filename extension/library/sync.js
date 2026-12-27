@@ -103,66 +103,16 @@ const { refresh, persist } = (() => {
         Studio.setScope(scope);
         state.scope=scope;globalThis.updateCollectionScope?.().catch(()=>{});state.pending=null;state.etag=null;state.pair=undefined;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
       }
-      const initial = globalThis.driveLibrary?.takeInitial();
-      const pending = state.pending || await made.client.pendingWrite();
-      if (scope !== state.scope) return;
-      if (pending) {
-        state.model = Bookmarks.normalizeModel(JSON.parse(pending.json));
-        showRecovery(pending, !state.pendingVolatile);
-        renderAll();
-        return;
+      // Only coalesce remote extension startup. Manual refresh, recovery,
+      // local IndexedDB and the Web library keep their own consistency rules.
+      const reuse = opening && !forceIcons && !globalThis.driveLibrary &&
+        made.cfg.instanceUrl !== DavflareLocal.url;
+      const read = () => readLibrary(made, scope, opening, forceIcons, reuse);
+      if (reuse && navigator.locks) {
+        await navigator.locks.request("davflare.start." + scope, read);
+      } else {
+        await read();
       }
-      // Pending writes take precedence. Only prime an unopened library, never
-      // reapply old validators during conflict recovery or an explicit refresh.
-      if (opening && globalThis.driveLibrary && !state.syncedAt && !state.etag) {
-        const cached = driveLibrary.cache.read();
-        if (cached) {
-          state.model = Bookmarks.normalizeModel(cached.model);
-          state.etag = cached.etag;
-          state.pair = cached.pair;
-          state.syncedAt = cached.syncedAt;
-          state.bytes = cached.bytes;
-          renderAll();
-        }
-      }
-      var getOpts = state.etag ? { ifNoneMatch: state.etag, pair: state.pair } : {};
-      const request = initial && !state.etag
-        ? initial.then(result => result || made.client.getBookmarks(getOpts))
-        : made.client.getBookmarks(getOpts);
-      // Fetch the snapshot index once per refresh, off the critical path.
-      const hadSnapshots = appState.snapshots.snapshots.length;
-      loadSnapshots(made).then(ok => {
-        if (ok && state.scope === scope && state.syncedAt && (hadSnapshots || appState.snapshots.snapshots.length)) renderItems();
-      }).catch(() => {});
-      var res = await request;
-      if(scope!==state.scope)return;
-      if (!res.ok) {
-        showLibraryError(res.kind);
-        renderAll();
-        return;
-      }
-      if (!res.notModified && !res.missing && !res.etag) {
-        showLibraryError("conflict");
-        renderAll();
-        return;
-      }
-      state.unavailable = false;
-      if (res.notModified) {
-        hideBanner();
-        SiteIcons.sync(made, forceIcons === true);
-        if (globalThis.driveLibrary && !document.querySelector("#cards .skel, #rows .skel")) renderSyncInfo();
-        else renderAll();
-        return;
-      }
-      // Loading a library must never permanently delete trashed bookmarks.
-      state.model = Bookmarks.parseRemoteLibrary(res);
-      state.etag = res.etag; state.pair = res.pair;
-      state.bytes = (res.html || "").length + (res.jsonText || "").length;
-      state.syncedAt = Date.now();
-      saveCache();
-      hideBanner();
-      renderAll();
-      SiteIcons.sync(made, forceIcons === true);
     } catch (err) {
       showLibraryError("network");
       renderAll();
@@ -171,6 +121,84 @@ const { refresh, persist } = (() => {
       lockEdits(state.unavailable || inflightSync > 0);
       flushTrialRevision();
     }
+  }
+
+  async function readLibrary(made, scope, opening, forceIcons, reuse) {
+    if (scope !== state.scope) return;
+    const initial = globalThis.driveLibrary?.takeInitial();
+    const pending = state.pending || await made.client.pendingWrite();
+    if (scope !== state.scope) return;
+    if (pending) {
+      state.model = Bookmarks.normalizeModel(JSON.parse(pending.json));
+      showRecovery(pending, !state.pendingVolatile);
+      renderAll();
+      return;
+    }
+    // Fetch the snapshot index once per refresh, off the critical path.
+    const hadSnapshots = appState.snapshots.snapshots.length;
+    loadSnapshots(made).then(ok => {
+      if (ok && state.scope === scope && state.syncedAt && (hadSnapshots || appState.snapshots.snapshots.length)) renderItems();
+    }).catch(() => {});
+    if (reuse) {
+      const fresh = await renderFromCache(scope);
+      if (scope !== state.scope) return;
+      if (fresh) {
+        state.unavailable = false;
+        return;
+      }
+    }
+    // Pending writes take precedence. Only prime an unopened library, never
+    // reapply old validators during conflict recovery or an explicit refresh.
+    if (opening && globalThis.driveLibrary && !state.syncedAt && !state.etag) {
+      const cached = driveLibrary.cache.read();
+      if (cached) {
+        state.model = Bookmarks.normalizeModel(cached.model);
+        state.etag = cached.etag;
+        state.pair = cached.pair;
+        state.syncedAt = cached.syncedAt;
+        state.bytes = cached.bytes;
+        renderAll();
+      }
+    }
+    var getOpts = state.etag ? { ifNoneMatch: state.etag, pair: state.pair } : {};
+    const request = initial && !state.etag
+      ? initial.then(result => result || made.client.getBookmarks(getOpts))
+      : made.client.getBookmarks(getOpts);
+    var res = await request;
+    if (scope !== state.scope) return;
+    if (!res.ok) {
+      showLibraryError(res.kind);
+      renderAll();
+      return;
+    }
+    if (!res.notModified && !res.missing && !res.etag) {
+      showLibraryError("conflict");
+      renderAll();
+      return;
+    }
+    state.unavailable = false;
+    if (res.notModified) {
+      // A validated pair is fresh too. Publish before releasing the lock.
+      if (!globalThis.driveLibrary && made.cfg.instanceUrl !== DavflareLocal.url) {
+        await markCacheValidated(scope);
+        if (scope !== state.scope) return;
+      }
+      hideBanner();
+      SiteIcons.sync(made, forceIcons === true);
+      if (globalThis.driveLibrary && !document.querySelector("#cards .skel, #rows .skel")) renderSyncInfo();
+      else renderAll();
+      return;
+    }
+    // Loading a library must never permanently delete trashed bookmarks.
+    state.model = Bookmarks.parseRemoteLibrary(res);
+    state.etag = res.etag; state.pair = res.pair;
+    state.bytes = (res.html || "").length + (res.jsonText || "").length;
+    state.syncedAt = Date.now();
+    await saveCache();
+    if (scope !== state.scope) return;
+    hideBanner();
+    renderAll();
+    SiteIcons.sync(made, forceIcons === true);
   }
 
   async function persist(onPartial) {

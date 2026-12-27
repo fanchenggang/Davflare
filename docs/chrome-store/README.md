@@ -1,6 +1,6 @@
 # Davflare Chrome 网上应用店提交材料
 
-商店只维护一个条目。安装会替换新标签页，首次打开引导选择完整书签库或轻量首页，在设置里可以切换。更新不会再次弹出引导。安装包不修改默认搜索引擎。
+商店只维护一个条目。安装会替换新标签页，首次安装直接进入设置。更新不会再次弹出引导。安装包不修改默认搜索引擎。
 
 在仓库根目录运行 `npm ci` 和 `npm run package:store`，向[开发者后台](https://chrome.google.com/webstore/devconsole)上传 `dist-extension/chrome-store/davflare-chrome-store.zip`。保留现有 GitHub Release 的独立打包流程。不要上传整个资料目录或旧版 ZIP。
 
@@ -17,12 +17,12 @@
 
 ## 中文商店详情
 
-Davflare 会替换 Chrome 的新标签页，让你打开新标签就能找回收藏。首次安装可选完整书签库或轻量首页，之后可在「设置 → 新标签页」切换。
+Davflare 会替换 Chrome 的新标签页，让你打开新标签就能找回收藏。首次安装直接进入设置，配置后新标签页打开书签库。
 
 默认推荐连接自己的 Davflare 实例，其次可选择独立 WebDAV。没有服务器也可选择「本地体验」，仅保存在当前浏览器，卸载前请导出 JSON 备份。扩展不提供托管空间。远程服务器需支持 HTTPS，独立 WebDAV 需支持 Basic 认证、MKCOL、ETag 和条件写入。
 
 • 完整书签库支持文件夹、标签、备注、拼音和站点搜索，能查看重复项、稍后阅读和回收站。
-• 轻量首页显示置顶、待读和最近打开的书签。搜索范围覆盖整个书签库。
+• 可按置顶、待读和最近访问筛选书签。搜索时按回车打开首条结果。
 • 用工具栏、右键菜单或快捷键收藏页面，保存选中文字和图片链接，也可主动保存页面封面或快照。
 • 把一组标签页保存为工作区，需要时再打开。地址栏输入 df 和空格可搜索本机缓存。
 • 可按需授权导入或写回 Chrome 书签。Davflare 模式还支持访问同一实例的网盘和发布导航站。
@@ -31,12 +31,12 @@ Davflare 会替换 Chrome 的新标签页，让你打开新标签就能找回收
 
 ## English store description
 
-Davflare replaces Chrome’s new tab page with your searchable bookmark library. Choose Full library or Quick access when you install it. Change the layout later under Settings → New tab.
+Davflare replaces Chrome’s new tab page with your searchable bookmark library. Installation opens Settings so you can connect your library.
 
 Connect your own Davflare instance (recommended) or use standalone WebDAV. Select Local trial to try the library in this browser without a server. Export a JSON backup before uninstalling. Hosting is not included. Remote servers require HTTPS. Standalone WebDAV must support Basic authentication, MKCOL, ETags and conditional writes.
 
 • Organize bookmarks with folders, tags, notes and a reading queue. Find duplicates or recover deleted links from the trash.
-• Open pinned and recently used links in Quick access, or search the entire library by title, tag or domain.
+• Find pinned or recently visited links. Press Enter in search to open the first match.
 • Save a page from the toolbar or context menu. Clip selected text or image links, and capture a cover or page snapshot when needed.
 • Save tabs as a workspace and restore them together. Type df followed by a space in the address bar to search the local cache.
 • Import or write Chrome bookmarks after granting permission. Davflare mode also lets you access files and publish a link directory on the same instance.
@@ -74,9 +74,9 @@ Make a user-controlled bookmark library available on the new tab page so users c
 
 For a server-free test, choose Local trial in Settings, click Start local trial, then follow steps 2–4 to verify persistence after reopening. To test sync, use your own Davflare instance. All features are free to use without a hosted account. Please use an isolated test server and a disposable browser profile. The public website demo is not a WebDAV server.
 
-1. Install the extension. Choose Quick access and continue to Settings. Select Davflare, enter the test server origin, set the directory to cws-test and choose Bookmark library. Enter the test credentials. Click Test connection, grant only this server and save.
-2. Visit https://example.org/ and use the toolbar popup to save the page with the tag Sample. Open a new tab and search for Sample. Open Full library, edit the note and reload to verify sync.
-3. In Settings → New tab, select Full library. Open another new tab and confirm that the library opens directly. No external AI key, import permission or public sharing is required.
+1. Install the extension. Settings opens automatically. Select Davflare, enter the test server origin, set the directory to cws-test and choose Bookmark library. Enter the test credentials. Click Test connection, grant only this server and save.
+2. Visit https://example.org/ and use the toolbar popup to save the page with the tag Sample. Open a new tab and search for Sample. Edit the note and reload to verify sync.
+3. Open another new tab and confirm that the library opens directly. No external AI key, import permission or public sharing is required.
 4. Delete the test bookmark and empty the test trash. Revoke the server permission or remove the extension.
 
 If no remote test account is available, a local Davflare instance can be run on a disposable computer with Git and Node.js 24. The commands use an isolated temporary directory, local storage and a random local password. No Cloudflare login or deployment is required.

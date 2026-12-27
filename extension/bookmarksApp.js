@@ -21,7 +21,6 @@ initTheme();
 Studio.init();
 wireEvents();
 window.addEventListener("resize", onMasonryResize);
-renderFromCache();
 // 主页初始视图：显式 ?view= 优先；否则跟随「插件主页默认视图」设置
 // （resolveToolbarTarget 在未配置实例时指向 settings，保持先配置后使用）。
 void (async function () {

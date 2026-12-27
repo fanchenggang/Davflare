@@ -14,7 +14,7 @@ node - "$appdir/build/qa" <<'JS'
 const fs = require('node:fs');
 // The loopback fixture supplies its own temporary test account.
 fs.writeFileSync(process.argv[2] + "/credentials.js", 'const DavflareCredentials = { read: async () => JSON.parse(sessionStorage.getItem("qa-config")) };');
-for (const file of ['bookmarks.html','popup.html','start.html']) {
+for (const file of ['bookmarks.html','popup.html']) {
   const f = process.argv[2] + "/" + file;
   if (fs.existsSync(f)) fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('<head>', '<head><script src="fixture.js"></script>'));
 }
