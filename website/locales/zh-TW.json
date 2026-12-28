@@ -1,0 +1,272 @@
+{
+  "site": {
+    "guidesTitle": "部署、同步與網站發布指南",
+    "demoTitle": "線上體驗自架雲端硬碟",
+    "demoIntro": "在瀏覽器預覽檔案、分享資料夾或還原誤刪的檔案，無須註冊。",
+    "deployTitle": "透過 Cloudflare R2 或 Docker 和 S3 部署",
+    "deployIntro": "選用 Cloudflare Workers 與 R2，或以 Docker 連接相容於 S3 的儲存空間。",
+    "heading": "開源自架雲端硬碟與書籤管理工具",
+    "title": "自架雲端硬碟與書籤管理，支援 Cloudflare R2 和 S3",
+    "intro": "用 Cloudflare R2 或 Docker 搭配 S3 架設個人雲端硬碟。一次搜尋檔案與書籤，透過 WebDAV 同步 Obsidian 筆記，分享相簿。免註冊即可試用。",
+    "tryDemo": "線上體驗",
+    "selfHost": "自行部署",
+    "extension": "瀏覽器擴充功能",
+    "workspace": "工作區",
+    "bookmarks": "書籤",
+    "share": "分享",
+    "dark": "深色模式",
+    "screenshots": "產品畫面",
+    "openDemo": "開啟互動示範",
+    "readGuide": "閱讀指南",
+    "allFeatures": "所有功能",
+    "license": "開放原始碼 · MIT 授權",
+    "hero": "你的私有雲，由你掌握。",
+    "sandbox": "無須註冊，示範檔案僅存於此分頁。",
+    "workflow": "體驗操作",
+    "collection": "分享精選集合",
+    "find": "一起搜尋檔案與書籤",
+    "merge": "預覽書籤合併",
+    "album": "查看分享的相簿",
+    "steps": "操作步驟",
+    "explore": "探索其他功能",
+    "faq": "常見問題",
+    "featuresTitle": "Davflare 可以做什麼？",
+    "start": "入門指南",
+    "support": "支持 Davflare",
+    "supportText": "所有功能都免費。個人贊助者可取得紀念徽章與暮光配色。歡迎先體驗精選集合。",
+    "tryCollections": "體驗精選集合",
+    "companies": "企業贊助",
+    "companyText": "請透過贊助表單聯絡維護者。經雙方確認後，可於此處及 README 列出名稱與連結。私人工作區與分享頁面不放置廣告。",
+    "discuss": "洽詢企業贊助",
+    "before": "開始前須知",
+    "sponsorQ": "使用 Davflare 需要贊助嗎？",
+    "sponsorA": "所有功能以 MIT 授權免費提供。贊助完全自願，請選擇金額和轉帳方式並填寫電子郵件，以便接收說明。",
+    "sponsor": "贊助作者",
+    "accountQ": "需要 Cloudflare 帳號嗎？",
+    "accountA": "使用 Workers 或 Pages 搭配 R2 時才需要。Docker 使用自己的伺服器與相容於 S3 的儲存空間。線上體驗無須帳號。",
+    "extensionQ": "能單獨使用擴充功能嗎？",
+    "extensionA": "可以，連接既有的 WebDAV 伺服器即可同步書籤。",
+    "storageQ": "如何限制儲存用量？",
+    "storageA": "請在設定中指定容量上限。請求與其他服務仍可能產生費用。",
+    "pricing": "R2 計價方式",
+    "connect": "連接 GitHub 並將私有 R2 儲存貯體繫結為 BUCKET。儲存與請求可能產生費用。",
+    "deployCta": "部署到 Cloudflare",
+    "docker": "在自己的伺服器執行 Docker Compose。請準備專用的私有 S3 相容儲存貯體和存取憑證。",
+    "dockerGuide": "Docker 部署指南",
+    "checkBuild": "在本機檢查 Workers 建置",
+    "prerequisites": "先安裝 Git 和 Node.js 24，以下命令只檢查建置，不會建立雲端資源。",
+    "copy": "複製命令",
+    "secret": "發布前請核對儲存貯體名稱，將 WEBDAV_USERNAME 和 WEBDAV_PASSWORD 設為密鑰。登入後開啟 /#/setup 確認儲存空間和 WebDAV。",
+    "walkthrough": "Workers 圖文指南",
+    "migration": "Workers 設定與移轉",
+    "wizard": "Pages 部署精靈",
+    "resetHint": "本機示範 · 重新整理即可重設，不會上傳檔案。",
+    "complete": "體驗完成。繼續探索，或建立自己的雲端硬碟。",
+    "deploy": "部署",
+    "star": "在 GitHub 加星號",
+    "theme": "佈景主題",
+    "reset": "重設",
+    "upload": "上傳",
+    "search": "搜尋",
+    "placeholder": "搜尋檔案與書籤",
+    "close": "關閉",
+    "features": "功能",
+    "guides": "指南",
+    "sponsorNav": "❤️ 贊助",
+    "privacy": "僅統計網站匿名事件次數，不收集搜尋詞或檔案資料。",
+    "guideCenter": "指南中心",
+    "guideIntro": "設定雲端硬碟、同步筆記與書籤，並發布第一個網站。每篇指南均附檢查方法。",
+    "crumb": "導覽路徑",
+    "related": "相關指南",
+    "allGuides": "所有指南",
+    "handbook": "Davflare 使用指南",
+    "subjects": "主題",
+    "browse": "依主題瀏覽",
+    "toc": "本頁目錄",
+    "download": "下載擴充功能",
+    "install": "部署 Davflare",
+    "helpful": "這篇指南有幫助嗎？",
+    "language": "語言",
+    "copied": "已複製",
+    "manual": "請手動複製",
+    "deployCategory": "部署與儲存",
+    "syncCategory": "同步與移轉",
+    "publishCategory": "發布與自動化"
+  },
+  "demo": {
+    "files": "檔案",
+    "bookmarks": "書籤",
+    "trash": "資源回收筒",
+    "setup": "R2 部署手冊.md",
+    "setupText": "建立 R2 儲存貯體並在 Worker 中繫結為 BUCKET。",
+    "storage": "物件儲存",
+    "notes": "旅行手記",
+    "deleteHint": "試著刪除此檔案，再從資源回收筒還原。",
+    "unavailable": "無法預覽此類檔案",
+    "recipient": "收件者預覽 · 僅此分頁可見，不會建立公開連結。",
+    "searchTrash": "搜尋資源回收筒",
+    "searchAll": "搜尋檔案與書籤",
+    "results": "搜尋結果",
+    "share": "分享",
+    "restore": "還原",
+    "remove": "移至資源回收筒",
+    "empty": "尚無項目",
+    "collections": "精選集合",
+    "choose": "挑選私人旅行集合中要分享的內容，訂房紀錄預設為私人。",
+    "openTrip": "開啟京都之旅",
+    "search": "搜尋",
+    "find": "同時找出部署手冊和官方文件。",
+    "searchR2": "搜尋 R2",
+    "organize": "整理書籤",
+    "duplicate": "重複的連結多了一個標籤，請先確認合併結果。",
+    "review": "預覽匯入",
+    "album": "分享相簿",
+    "visible": "確認收件者可以看到哪些檔案。",
+    "preview": "預覽收件頁",
+    "openNote": "請在結果中開啟 R2 部署手冊.md。",
+    "tags": "標籤",
+    "keep": "保留原備註",
+    "apply": "確認合併",
+    "albumTitle": "Davflare · 分享的相簿",
+    "sample": "收件者視角 · 僅含範例，不會建立公開連結。",
+    "workspace": "工作區",
+    "library": "書籤庫",
+    "night": "夜間模式",
+    "finishPreview": "完成預覽",
+    "trip": "京都之旅",
+    "arashiyama": "嵐山 ",
+    "walk": "健行指南",
+    "food": "美食地圖",
+    "booking": "訂房紀錄.pdf",
+    "edit": "返回選取",
+    "visitor": "訪客預覽",
+    "finish": "完成體驗",
+    "selected": "僅顯示所選項目，不會建立公開連結。",
+    "private": "私人集合 · 選取要分享的項目。",
+    "items": {
+      "other": "{count} 個項目"
+    }
+  },
+  "topics": {
+    "cloudflare-r2-drive": {
+      "seo": "用 Cloudflare R2 自架雲端硬碟與分享檔案",
+      "title": "Cloudflare R2 雲端硬碟",
+      "intro": "用 Workers 管理私有 R2 儲存貯體，設定分享期限與密碼，讓收件者預覽檔案或下載 ZIP。",
+      "steps": [
+        "部署 Workers 並將 R2 繫結為 BUCKET。",
+        "上傳資料夾後選擇分享，設定期限及密碼。",
+        "用無痕視窗開啟連結，核對可見檔案。"
+      ],
+      "faq": [
+        [
+          "要公開儲存貯體嗎？",
+          "保持私有。由 Davflare 控制下載次數，使用後可撤銷連結。"
+        ],
+        [
+          "可以使用自己的伺服器嗎？",
+          "可用 Docker Compose 搭配 S3，先測試條件寫入與分段上傳。"
+        ]
+      ]
+    },
+    "obsidian-sync": {
+      "seo": "透過 WebDAV 同步 Obsidian 與發布筆記",
+      "title": "Obsidian 同步",
+      "intro": "使用 Remotely Save 透過 WebDAV 同步筆記庫，選取部分筆記發布成網站。",
+      "steps": [
+        "備份筆記庫，在 Remotely Save 填入 /webdav/ 網址。",
+        "逐台同步並確認測試筆記。",
+        "發布前設定獨立的 SITES_HOST 並檢查圖片。"
+      ],
+      "faq": [
+        [
+          "另一台裝置的筆記庫為何是空的？",
+          "確認遠端基礎目錄一致，且第一台裝置已完成上傳。"
+        ],
+        [
+          "同步後筆記會公開嗎？",
+          "同步只更新硬碟。發布時才會公開所選筆記，請先檢查連結和圖片。"
+        ]
+      ]
+    },
+    "webdav": {
+      "seo": "用 R2 或 S3 自架 WebDAV 伺服器",
+      "title": "WebDAV 連線",
+      "intro": "以 HTTPS 連接 rclone、檔案管理員或同步工具，跨裝置存取 R2 或 S3。",
+      "steps": [
+        "在設定開啟 WebDAV，於網址加上 /webdav/。",
+        "在用戶端輸入帳號及密碼。",
+        "建立測試檔案，在網頁版確認。"
+      ],
+      "faq": [
+        [
+          "該填哪個網址？",
+          "請從 WebDAV 面板複製 HTTPS 網址。公開圖片網域不支援。"
+        ],
+        [
+          "發生 413 怎麼辦？",
+          "單一檔案須小於 100 MB。更大檔案請由網頁版分段上傳。"
+        ]
+      ]
+    },
+    "bookmark-manager": {
+      "seo": "自架書籤管理與 WebDAV 跨瀏覽器同步",
+      "title": "瀏覽器書籤",
+      "intro": "在 Chrome 儲存、標記與搜尋書籤，透過 Davflare 或獨立 WebDAV 同步。",
+      "steps": [
+        "下載標準版或取代新分頁的版本。",
+        "連線到 Davflare 或 WebDAV。",
+        "以 Alt+Shift+S 儲存，再用 Alt+Shift+F 搜尋。"
+      ],
+      "faq": [
+        [
+          "沒有硬碟也能用嗎？",
+          "本機模式會儲存在目前的瀏覽器設定檔。跨裝置請使用相同的 WebDAV 目錄。"
+        ],
+        [
+          "會更動 Chrome 的書籤嗎？",
+          "書籤庫獨立運作。自行匯入後可匯出 HTML，另存 JSON 可保留備註和標籤。"
+        ]
+      ]
+    },
+    "image-hosting": {
+      "seo": "Cloudflare R2 圖床與 PicGo 上傳",
+      "title": "Markdown 圖片",
+      "intro": "以自己的網域代管圖片。貼上螢幕截圖或用 PicGo 上傳，複製公開網址。",
+      "steps": [
+        "設定獨立網域 SITES_HOST 並啟用圖片代管。",
+        "貼上可公開的圖片。",
+        "複製 Markdown 連結，用無痕視窗驗證。"
+      ],
+      "faq": [
+        [
+          "上傳與顯示共用網域嗎？",
+          "上傳使用雲端硬碟位址，公開連結使用 SITES_HOST。"
+        ],
+        [
+          "需要登入才能看圖嗎？",
+          "取得連結的人都能看，私人圖片請放入一般私有資料夾。"
+        ]
+      ]
+    },
+    "mcp": {
+      "seo": "用 Claude 和 Cursor 透過 MCP 管理檔案",
+      "title": "MCP 與 AI 助手",
+      "intro": "用 MCP 連接 Claude 或 Cursor，搜尋檔名並在移動前檢視建議。",
+      "steps": [
+        "啟用 API 金鑰與 MCP，建立專用金鑰。",
+        "將設定匯入信任的用戶端，妥善保管密鑰。",
+        "請助手列出一個資料夾內的 PDF 名稱與大小。"
+      ],
+      "faq": [
+        [
+          "如何驗證？",
+          "先用測試檔案和網頁版比對，確認後再允許變更。"
+        ],
+        [
+          "如何中斷單一用戶端？",
+          "每個用戶端使用不同金鑰。撤銷該金鑰並移除設定。"
+        ]
+      ]
+    }
+  }
+}

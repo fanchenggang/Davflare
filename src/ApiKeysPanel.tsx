@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { alpha } from "@mui/material/styles";
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useMemo, useState } from "react";
@@ -39,7 +40,7 @@ import {
 } from "./app/apikeys";
 import { useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
-import { strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { ApiKeyInfo } from "./app/types";
 import { errorMessage } from "./app/utils";
 
@@ -48,7 +49,7 @@ function formatExpiry(expiresAt: string | null) {
   const date = new Date(expiresAt);
   if (Number.isNaN(date.getTime())) return strings.apiNever;
   const expired = date.getTime() <= Date.now();
-  return `${expired ? translate("expiredPrefix") : ""}${date.toLocaleString()}`;
+  return `${expired ? translate("expiredPrefix") : ""}${date.toLocaleString(getLocale())}`;
 }
 
 function formatLastUsed(lastUsedAt?: string | null) {
@@ -56,7 +57,7 @@ function formatLastUsed(lastUsedAt?: string | null) {
   const date = new Date(lastUsedAt);
   return Number.isNaN(date.getTime())
     ? strings.apiNeverUsed
-    : date.toLocaleString();
+    : date.toLocaleString(getLocale());
 }
 
 function ApiKeysPanel({
@@ -78,7 +79,7 @@ function ApiKeysPanel({
   const [created, setCreated] = useState<(ApiKeyInfo & { key: string }) | null>(
     null
   );
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const origin = typeof window === "undefined" ? "" : getApiBase();
   const { flags } = useFeatures();
   const usageKey = created?.key || "<apiKey>";
   const includeMcp = flags.mcp && flags.apiKey;
@@ -230,7 +231,7 @@ function ApiKeysPanel({
                 />
                 <Button
                   variant="contained"
-                  disabled={creating}
+                  loading={creating}
                   onClick={handleCreate}
                   startIcon={<VpnKeyIcon />}
                 >

@@ -15,9 +15,9 @@ var DavflareQuickSave = (function () {
    * may reject (quota / serialization). Never let that abort the WebDAV PUT —
    * the popup path already ignores storage errors the same way.
    */
-  async function safeWriteCache(writeCache, model, etag) {
+  async function safeWriteCache(writeCache, model, etag, pair) {
     try {
-      await writeCache(model, etag);
+      await writeCache(model, etag, pair);
     } catch (err) {
       /* ignore — remote write must still proceed */
     }
@@ -62,6 +62,8 @@ var DavflareQuickSave = (function () {
     // Optional edge-panel fields (round 4); junk values are normalized away
     // by sanitizeBookmark inside addBookmark.
     var entry = {
+      ...(page.cover ? {cover:page.cover}:{}),
+      ...(page.reading ? {reading:page.reading}:{}),
       title: title,
       url: url,
       added: added,
@@ -76,19 +78,21 @@ var DavflareQuickSave = (function () {
 
     if (cachedModel) {
       var early = Bookmarks.addBookmark(cachedModel, entry);
-      if (!early.added) {
+      if (early.overflow) return { ok: false, kind: "tagLimit" };
+      if (!early.added && !early.merged) {
         return { ok: true, status: "exists" };
       }
 
       // Fast path: PUT against the cached etag (If-Match). Conflict → re-GET.
       if (cachedEtag) {
         var putCached = await client.putBookmarks({
-          html: Bookmarks.serializeHtml(early.model),
+          html: client.localFirst ? undefined : Bookmarks.serializeHtml(early.model),
           json: Bookmarks.modelToJsonText(early.model),
-          etag: cachedEtag,
+          etag: cachedEtag, pair: cache.pair,
         });
+        if (putCached.jsonSaved===false) return {ok:false,kind:"partial"};
         if (putCached.ok) {
-          await safeWriteCache(writeCache, early.model, putCached.etag || null);
+          await safeWriteCache(writeCache, early.model, putCached.etag || null, putCached.pair);
           return { ok: true, status: early.restored ? "restored" : "saved" };
         }
         if (putCached.kind !== "conflict") {
@@ -123,20 +127,22 @@ var DavflareQuickSave = (function () {
       // Keep cache etag aligned with what we just observed remotely, even
       // before the PUT — so a later conflict path does not re-use a stale
       // If-Match from bookmarksCache. Best-effort: never block the PUT (#73).
-      await safeWriteCache(writeCache, model, res.etag || null);
+      await safeWriteCache(writeCache, model, res.etag || null, res.pair);
 
       var add = Bookmarks.addBookmark(model, entry);
-      if (!add.added) {
+      if (add.overflow) return { ok: false, kind: "tagLimit" };
+      if (!add.added && !add.merged) {
         return { ok: true, status: "exists" };
       }
 
       var put = await client.putBookmarks({
-        html: Bookmarks.serializeHtml(add.model),
+        html: client.localFirst ? undefined : Bookmarks.serializeHtml(add.model),
         json: Bookmarks.modelToJsonText(add.model),
-        etag: res.etag || null,
+        etag: res.etag || null, pair: res.pair,
       });
+      if (put.jsonSaved===false) return {ok:false,kind:"partial"};
       if (put.ok) {
-        await safeWriteCache(writeCache, add.model, put.etag || null);
+        await safeWriteCache(writeCache, add.model, put.etag || null, put.pair);
         return { ok: true, status: add.restored ? "restored" : "saved" };
       }
       if (put.kind !== "conflict") {

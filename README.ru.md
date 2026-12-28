@@ -1,0 +1,58 @@
+# Davflare
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · **Русский**
+
+**Файлы и закладки в вашем собственном облаке.**
+
+Разверните Davflare на Cloudflare Workers и R2. Синхронизируйте файлы по WebDAV или сохраняйте закладки и ищите их локально в расширении браузера.
+
+[Официальный сайт](https://davflare.com/ru/) · [Демонстрация](https://davflare.com/ru/demo/) · [Инструкция](https://davflare.com/ru/deploy/) · [Скачать](https://github.com/fanchenggang/Davflare/releases/latest)
+
+**Руководства**　[Запуск на R2](https://davflare.com/ru/guides/deploy-cloudflare-workers/) · [Подключение rclone](https://davflare.com/ru/guides/webdav-server/) · [Синхронизация Obsidian](https://davflare.com/ru/guides/obsidian-remotely-save/) · [Закладки Chrome и Edge](https://davflare.com/ru/guides/webdav-bookmark-sync/) · [Ошибки WebDAV](https://davflare.com/ru/guides/webdav-errors/)
+
+## Быстрый старт
+
+Установите Git и Node.js 24 и выполняйте команды в корне проекта. Данные хранятся в выбранном вами закрытом хранилище. Хранение и запросы могут быть платными.
+
+### Cloudflare Workers + R2
+
+Включите R2, привяжите закрытый бакет как `BUCKET`, задайте секреты `WEBDAV_USERNAME` и `WEBDAV_PASSWORD`. После развёртывания войдите в `/#/setup` и проверьте загрузку и скачивание.
+
+[Инструкция](website/guides/ru/deploy-cloudflare-workers.md) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+
+### Cloudflare Pages
+
+Проверьте сборку локально. Замените имена проекта и бакета в мастере. Используйте `--apply` только после проверки.
+
+```sh
+npm ci
+npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflare
+```
+
+[Инструкция](docs/self-host.md#cloudflare-pages)
+
+### Docker + S3
+
+Подготовьте отдельный закрытый бакет и создайте `deployment/.env` по инструкции. Проверьте `http://localhost:8080` перед открытием доступа по HTTPS.
+
+[Инструкция](website/guides/ru/docker-s3.md)
+
+## Расширение для браузера
+
+Распакуйте обычную версию `davflare-extension.zip` или вариант с заменой новой вкладки `davflare-bookmark-newtab.zip`. Включите режим разработчика на `chrome://extensions/` и загрузите папку с `manifest.json` как распакованное расширение.
+
+Выберите локальный режим в настройках. Сохраните открытую страницу через `Alt+Shift+S` и найдите её через `Alt+Shift+F`. Данные хранятся в профиле браузера. До удаления расширения или очистки данных экспортируйте JSON.
+
+[Расширение для браузера](extension/README.ru.md) · [Конфиденциальность](docs/extension-privacy.ru.md)
+
+### Отдельный WebDAV
+
+Введите полный корневой адрес HTTPS. `/webdav/` не добавляется. Нужны Basic, MKCOL, ETag и условная запись. На всех устройствах используйте один аккаунт и папку.
+
+[Синхронизация](website/guides/ru/webdav-bookmark-sync.md) · [rclone](website/guides/ru/webdav-server.md)
+
+## Помощь и поддержка
+
+Проверьте адрес, разрешения и учётные данные. При сообщении об ошибках скройте личные адреса, имена файлов и ключи. Все функции бесплатны, поддержка добровольна.
+
+[Сообщить об ошибке](https://github.com/fanchenggang/Davflare/issues) · [Поддержать](https://davflare.com/sponsor/?lang=ru) · [MIT](https://github.com/fanchenggang/Davflare/blob/main/LICENSE)

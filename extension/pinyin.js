@@ -12,6 +12,7 @@ var PinyinIndex = (function () {
   function makeTools(dict) {
     var table = dict && typeof dict === "object" ? dict : {};
     var cache = new Map();
+    var hasDictionary = Object.keys(table).length > 0;
 
     function split(text) {
       return String(text || "").split("");
@@ -57,7 +58,7 @@ var PinyinIndex = (function () {
       var q = String(query || "").toLowerCase().trim();
       if (!q) return true;
       if (String(text || "").toLowerCase().indexOf(q) !== -1) return true;
-      if (!isAsciiQuery(q) || !Object.keys(table).length) return false;
+      if (!isAsciiQuery(q) || !hasDictionary) return false;
       var pinyin = toPinyin(text);
       if (pinyin && pinyin.indexOf(q) !== -1) return true;
       var initials = toInitials(text);

@@ -14,6 +14,7 @@ import {
 } from "../../../functions/share/[[token]]";
 import {
   onRequestDelete as sharesDelete,
+  onRequestPatch as patchShare,
   onRequestGet as sharesList,
   onRequestPost as sharesCreate,
 } from "../../../functions/api/shares";
@@ -592,7 +593,10 @@ describe("share expiry / revocation / guards", () => {
     const bucket = new InMemoryBucket();
     const response = await callShareGet(bucket, "ghost");
     expect(response.status).toBe(404);
-    expect(await response.text()).toContain("不存在");
+    expect(await response.text()).toBe("Share not found or revoked");
+    const localized = await callShareGet(bucket, "ghost", "", { "Accept-Language": "zh-CN, en;q=0.4" });
+    expect(localized.status).toBe(404);
+    expect(await localized.text()).toContain("不存在");
   });
 
   test("metadata pointing at internal keys is rejected defensively", async () => {
@@ -757,4 +761,61 @@ describe("share downloads: Content-Disposition 带 ASCII 回退 + filename*", ()
       "attachment; filename=\"report.txt\"; filename*=UTF-8''report.txt"
     );
   });
+});
+
+it("validates themes and atomically counts limited raw and download requests", async () => {
+  const bucket = new InMemoryBucket();
+  seedFileShare(bucket);
+  const patch = (body: object, token = "tok1", Authorization = AUTH) =>
+    patchShare(
+      makeContext(
+        new Request(HOST + "/api/shares?token=" + token, {
+          method: "PATCH",
+          headers: { Authorization },
+          body: JSON.stringify(body),
+        }),
+        sharesEnv(bucket)
+      )
+    );
+  expect((await patch({}, "tok1", "")).status).toBe(401);
+  expect((await patch({}, "")).status).toBe(400);
+  expect((await patch({}, "missing")).status).toBe(404);
+  expect((await patch({ limit: 0, accent: "red" })).status).toBe(400);
+  expect((await patch({ extendDays: 7 })).status).toBe(204);
+  expect((await patch({ brand: "<b>", logo: "✨", accent: "#012abc", limit: 2 })).status).toBe(
+    204
+  );
+  const html = await (await callShareGet(bucket, "tok1")).text();
+  expect(html).toContain("&lt;b&gt;");
+  expect(html).toContain('referrerpolicy="no-referrer"');
+  expect((await patch({limit:2,accent:"#012abc",hideAttribution:true})).status).toBe(204);
+  expect(await (await callShareGet(bucket,"tok1")).text()).not.toContain("github.com/fanchenggang");
+  expect(html).not.toContain("Hello World");
+  expect((await callShareGet(bucket, "tok1", "?raw=1")).status).toBe(200);
+  expect((await callShareGet(bucket, "tok1", "?download=1")).status).toBe(200);
+  expect((await callShareGet(bucket, "tok1", "?raw=1")).status).toBe(410);
+  const meta = (await (await bucket
+    .asBucket()
+    .get(SHARES_PREFIX + "tok1.json"))!.json()) as any;
+  expect(Number(meta.views)).toBe(2);
+  expect(Number(meta.downloads)).toBe(2);
+  expect(Date.parse(meta.expiresAt)).toBeGreaterThan(Date.now());
+});
+
+test("a limited folder link shares one counter across child files and ZIP downloads", async () => {
+  const bucket = new InMemoryBucket();
+  bucket.seed([{ key: "docs/note.txt", body: "sample text", contentType: "text/plain" }]);
+  const create = (limit: number) =>
+    sharesCreate(
+      makeContext(jsonRequest("/api/shares", "POST", { key: "docs", limit }), sharesEnv(bucket)),
+    );
+  for (const value of [-1, 1.5, 1000001]) expect((await create(value)).status).toBe(400);
+  const created = await create(1);
+  expect(created.status).toBe(200);
+  const { token } = (await created.json()) as { token: string };
+  expect(await (await callShareGet(bucket, token, "?path=note.txt")).text()).not.toContain(
+    "sample text",
+  );
+  expect((await callShareGet(bucket, token, "?path=note.txt&download=1")).status).toBe(200);
+  expect((await callShareGet(bucket, token, "?download=1")).status).toBe(410);
 });

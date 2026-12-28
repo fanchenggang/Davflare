@@ -68,6 +68,9 @@ async function callTool(
   apis: ToolCallApis
 ): Promise<McpToolResult> {
   switch (name) {
+    case "bookmarks":
+      if (!apis.bookmarks) return toolError("Bookmarks API unavailable");
+      return wrapApiResponse(await apis.bookmarks(args));
     case "list": {
       const path = asString(args.path, "");
       const limit = asOptionalNumber(args.limit);

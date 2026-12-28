@@ -138,9 +138,17 @@ function SiteCard({
   return (
     <ListItem
       sx={{
-        mx: 1,
-        mb: 0.5,
-        borderRadius: 2,
+        width: "auto",
+        flexDirection: {xs:"column",md:"row"},
+        alignItems: {xs:"stretch",md:"center"},
+        "&.MuiListItem-root": {pr:2},
+        "& .MuiListItemSecondaryAction-root": {position:"static",transform:"none",ml:"auto",maxWidth:"100%"},
+        "& .MuiListItemSecondaryAction-root > div": {flexWrap:"wrap",justifyContent:"flex-end"},
+        "& .MuiListItemText-root": {minWidth:0,overflowWrap:"anywhere"},
+        mx: { xs: 1.5, sm: 2 },
+        mb: 1,
+        py: 1.5,
+        borderRadius: "14px",
         border: "1px solid",
         borderColor: "divider",
         backgroundColor: "background.paper",
@@ -222,6 +230,7 @@ function SiteCard({
       }
     >
       <ListItemText
+        secondaryTypographyProps={{ component: "div" }}
         primary={
           <Stack direction="row" spacing={1} alignItems="center">
             <Typography component="span" sx={{ fontWeight: 600 }}>
@@ -494,13 +503,14 @@ function SitesView({
   const handleDelete = async () => {
     if (!pendingDelete) return;
     const site = pendingDelete;
-    setPendingDelete(null);
     try {
       const deleted = await deleteSite(site.slug, { purge: true });
       onNotify(translate("siteDeleted", { name: site.slug, count: deleted }), "success");
       await load(false);
     } catch (error) {
       onNotify(errorMessage(error), "error");
+    } finally {
+      setPendingDelete(null);
     }
   };
 

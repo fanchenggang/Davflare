@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   hasApiKeyHeader,
@@ -19,6 +20,7 @@ interface ConfigEnv {
   WEBDAV_PASSWORD: string;
   WEBDAV_PUBLIC_READ?: string;
   SITES_HOST?: string;
+  MOUNTS_KEY?: string;
 }
 
 export type ConfigWriteAuth = "ok" | "unauthorized" | "api-key-forbidden";
@@ -43,10 +45,11 @@ function configBody(
     publicRead: env.WEBDAV_PUBLIC_READ === "1",
     sitesHost: normalizeSitesHost(env.SITES_HOST) || null,
     ...flags,
+    ...(env.MOUNTS_KEY ? { mountsEnabled: true } : {}),
   };
 }
 
-export const onRequestGet: PagesFunction<ConfigEnv> = async (context) => {
+export const onRequestGet: Handler<ConfigEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
@@ -57,7 +60,7 @@ export const onRequestGet: PagesFunction<ConfigEnv> = async (context) => {
   return jsonResponse(configBody(env, flags));
 };
 
-export const onRequestPatch: PagesFunction<ConfigEnv> = async (context) => {
+export const onRequestPatch: Handler<ConfigEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   const auth = authorizeConfigWrite(

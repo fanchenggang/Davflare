@@ -1568,3 +1568,19 @@ describe("webdav POST multipart (uploads/complete)", () => {
     expect(response.headers.get("Allow")).toContain("PUT");
   });
 });
+
+test.each(["COPY", "MOVE"])("%s honours virtual destination folders, locks and overwrite preconditions", async method => {
+  const bucket = new InMemoryBucket();
+  bucket.seed([{ key: "src.txt", body: "original" }, { key: "dest/child.txt", body: "keep" }]);
+  const env = makeEnv(bucket);
+  const send = (dest: string, overwrite = "T") => call(req("/webdav/src.txt", method, {
+    Authorization: AUTH, Destination: HOST + "/webdav/" + dest, Overwrite: overwrite,
+  }), env);
+  expect((await send("dest", "F")).status).toBe(412);
+  expect((await send("missing/sub")).status).toBe(409);
+  const lock = await call(req("/webdav/locked.txt", "LOCK", { Authorization: AUTH, Depth: "0" }, LOCK_BODY), env);
+  expect(lock.status).toBe(201);
+  expect((await send("locked.txt")).status).toBe(423);
+  expect(await (await bucket.asBucket().get("src.txt"))?.text()).toBe("original");
+  expect(await (await bucket.asBucket().get("dest/child.txt"))?.text()).toBe("keep");
+});

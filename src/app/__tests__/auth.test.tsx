@@ -83,6 +83,20 @@ describe("auth / authFetch", () => {
     expect(getCredentials()).toBeNull();
   });
 
+  test("a late 401 from an earlier account does not log out the new session", async () => {
+    setCredentials({ username: "previous", password: "pw" });
+    const current = { username: "new", password: "", session: "active" };
+    global.fetch = vi.fn(async () => {
+      setCredentials(current);
+      return new Response(null, { status: 401 });
+    });
+    await authFetch("/api/storage");
+    expect(getCredentials()).toEqual(current);
+    global.fetch = vi.fn(async () => new Response(null, { status: 200 }));
+    await authFetch("/api/storage");
+    expect(getCredentials()).toEqual(current);
+  });
+
   test("无凭据时保留原 headers 且不新增 Authorization", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ status: 200 } as unknown as Response);
     global.fetch = fetchMock as any;
@@ -111,4 +125,23 @@ describe("auth / AuthProvider", () => {
     expect(result.current.username).toBeNull();
     expect(getCredentials()).toBeNull();
   });
+});
+
+it("clears remembered credentials when starting a tab session and revokes the cookie on logout", () => {
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+  act(() => result.current.login({ username: "user", password: "pass" }));
+  act(() => result.current.login({ username: "user", password: "", session: "handle" }));
+  expect(basicAuthHeader()).toBe("Session handle");
+  expect(localStorage.getItem("flaredrive.auth")).toBeNull();
+  expect(JSON.parse(sessionStorage.getItem("flaredrive.auth")!)).toMatchObject({
+    session: "handle",
+    password: "",
+  });
+  global.fetch = vi.fn(async () => new Response(null, { status: 204 }));
+  act(() => result.current.logout());
+  expect(global.fetch).toHaveBeenCalledWith(
+    "/api/session",
+    expect.objectContaining({ method: "DELETE" })
+  );
+  expect(sessionStorage.getItem("flaredrive.auth")).toBeNull();
 });

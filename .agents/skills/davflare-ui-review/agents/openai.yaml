@@ -1,0 +1,4 @@
+interface:
+  display_name: "Davflare 视觉验收"
+  short_description: "检查网盘和扩展的实际界面、响应式布局、主题切换与键盘操作"
+  default_prompt: "使用 $davflare-ui-review 检查本次界面改动，给出可复现的问题、截图证据和验证范围。"

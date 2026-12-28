@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   KEYS_PREFIX,
@@ -66,7 +67,7 @@ async function listKeysSorted(bucket: R2Bucket): Promise<StoredApiKey[]> {
   return records;
 }
 
-export const onRequestGet: PagesFunction<KeysEnv> = async (context) => {
+export const onRequestGet: Handler<KeysEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
@@ -76,7 +77,7 @@ export const onRequestGet: PagesFunction<KeysEnv> = async (context) => {
   return jsonResponse(keys.map(publicKey));
 };
 
-export const onRequestPost: PagesFunction<KeysEnv> = async (context) => {
+export const onRequestPost: Handler<KeysEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
@@ -135,7 +136,7 @@ export const onRequestPost: PagesFunction<KeysEnv> = async (context) => {
   });
 };
 
-export const onRequestDelete: PagesFunction<KeysEnv> = async (context) => {
+export const onRequestDelete: Handler<KeysEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {

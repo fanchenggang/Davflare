@@ -2,7 +2,7 @@
 // 从 transfer.ts 拆出（processTransferTask 依赖全部这些环节）。
 import pLimit from "p-limit";
 
-import { authFetch, basicAuthHeader } from "./auth";
+import { authFetch, basicAuthHeader, getApiBase } from "./auth";
 import { TransferTask, UploadPart } from "./types";
 import { encodeKey } from "./utils";
 import { translate } from "./strings";
@@ -78,7 +78,8 @@ export async function generateThumbnail(file: File) {
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
-  } else if (file.type === "application/pdf") {
+  } else if (!import.meta.env.VITE_EXTENSION_BUILD && file.type === "application/pdf") {
+    // MV3 disallows loading PDF.js from a CDN. Only the web app generates PDF thumbnails.
     const pdfjsLib = await import(
       // @ts-ignore
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs"
@@ -232,8 +233,11 @@ export async function selectDirectoryFiles(): Promise<File[]> {
 }
 
 function xhrFetch(
-  url: RequestInfo | URL,
-  requestInit: RequestInit & {
+  path: string,
+  requestInit: {
+    method: "PUT";
+    body: Blob;
+    headers: HeadersInit;
     signal?: AbortSignal;
     onUploadProgress?: (progressEvent: ProgressEvent) => void;
   }
@@ -241,11 +245,10 @@ function xhrFetch(
   return new Promise<Response>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.upload.onprogress = requestInit.onUploadProgress ?? null;
-    xhr.open(
-      requestInit.method ?? "GET",
-      url instanceof Request ? url.url : url
-    );
+    // 扩展页的相对路径指向 chrome-extension://，直传和分片都要使用网盘实例地址。
+    xhr.open(requestInit.method, getApiBase() + path);
     const headers = new Headers(requestInit.headers);
+    headers.set("X-Davflare-UI", "1");
     const authorization = basicAuthHeader();
     if (authorization) headers.set("Authorization", authorization);
     headers.forEach((value, key) => xhr.setRequestHeader(key, value));
@@ -301,12 +304,7 @@ function xhrFetch(
       requestInit.signal?.removeEventListener("abort", abort);
       reject(new DOMException("Aborted", "AbortError"));
     };
-    if (
-      requestInit.body instanceof Blob ||
-      typeof requestInit.body === "string"
-    ) {
-      xhr.send(requestInit.body);
-    }
+    xhr.send(requestInit.body);
   });
 }
 
@@ -459,7 +457,7 @@ export async function processTransferTask({
   if (
     file.type.startsWith("image/") ||
     file.type === "video/mp4" ||
-    file.type === "application/pdf"
+    (!import.meta.env.VITE_EXTENSION_BUILD && file.type === "application/pdf")
   ) {
     try {
       const thumbnailBlob = await generateThumbnail(file);

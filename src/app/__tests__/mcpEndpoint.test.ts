@@ -558,3 +558,29 @@ describe("mcp image 工具", () => {
     expect(noName.text).toBe("name is required");
   });
 });
+
+test("bookmarks uses the authenticated HTTP handler and refuses unconfirmed purges", async () => {
+  const bucket = new InMemoryBucket();
+  await seedApiKey(bucket);
+  const add = await callTool(bucket, "bookmarks", { action: "add", url: "https://example.org/#part", note: "MCP" });
+  expect(add.json.status).toBe("added");
+  const found = await callTool(bucket, "bookmarks", { action: "search", query: "mcp" });
+  expect(found.json.items[0].id).toBe(add.json.item.id);
+  expect((await callTool(bucket, "bookmarks", { action: "empty-trash" })).ok).toBe(false);
+});
+
+test("bookmarks tool can resume just the failed metadata write", async () => {
+  const bucket = await newSeededBucket();
+  const put = bucket.put.bind(bucket);
+  let offline = true;
+  bucket.put = async (...args) => {
+    if (offline && args[0] === "bookmarks/bookmarks.json") throw Error("offline");
+    return put(...args);
+  };
+  const failed = await callTool(bucket, "bookmarks", {action:"add",url:"https://example.org/resume"});
+  expect(failed.ok).toBe(false);
+  expect(failed.json).toMatchObject({ partial:true, revision: expect.any(String) });
+  offline = false;
+  const repaired = await callTool(bucket, "bookmarks", {action:"repair",revision:failed.json.revision});
+  expect(repaired.json.repaired).toBe(true);
+});

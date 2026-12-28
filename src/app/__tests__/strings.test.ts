@@ -32,7 +32,9 @@ describe("strings / translate", () => {
     setLang("en");
     expect(
       translate("listingStats", { folders: 2, files: 5, size: "1 KB" })
-    ).toBe("2 folder(s) · 5 file(s) · 1 KB");
+    ).toBe("2 folders · 5 files · 1 KB");
+    expect(translate("listingStats", { folders: 1, files: 1, size: "1 KB" }))
+      .toBe("1 folder · 1 file · 1 KB");
   });
 
   test("translate 缺失参数时保留占位符", () => {

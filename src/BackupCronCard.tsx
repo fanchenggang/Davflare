@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import BackupIcon from "@mui/icons-material/Backup";
@@ -16,7 +17,7 @@ import { strings, translate } from "./app/strings";
  * Credentials stay in ~/.config/davflare or env files — never in the copied text.
  */
 function BackupCronCard({
-  origin = typeof window !== "undefined" ? window.location.origin : "",
+  origin = typeof window !== "undefined" ? getApiBase() : "",
   onNotify,
 }: {
   origin?: string;
@@ -60,6 +61,9 @@ function BackupCronCard({
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {strings.backupCronHint}
+        <Box component="span" sx={{ display: "block", mt: 1, color: "text.primary" }}>
+          {strings.backupCronCardScheduleTheCopiedCommandOnYour}
+        </Box>
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         {translate("backupCronEnvHint", {

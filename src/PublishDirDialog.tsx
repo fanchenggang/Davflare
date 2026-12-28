@@ -1,3 +1,4 @@
+import { locales } from "../shared/i18n/resolve.mjs";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -27,7 +28,7 @@ import {
   siteUrl,
   suggestSiteSlug,
 } from "./app/sites";
-import { getLang, strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { fetchPath } from "./app/transfer";
 import { FileItem } from "./app/types";
 import { useSiteSlugGuard } from "./useSiteSlugGuard";
@@ -120,7 +121,7 @@ function PublishDirDialog({
     }
     try {
       const result = await publishDirSite(trimmed, folder.key, {
-        lang: getLang(),
+        lang: getLocale(),
         title: folder.name,
         onProgress: setProgress,
       });
@@ -157,6 +158,7 @@ function PublishDirDialog({
   return (
     <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="xs">
       <DialogTitle>{strings.publishDirTitle}</DialogTitle>
+      <div style={{ paddingInline: 24, fontSize: 13 }}>{strings.publicationLanguage} · {locales[getLocale()].name}</div>
       {success ? (
         <>
           <DialogContent>

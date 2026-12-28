@@ -18,7 +18,11 @@ describe("utils / humanReadableSpeed", () => {
 
 describe("utils / formatDateTime", () => {
   test("有效与无效日期", () => {
-    expect(formatDateTime(new Date(2026, 0, 1, 12, 0))).toBe(new Date(2026, 0, 1, 12, 0).toLocaleString());
+    const date = new Date(2026, 0, 1, 12, 0);
+    for (const id of ["en", "zh"] as const) {
+      setLang(id);
+      expect(formatDateTime(date)).toBe(date.toLocaleString(id));
+    }
     expect(formatDateTime("bad")).toBe("");
   });
 });

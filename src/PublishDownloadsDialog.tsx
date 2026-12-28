@@ -1,3 +1,4 @@
+import { locales } from "../shared/i18n/resolve.mjs";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -27,7 +28,7 @@ import {
   siteUrl,
   suggestSiteSlug,
 } from "./app/sites";
-import { getLang, strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { fetchPath } from "./app/transfer";
 import { FileItem } from "./app/types";
 import { useSiteSlugGuard } from "./useSiteSlugGuard";
@@ -123,7 +124,7 @@ function PublishDownloadsDialog({
       const result = await publishDownloadsSite(
         trimmed,
         assets.map((file) => file.key),
-        { lang: getLang(), title: folder.name, readmeKey: readme?.key ?? null }
+        { lang: getLocale(), title: folder.name, readmeKey: readme?.key ?? null }
       );
       setCopiedCount(result.copied);
       setPublishedSlug(result.slug);
@@ -166,6 +167,7 @@ function PublishDownloadsDialog({
           <span>{strings.publishDownloadsTitle}</span>
         </Stack>
       </DialogTitle>
+      <div style={{ paddingInline: 24, fontSize: 13 }}>{strings.publicationLanguage} · {locales[getLocale()].name}</div>
       {success ? (
         <>
           <DialogContent>

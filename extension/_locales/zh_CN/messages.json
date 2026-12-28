@@ -1,0 +1,23 @@
+{
+  "standardName": {
+    "message": "Davflare"
+  },
+  "extensionName": {
+    "message": "Davflare · 书签新标签页"
+  },
+  "standardDescription": {
+    "message": "通过 Davflare 或独立 WebDAV 同步书签，也可在当前浏览器使用本地书签库。"
+  },
+  "extensionDescription": {
+    "message": "用可搜索的书签库替换新标签页。连接 Davflare 或独立 WebDAV 同步，也可仅保存在当前浏览器。"
+  },
+  "savePage": {
+    "message": "收藏当前页面到 Davflare"
+  },
+  "togglePanel": {
+    "message": "切换 Davflare 页面内收藏面板"
+  },
+  "searchLibrary": {
+    "message": "搜索 Davflare 书签"
+  }
+}

@@ -6,7 +6,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**"],
       reporter: ["text", "html"],
-      // 阈值先不设，只出数字
+      thresholds: { lines: 86, statements: 86, functions: 97, branches: 86 },
     },
   },
 });

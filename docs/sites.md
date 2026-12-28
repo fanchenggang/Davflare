@@ -4,13 +4,13 @@ Serve folders from R2 as public websites on a **separate hostname**. Same Worker
 
 ## Enable
 
-1. Bind a custom domain to the same Cloudflare Pages project: `sites.<your-domain>`.
-2. In the Cloudflare dashboard, add the Pages project env var `SITES_HOST=sites.<your-domain>` (Production and/or Preview; exact hostname, no `https://`). Do **not** hard-code it in `wrangler.toml`'s `[vars]`.
+1. Add `sites.<your-domain>` as a separate custom domain on the drive Worker or Pages project.
+2. Set `SITES_HOST=sites.<your-domain>` for that environment. Use a hostname only. Use separate domains for production and preview.
 3. Redeploy. If `SITES_HOST` is empty, static hosting stays off.
 
 > `SITES_HOST` must be a hostname you do **not** use to open the drive. If you point it at the drive's own domain, site content shadows every GET/HEAD on that host and takes the manager offline.
 
-The drive host (`*.pages.dev` or your app domain) is unchanged. `/api`, `/mcp`, and `/webdav` are not exposed on the sites host.
+The drive host (`*.workers.dev`, `*.pages.dev` or your app domain) is unchanged. `/api`, `/mcp`, and `/webdav` are not exposed on the sites host.
 
 On this host, `/i/{id}` (image host) is matched **first**, then slug static sites. The image-host and sites feature switches are independent: sites off still serves `/i/{id}` when image host is on; image host off 404s `/i/*` even if sites is on. Image blobs are stored at `_$flaredrive$/img/{id}`, not under `sites/`.
 
@@ -23,7 +23,7 @@ sites/blog/index.html
 sites/blog/style.css
 ```
 
-Then open `https://sites.<your-domain>/blog/` (or `/blog/style.css`). Missing files 404. Directory URLs resolve to `index.html`. No Pages project per site; to publish from CI use the [GitHub Action](#github-action-deploy-to-davflare-site).
+Then open `https://sites.<your-domain>/blog/` (or `/blog/style.css`). Missing files 404. Directory URLs resolve to `index.html`. All sites share one deployment. To publish from CI use the [GitHub Action](#github-action-deploy-to-davflare-site).
 
 ## GitHub Action (Deploy to Davflare Site)
 
@@ -90,8 +90,8 @@ jobs:
 Optional: bind a hostname such as `blog.example.com` to one slug so the site is served at the **domain root** (`https://blog.example.com/`), not at `https://sites.<domain>/blog/`.
 
 1. In **Sites** (`#/sites`), open the DNS / custom-domain control for the slug and set the hostname (or `POST /api/sites` with `{"slug":"blog","hostname":"blog.example.com"}`; `hostname: null` clears it).
-2. DNS: create a **CNAME** for that hostname pointing at your Pages project hostname (e.g. `flaredrive-xxx.pages.dev` or the project’s Cloudflare target).
-3. Cloudflare Dashboard → Pages → your project → **Custom domains** → add the **same** hostname so TLS terminates on this Worker/Pages deploy.
+2. **Workers** users can add the same Custom Domain under **Settings → Domains & Routes**. Cloudflare manages DNS and TLS.
+3. **Pages** users can add the same hostname under **Custom domains** on the existing project and follow the DNS instructions.
 4. Wait for the domain to become Active, then open `https://blog.example.com/` (root). Path-based `SITES_HOST` URLs keep working.
 
 Rules:
@@ -109,7 +109,7 @@ Publishing a public directory, album, docs site or nav page writes a generated `
 - **What is protected**: only the site-root `sites/{slug}/index.html`. Files in subfolders and other cleaned-up files are still deleted directly (sending each one to the trash would blow the free plan's per-request budget and flood the trash). A plain folder publish still overwrites site files with same-named files from the source folder, `index.html` included.
 - **Old index from before the upgrade**: an index generated before this release carries no tag, so Davflare cannot tell it generated it; the first re-publish moves it to the trash once, as if it were hand-made. Every index written afterwards is tagged and won't be moved again. This is harmless; delete it from the trash if you don't need it.
 - **Restore conflicts**: if the site root currently has a generated index, restoring `index.html` from the trash fails with `目标位置已存在：sites/{slug}/index.html` ("target already exists"; the server message is Chinese-only) and does not overwrite it. First do a plain publish from a folder without an `index.html` (which removes the generated index) or delete `sites/{slug}/index.html` in the drive, then restore.
-- **Retention**: trash entries are kept for **30 days** by default, controlled by `TRASH_RETENTION_DAYS` (`-1` disables automatic purging). Expired entries are purged when the trash is opened (Pages Functions has no scheduled trigger).
+- **Retention**: trash entries are kept for **30 days** by default, controlled by `TRASH_RETENTION_DAYS` (`-1` disables automatic purging). Expired entries are purged when the trash is opened.
 - **Deleting a site skips the trash**: deleting a site from the sites list (including a full delete that also removes its config) deletes every object under `sites/{slug}/` directly; nothing goes to the trash.
 
 ## Caching

@@ -1,4 +1,6 @@
+import type { RequestContext } from "../worker/http";
 import { gateDriveProductRoute, loadFeatureFlags } from "./_flags";
+import { sessionRequest } from "./_session";
 import { StorageError } from "./_storage";
 import {
   imageObjectKey,
@@ -31,6 +33,9 @@ import {
 } from "./siteManifest";
 
 interface MiddlewareEnv {
+  WEBDAV_USERNAME?: string;
+  WEBDAV_PASSWORD?: string;
+  AUDIT_LOG?: string;
   BUCKET: R2Bucket;
   SITES_HOST?: string;
 }
@@ -56,7 +61,7 @@ async function serveImage(
 }
 
 async function serveSlugSite(
-  context: EventContext<MiddlewareEnv, any, any>,
+  context: RequestContext<MiddlewareEnv>,
   parsed: { slug: string; key: string; tryIndex: boolean; redirectToSlash?: boolean }
 ): Promise<Response> {
   const method = context.request.method.toUpperCase();
@@ -151,7 +156,9 @@ async function serveSlugSite(
   );
 }
 
-export const onRequest: PagesFunction<MiddlewareEnv> = async (context) => {
+export async function onRequest(context: RequestContext<MiddlewareEnv> & {
+  next: (request?: Request) => Promise<Response>;
+}): Promise<Response> {
   const host =
     context.request.headers.get("Host") ||
     new URL(context.request.url).host;
@@ -192,6 +199,7 @@ export const onRequest: PagesFunction<MiddlewareEnv> = async (context) => {
     path.startsWith("/webdav/") ||
     path === "/mcp" ||
     path.startsWith("/mcp/") ||
+    path === "/showcase" || path.startsWith("/showcase/") ||
     path === "/share" ||
     path.startsWith("/share/") ||
     path === "/collect" ||
@@ -222,12 +230,38 @@ export const onRequest: PagesFunction<MiddlewareEnv> = async (context) => {
   const storage = { errors: [] as StorageError[] };
   context.data.storageQuota = storage;
   try {
-    const response = await context.next();
+    const forwarded =
+      url.pathname === "/api/session"
+        ? context.request
+        : await sessionRequest(context.request, context.env);
+    if (!forwarded) return new Response("Unauthorized", { status: 401 });
+    const response =
+      forwarded === context.request ? await context.next() : await context.next(forwarded);
+    if (
+      context.env.AUDIT_LOG === "1" &&
+      !["GET", "HEAD", "OPTIONS", "PROPFIND"].includes(method)
+    ) {
+      // No filenames, share tokens, credentials or query strings.
+      const route =
+        url.pathname.match(/^\/api\/[a-z]+$/)?.[0] ??
+        (url.pathname.startsWith("/webdav/") ? "webdav" : "other");
+      console.info(
+        JSON.stringify({
+          event: "davflare.write",
+          route,
+          method,
+          status: response.status,
+          at: new Date().toISOString(),
+        })
+      );
+    }
     const error = storage.errors[0];
-    if (error && !response.ok) throw error;
+    // Preserve the bookmark handler's partial-write details if the quota
+    // was exhausted between the HTML and metadata writes.
+    if (error && !response.ok && response.headers.get("X-Davflare-Partial") !== "1") throw error;
     return response;
   } catch (error) {
     if (!(error instanceof StorageError)) throw error;
     return new Response(error.message, { status: error.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
-};
+}

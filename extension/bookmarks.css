@@ -40,6 +40,8 @@ body {
 }
 
 body {
+  /* Chrome extension pages otherwise inherit a different default from web pages. */
+  font-size: 0.75rem;
   font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--bg);
@@ -609,36 +611,6 @@ button.danger {
   text-decoration: none;
 }
 
-.cardHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.cardHead .favicon {
-  margin-bottom: 0;
-  flex: none;
-  width: var(--favicon-md);
-  height: var(--favicon-md);
-  border-radius: 8px;
-  font-size: 0.8125rem;
-}
-
-.cardHead .favicon img {
-  width: 18px;
-  height: 18px;
-}
-
-.cardHead h3 {
-  margin: 1px 0 0;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 /* 快照徽章：与 hover 操作条同层，避免与标题互抢空间 */
 .card .snapFloat {
   position: absolute;
@@ -650,28 +622,6 @@ button.danger {
 .chip.snap {
   background: var(--orange-soft);
   color: var(--orange);
-}
-
-.cardMain .domain {
-  margin: 4px 0 0;
-  padding-left: 38px;
-  color: var(--muted);
-  font-size: 0.78125rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cardMain .note {
-  margin: var(--space-2) 0 0;
-  padding-left: 38px;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .favicon {
@@ -689,46 +639,19 @@ button.danger {
   margin-bottom: 8px;
 }
 
+/* Keep a layout box so lazy icons load even while the fallback is visible. */
 .favicon img {
-  display: none;
+  position: absolute;
+  opacity: 0;
   border-radius: 4px;
 }
 
 .favicon.hasIcon img {
-  display: block;
+  opacity: 1;
 }
 
 .favicon.hasIcon .letter {
   display: none;
-}
-
-.cardMain h3 {
-  margin: 0 var(--space-4) 4px;
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.cardMain .domain {
-  margin: 0 var(--space-4);
-  color: var(--muted);
-  font-size: 0.78125rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cardMain .note {
-  margin: var(--space-2) var(--space-4) 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .cardMeta {
@@ -767,7 +690,7 @@ button.danger {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 0 var(--space-4) 0 38px;
+  padding-inline: var(--card-padding);
   margin-bottom: var(--space-2);
 }
 
@@ -814,7 +737,6 @@ button.danger {
   min-width: 128px;
 }
 
-.cardMeta .del,
 .row .del {
   background: transparent;
   color: var(--muted);
@@ -824,37 +746,19 @@ button.danger {
   visibility: hidden;
 }
 
-.card:hover .del,
 .row:hover .del {
   visibility: visible;
 }
 
-.cardMeta .del:hover,
 .row .del:hover {
   background: var(--err-soft);
   color: var(--err);
 }
 
-/* hover 快捷操作条：浮在卡片右上，回应悬停/键盘聚焦 */
 .cardActions {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   display: flex;
-  gap: 4px;
-  opacity: 0;
-  transform: translateY(-2px);
-  transition: opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-  pointer-events: none;
-  z-index: 3;
-}
-
-.card:hover .cardActions,
-.card:focus-within .cardActions {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
+  justify-content: center;
+  align-items: center;
 }
 
 .cardAct {
@@ -862,15 +766,12 @@ button.danger {
   align-items: center;
   justify-content: center;
   width: 30px;
-  height: 30px;
+  height: 28px;
+  min-width: 0;
   padding: 0;
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  border: 1px solid var(--line-strong);
-  color: var(--text);
-  font-size: 0.875rem;
-  line-height: 1;
-  box-shadow: var(--shadow);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
 }
 
 .cardAct:hover {
@@ -1042,8 +943,12 @@ dialog {
   border-radius: 14px;
   background: var(--paper);
   color: var(--text);
-  padding: 22px;
-  width: min(420px, 92vw);
+  --dialog-pad: clamp(14px, 4vw, 22px);
+  padding: 0;
+  width: min(460px, 94vw);
+  max-width: calc(100vw - 20px);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
   box-shadow: var(--shadow-lg);
 }
 
@@ -1074,8 +979,56 @@ dialog::backdrop {
   }
 }
 
+/* Only the body scrolls. Tab focus never lands underneath an action bar. */
+dialog form, #confirmDialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+dialog form > h2, dialog .studioTitle {
+  flex: none;
+  margin: 0;
+  padding: 16px var(--dialog-pad);
+  border-bottom: 1px solid var(--line);
+}
+
+.dialogBody, #confirmText {
+  min-height: 0;
+  margin: 0;
+  padding: 14px var(--dialog-pad) 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+}
+
+.dialogBody > label:first-child, .dialogBody > .snapActions:first-child {
+  margin-top: 0;
+}
+
+dialog fieldset, dialog :is(input, textarea, select, button) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+dialog :is(button, select) { min-height: 36px; }
+dialog :is(.status, .dialogSubtitle):empty { display: none; }
+dialog .hint { color: var(--muted); font-size: 0.8125rem; line-height: 1.55; }
+#importStatus:not(:empty) {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--paper-soft);
+  border-radius: 8px;
+  line-height: 1.6;
+}
+#importStatus.ok { color: var(--ok); }
+dialog[aria-busy="true"] menu { opacity: 0.65; cursor: progress; }
+.dialogBody:focus-visible { outline-offset: -3px; }
+dialog .moveItem span:first-child { min-width: 0; overflow-wrap: anywhere; }
+dialog .moveItem .count { flex: none; }
 dialog h2 {
-  margin: 0 0 14px;
   font-size: 1.05rem;
 }
 
@@ -1086,7 +1039,7 @@ dialog label {
   margin: 10px 0 4px;
 }
 
-dialog input {
+dialog input:not([type="checkbox"]), dialog select {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1096,12 +1049,30 @@ dialog input {
   color: var(--text);
 }
 
+dialog input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--orange);
+  margin: 2px 0;
+}
+
+dialog label.checkLabel {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  line-height: 1.5;
+}
+
 dialog menu {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
   justify-content: flex-end;
   gap: 8px;
-  padding: 0;
-  margin: 18px 0 0;
+  padding: 12px var(--dialog-pad);
+  margin: 0;
 }
 
 .status {
@@ -1164,9 +1135,20 @@ dialog menu {
   margin: 0 0 10px;
   color: var(--muted);
   font-size: 0.8125rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+#viewSettings > .topbar:has(#setupHint:empty) { display: none; }
+
+@media (max-width: 480px) {
+  dialog .ruleGrid { grid-template-columns: minmax(0, 1fr) 90px; }
+  .ruleGrid > :first-child { grid-column: 1 / -1; }
+  #chromeConflictForm menu button { flex: 1 1 100px; }
+}
+
+@media (max-height: 360px) {
+  dialog form > h2, dialog menu, dialog .studioTitle { padding-block: 6px; }
 }
 
 dialog textarea {
@@ -1182,7 +1164,7 @@ dialog textarea {
 
 .ruleGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr 80px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 90px;
   gap: 10px;
 }
 
@@ -1345,7 +1327,6 @@ dialog textarea {
 
 .ruleRow .del,
 .ruleRow .edit,
-.cardMeta .edit,
 .row .edit {
   background: transparent;
   color: var(--muted);
@@ -1355,7 +1336,6 @@ dialog textarea {
 }
 
 .ruleRow .edit:hover,
-.cardMeta .edit:hover,
 .row .edit:hover {
   background: var(--orange-soft);
   color: var(--orange-dark);
@@ -1410,6 +1390,7 @@ dialog textarea {
   margin: 16px 0 6px;
 }
 
+#viewSettings #storageMode,
 #viewSettings input[type="url"],
 #viewSettings input[type="text"],
 #viewSettings input[type="password"] {
@@ -2254,7 +2235,10 @@ dialog textarea {
 #viewSettings .settingsCard { max-width: 800px; box-shadow: none; }
 #viewSettings .appearanceCard { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 #viewSettings .appearanceCard label { margin: 0; }
-#themePreference { background: var(--paper-soft); color: var(--text); border: 1px solid var(--line-strong); padding: 8px 12px; border-radius: 8px; font: inherit; }
+#viewSettings .appearanceCard[hidden] { display: none; }
+#viewSettings .appearanceCard { flex-wrap: wrap; }
+#viewSettings .appearanceCard select { max-width: 100%; }
+#themePreference, #libraryLanguage { background: var(--paper-soft); color: var(--text); border: 1px solid var(--line-strong); padding: 8px 12px; border-radius: 8px; font: inherit; }
 .filterSummary { display: flex; align-items: center; gap: 12px; padding: 0 4px 16px; color: var(--muted); font-size: 13px; }
 .filterSummary[hidden], .libraryActions[hidden] { display: none; }
 #filterSummaryText { overflow-wrap: anywhere; min-width: 0; }
@@ -2291,3 +2275,48 @@ dialog textarea {
 }
 
 body.navigationOpen { overflow: hidden; }
+
+#switchDrive[hidden], #driveBtn[hidden], #publishNavBtn[hidden],
+#batchPublishNav[hidden] { display: none; }
+#privacyPolicy { color: var(--orange-dark); }
+
+#settingsForm [hidden], #importDialog [hidden], #exportDialog [hidden] { display: none; }
+
+.card:focus-within, .card:hover { border-color: var(--orange); }
+.card:focus-within {box-shadow:0 0 0 2px var(--orange-soft)}
+.cardMain { min-width: 0; }
+.cardMeta { font-variant-numeric:tabular-nums; }
+.importReview { width:min(92vw,540px); color:var(--text); background:var(--paper); padding:22px; border-radius:18px; border:1px solid var(--line-strong) }
+.importReview::backdrop {background:#11182766}
+.importReview ol {padding-inline-start:20px;max-height:36vh;overflow:auto;overflow-wrap:anywhere}
+.importReview li {padding:8px 0;border-bottom:1px solid var(--line);white-space:pre-line}
+.importReview footer {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+#mergeChanges[hidden], html[data-host="drive"] body [hidden] { display: none !important; }
+dialog.driveSnapshot[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 95vw);
+  height: 90dvh;
+  max-width: 95vw;
+  gap: 12px;
+}
+.driveSnapshot button { align-self: flex-end; }
+.driveSnapshot iframe { flex: 1; border: 0; background: white; }
+
+/* Review the fields that will survive a merge, including long multi-line notes. */
+#confirmText {white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow-y:auto}
+.dupDetails {display:block;font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+.dupRow:has(input:checked) {background:var(--orange-faint);box-shadow:inset 3px 0 var(--orange)}
+.dupRow .rowMain {min-width:0}
+.dupRow .rowLink {align-items:flex-start}
+#collectionDialog {border:1px solid var(--line-strong);border-radius:18px;color:var(--text);background:var(--paper);padding:0;max-width:min(92vw,440px)}
+#collectionDialog h2 {font-size:18px;letter-spacing:-.025em;margin:0 0 14px}
+#collectionDialog::backdrop {background:rgba(14,18,26,.38)}
+#viewBookmarks .card {border-radius:16px}
+#viewBookmarks .card h3 {letter-spacing:-.02em}
+#viewBookmarks .card:has(.pick:checked),#rows .row:has(.pick:checked){border-color:var(--orange);background:var(--orange-faint)}
+#viewBookmarks .topbar {border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+#viewBookmarks .rowTitle {font-weight:650}
+#viewBookmarks .rowDomain {font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#viewBookmarks .card:hover{transform:none}}

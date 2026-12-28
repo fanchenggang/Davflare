@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import SetupView from "../../SetupView";
 import SettingsView from "../../SettingsView";
+// The quota request and its state transitions have a dedicated StorageCard suite.
+vi.mock("../../StorageCard", () => ({ default: () => null }));
 import { authFetch } from "../auth";
 import { DEFAULT_FEATURE_FLAGS, useFeatures } from "../features";
 import { fetchSetup, setupDocsUrl, type SetupResult } from "../setup";
@@ -20,6 +22,7 @@ vi.mock("../features", async () => {
 
 vi.mock("../auth", () => ({
   authFetch: vi.fn(),
+  getApiBase: () => location.origin,
 }));
 
 const mockFetchSetup = fetchSetup as unknown as Mock;
@@ -237,4 +240,40 @@ describe("SettingsView setup entry", () => {
     );
     expect(onOpenMcp).toHaveBeenCalled();
   });
+});
+
+import { startPageKey } from "../startPage";
+test("a startup setting is saved only for the selected owner", async () => {
+  setLang("zh");
+  const key = startPageKey(location.origin, "alice");
+  localStorage.removeItem(key);
+  render(<SettingsView startupUser="alice" onNotify={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: strings.files }));
+  expect(localStorage.getItem(key)).toBe("files");
+  fireEvent.click(screen.getByRole("button", { name: "个人工作台" }));
+  expect(localStorage.getItem(key)).toBe("home");
+});
+
+test("hidden bookmark startup preference falls back to home; a storage error leaves the choice unchanged", () => {
+  setLang("en");
+  const key = startPageKey(location.origin, "alice");
+  localStorage.setItem(key, "bookmarks");
+  localStorage.setItem("davflare.webBookmarks", "hidden");
+  const notify = vi.fn();
+  render(<SettingsView startupUser="alice" onNotify={notify} />);
+  expect(screen.queryByRole("button", { name: "Bookmarks" })).toBeNull();
+  const home = screen.getByRole("button", { name: "Home" });
+  expect(home).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(home);
+  const storage = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw Error("quota");
+  });
+  try {
+    fireEvent.click(screen.getByRole("button", { name: strings.files }));
+    expect(notify).toHaveBeenCalledWith(strings.saveConfigFailed, "error");
+    expect(home).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    storage.mockRestore();
+    localStorage.clear();
+  }
 });

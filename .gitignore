@@ -24,6 +24,7 @@ yarn-error.log*
 
 /.vscode
 /.wrangler
+/examples/mount-worker/.wrangler/
 .dev.vars
 /.zcode
 /.wrangler-local
@@ -38,3 +39,28 @@ dist-extension/
 # Local redesign verification outputs
 /redesign-artifacts/
 /.playwright-mcp/
+
+/cli/coverage/
+/coverage-extension/
+/dist-site/
+/deployment/runtime/
+/deployment/.env
+/adapters/node_modules/
+/adapters/.wrangler/
+/deployment/node_modules/
+/.davflare-*
+
+# Cloudflare Pages compatibility build and per-environment secrets
+/pages/build/
+/pages/.wrangler/
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+/website/node_modules/
+/website/.wrangler/
+
+# StrykerJS sandboxes and local reports
+/.stryker-tmp/
+/reports/mutation/

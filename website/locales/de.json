@@ -1,0 +1,273 @@
+{
+  "site": {
+    "guidesTitle": "Anleitungen zu Einrichtung, Synchronisierung und Veröffentlichung",
+    "demoTitle": "Eigene Cloud online testen",
+    "demoIntro": "Dateien ansehen, Ordner teilen und gelöschte Dateien im Browser wiederherstellen. Kein Konto erforderlich.",
+    "deployTitle": "Mit Cloudflare R2 oder Docker und S3 einrichten",
+    "deployIntro": "Wähle Cloudflare Workers mit R2 oder betreibe Docker mit S3-kompatiblem Speicher auf deinem Server.",
+    "heading": "Eigene Cloud für Dateien und Lesezeichen",
+    "title": "Eigene Cloud und Lesezeichen auf Cloudflare R2 oder S3",
+    "intro": "Betreibe Davflare auf Cloudflare R2 oder mit Docker und S3. Durchsuche Dateien und Lesezeichen, synchronisiere Obsidian per WebDAV und teile Alben. Demo ohne Konto.",
+    "tryDemo": "Demo starten",
+    "selfHost": "Selbst hosten",
+    "extension": "Browsererweiterung",
+    "workspace": "Arbeitsbereich",
+    "bookmarks": "Lesezeichen",
+    "share": "Freigaben",
+    "dark": "Dunkler Modus",
+    "screenshots": "Produktansichten",
+    "openDemo": "Interaktive Demo öffnen",
+    "readGuide": "Anleitung lesen",
+    "allFeatures": "Alle Funktionen",
+    "license": "QUELLOFFEN · MIT-LIZENZ",
+    "hero": "Deine eigene Cloud.",
+    "sandbox": "Ohne Anmeldung. Demodateien bleiben in diesem Tab.",
+    "workflow": "Ablauf testen",
+    "collection": "Sammlung teilen",
+    "find": "Datei und Lesezeichen suchen",
+    "merge": "Zusammenführung prüfen",
+    "album": "Geteiltes Album ansehen",
+    "steps": "Erste Schritte",
+    "explore": "Weitere Funktionen",
+    "faq": "Häufige Fragen",
+    "featuresTitle": "Was kann Davflare?",
+    "start": "Einstieg",
+    "support": "Davflare unterstützen",
+    "supportText": "Alle Funktionen bleiben kostenlos. Private Unterstützer erhalten ein Abzeichen und das Farbschema Abendrot. Probiere zuerst die Sammlungen aus.",
+    "tryCollections": "Sammlungen testen",
+    "companies": "Unternehmen als Sponsoren",
+    "companyText": "Kontaktiere den Entwickler über das Formular. Nach Absprache können hier und in der README Firmenname und Link erscheinen. Private Bereiche und Freigaben bleiben werbefrei.",
+    "discuss": "Sponsoring anfragen",
+    "before": "Vor dem Start",
+    "sponsorQ": "Muss ich Davflare unterstützen?",
+    "sponsorA": "Alle Funktionen sind unter der MIT-Lizenz kostenlos. Die Unterstützung ist freiwillig. Wähle Betrag und Zahlungsweg und gib deine E-Mail-Adresse für weitere Hinweise an.",
+    "sponsor": "Entwickler unterstützen",
+    "accountQ": "Brauche ich ein Cloudflare-Konto?",
+    "accountA": "Nur für Workers oder Pages mit R2. Docker nutzt deinen Server mit S3-kompatiblem Speicher. Die Demo benötigt kein Konto.",
+    "extensionQ": "Kann ich die Erweiterung separat nutzen?",
+    "extensionA": "Ja. Verbinde sie mit deinem WebDAV-Server, um Lesezeichen zu synchronisieren.",
+    "storageQ": "Wie begrenze ich den Speicherplatz?",
+    "storageA": "Lege in den Einstellungen ein Limit fest. Anfragen und andere Dienste können weiterhin Kosten verursachen.",
+    "pricing": "Preise für R2",
+    "connect": "Verbinde GitHub und binde einen privaten R2-Bucket als BUCKET ein. Für Speicher und Anfragen können Kosten anfallen.",
+    "deployCta": "Auf Cloudflare bereitstellen",
+    "docker": "Nutze Docker Compose auf deinem eigenen Server. Richte einen privaten S3-kompatiblen Bucket mit eigenen Zugangsdaten ein.",
+    "dockerGuide": "Docker-Anleitung",
+    "checkBuild": "Workers-Build lokal prüfen",
+    "prerequisites": "Installiere Git und Node.js 24. Diese Befehle prüfen den Build, ohne Cloud-Ressourcen anzulegen.",
+    "copy": "Befehle kopieren",
+    "secret": "Prüfe vor der Veröffentlichung den Bucket-Namen und hinterlege WEBDAV_USERNAME und WEBDAV_PASSWORD als Secrets. Prüfe nach der Anmeldung Speicher und WebDAV unter /#/setup.",
+    "walkthrough": "Workers Schritt für Schritt",
+    "migration": "Workers einrichten und migrieren",
+    "wizard": "Pages-Assistent",
+    "resetHint": "Lokale Demo · Beim Neuladen gehen Änderungen verloren.",
+    "complete": "Beispiel abgeschlossen. Teste weitere Funktionen oder richte deine eigene Cloud ein.",
+    "deploy": "Einrichten",
+    "star": "Stern auf GitHub geben",
+    "theme": "Design",
+    "reset": "Zurücksetzen",
+    "upload": "Hochladen",
+    "search": "Suchen",
+    "placeholder": "Dateien und Lesezeichen suchen",
+    "close": "Schließen",
+    "features": "Funktionen",
+    "guides": "Anleitungen",
+    "sponsorNav": "❤️ Unterstützen",
+    "privacy": "Nur anonyme Nutzungszahlen. Keine Suchbegriffe oder Dateiinhalte.",
+    "guideCenter": "Anleitungen",
+    "guideIntro": "Richte Speicher ein, synchronisiere Notizen und Lesezeichen und veröffentliche deine erste Website. Jede Anleitung zeigt, wie du das Ergebnis prüfst.",
+    "crumb": "Brotkrumenpfad",
+    "related": "Passende Anleitungen",
+    "allGuides": "Alle Anleitungen",
+    "handbook": "Anleitungen für Davflare",
+    "subjects": "Themen",
+    "browse": "Nach Themen suchen",
+    "toc": "Auf dieser Seite",
+    "download": "Erweiterung herunterladen",
+    "install": "Davflare einrichten",
+    "helpful": "War diese Anleitung hilfreich?",
+    "language": "Sprache",
+    "copied": "Kopiert",
+    "manual": "Bitte manuell kopieren",
+    "deployCategory": "Einrichtung und Speicher",
+    "syncCategory": "Synchronisierung und Umzug",
+    "publishCategory": "Veröffentlichung und Automatisierung"
+  },
+  "demo": {
+    "files": "Dateien",
+    "bookmarks": "Lesezeichen",
+    "trash": "Papierkorb",
+    "setup": "R2 einrichten.md",
+    "setupText": "Erstelle einen R2-Bucket und binde ihn als BUCKET an deinen Worker.",
+    "storage": "Speicher",
+    "notes": "Reisenotizen",
+    "deleteHint": "Lösche diese Datei und stelle sie dann aus dem Papierkorb wieder her.",
+    "unavailable": "Keine Vorschau verfügbar",
+    "recipient": "Empfängeransicht · Nur in diesem Tab sichtbar. Es entsteht kein öffentlicher Link.",
+    "searchTrash": "Papierkorb durchsuchen",
+    "searchAll": "Dateien und Lesezeichen suchen",
+    "results": "Suchergebnisse",
+    "share": "Teilen",
+    "restore": "Wiederherstellen",
+    "remove": "In den Papierkorb",
+    "empty": "Keine Einträge",
+    "collections": "Sammlungen",
+    "choose": "Wähle aus deiner privaten Reisesammlung aus, was du teilen möchtest. Deine Buchung bleibt privat.",
+    "openTrip": "Reise nach Kyoto öffnen",
+    "search": "Suche",
+    "find": "Finde die Notiz zur Einrichtung und die offizielle Anleitung zusammen.",
+    "searchR2": "Nach R2 suchen",
+    "organize": "Lesezeichen",
+    "duplicate": "Ein vorhandener Link hat ein neues Schlagwort. Prüfe die Änderungen vor dem Zusammenführen.",
+    "review": "Import prüfen",
+    "album": "Freigabe",
+    "visible": "Prüfe, welche Dateien die Empfänger sehen.",
+    "preview": "Empfängeransicht",
+    "openNote": "Öffne R2 einrichten.md in den Ergebnissen.",
+    "tags": "Schlagwörter",
+    "keep": "Notiz bleibt erhalten",
+    "apply": "Zusammenführen",
+    "albumTitle": "Davflare · Geteiltes Album",
+    "sample": "Empfängeransicht · Nur Beispieldaten. Es entsteht kein öffentlicher Link.",
+    "workspace": "Arbeitsbereich",
+    "library": "Bibliothek",
+    "night": "Nacht",
+    "finishPreview": "Vorschau beenden",
+    "trip": "Reise nach Kyoto",
+    "arashiyama": "Arashiyama ",
+    "walk": "Wanderführer",
+    "food": "Restaurantkarte",
+    "booking": "Hotelbuchung.pdf",
+    "edit": "Auswahl ändern",
+    "visitor": "Besucheransicht",
+    "finish": "Fertig",
+    "selected": "Nur ausgewählte Einträge sind sichtbar. Es wurde kein öffentlicher Link erstellt.",
+    "private": "Private Sammlung · Wähle aus, was du teilen möchtest.",
+    "items": {
+      "one": "{count} Eintrag",
+      "other": "{count} Einträge"
+    }
+  },
+  "topics": {
+    "cloudflare-r2-drive": {
+      "seo": "Dateien auf Cloudflare R2 speichern und teilen",
+      "title": "Cloud-Speicher mit Cloudflare R2",
+      "intro": "Teile Dateien aus einem privaten Bucket mit Ablaufdatum, Zugangscode, Vorschau und ZIP-Download.",
+      "steps": [
+        "Binde R2 als BUCKET in Workers ein.",
+        "Lade einen Ordner hoch und lege Frist und Code fest.",
+        "Prüfe die Freigabe im privaten Fenster."
+      ],
+      "faq": [
+        [
+          "Muss der Bucket öffentlich sein?",
+          "Er bleibt privat. Begrenze Downloads und widerrufe den Link nach der Übergabe."
+        ],
+        [
+          "Funktioniert mein eigener Server?",
+          "Ja, mit Docker Compose und S3. Teste zuerst bedingte Schreibvorgänge und mehrteilige Uploads."
+        ]
+      ]
+    },
+    "obsidian-sync": {
+      "seo": "Obsidian per WebDAV synchronisieren und Notizen veröffentlichen",
+      "title": "Obsidian synchronisieren",
+      "intro": "Gleiche deinen Tresor mit Remotely Save über WebDAV ab und veröffentliche ausgewählte Notizen.",
+      "steps": [
+        "Sichere den Tresor und trage die Adresse mit /webdav/ ein.",
+        "Synchronisiere nacheinander und prüfe eine Testnotiz.",
+        "Richte SITES_HOST separat ein und prüfe alle Bilder."
+      ],
+      "faq": [
+        [
+          "Warum bleibt der zweite Tresor leer?",
+          "Nutze dasselbe entfernte Basisverzeichnis und beende zuerst den Upload vom vollständigen Gerät."
+        ],
+        [
+          "Werden Notizen automatisch öffentlich?",
+          "Die Veröffentlichung erfolgt separat. Prüfe vorher Links und Bilder."
+        ]
+      ]
+    },
+    "webdav": {
+      "seo": "Eigener WebDAV-Server mit R2 oder S3",
+      "title": "WebDAV einrichten",
+      "intro": "Greife mit rclone oder einem Dateimanager über HTTPS von mehreren Geräten auf R2 oder S3 zu.",
+      "steps": [
+        "Aktiviere WebDAV und ergänze die Adresse um /webdav/.",
+        "Trage die Zugangsdaten im Client ein.",
+        "Erstelle eine Testdatei und prüfe sie im Browser."
+      ],
+      "faq": [
+        [
+          "Welche URL verwende ich?",
+          "Kopiere die HTTPS-Adresse aus dem WebDAV-Bereich. Die Bilddomain unterstützt kein WebDAV."
+        ],
+        [
+          "Was bedeutet 413?",
+          "Jede Datei muss kleiner als 100 MB sein. Lade größere Dateien über die Weboberfläche in Teilen hoch."
+        ]
+      ]
+    },
+    "bookmark-manager": {
+      "seo": "Browser-Lesezeichen per WebDAV abgleichen",
+      "title": "Lesezeichen im Browser",
+      "intro": "Speichere, markiere und durchsuche Links in Chrome. Synchronisiere sie über Davflare oder WebDAV.",
+      "steps": [
+        "Wähle die Standardversion oder die Variante für neue Tabs.",
+        "Verbinde Davflare oder WebDAV.",
+        "Speichere mit Alt+Shift+S und suche mit Alt+Shift+F."
+      ],
+      "faq": [
+        [
+          "Geht das auch ohne Server?",
+          "Der lokale Modus speichert im Browserprofil. Für mehrere Geräte nutze denselben WebDAV-Ordner."
+        ],
+        [
+          "Ändern sich meine Chrome-Lesezeichen?",
+          "Die Bibliothek ist separat. Exportiere HTML für andere Browser oder JSON für Notizen und Schlagwörter."
+        ]
+      ]
+    },
+    "image-hosting": {
+      "seo": "Bilder mit PicGo auf Cloudflare R2 hosten",
+      "title": "Bilder für Markdown",
+      "intro": "Veröffentliche Bilder unter eigener Domain. Füge Screenshots ein oder nutze PicGo und kopiere die öffentliche Adresse.",
+      "steps": [
+        "Konfiguriere SITES_HOST separat und aktiviere das Bilderhosting.",
+        "Füge ein unbedenkliches Bild ein.",
+        "Prüfe den Markdown-Link im privaten Fenster."
+      ],
+      "faq": [
+        [
+          "Welche Domain empfängt die Bilder?",
+          "Uploads gehen an den Speicher, öffentliche Links nutzen SITES_HOST."
+        ],
+        [
+          "Braucht man eine Anmeldung?",
+          "Alle mit dem Link können das Bild sehen. Nutze private Ordner für vertrauliche Bilder."
+        ]
+      ]
+    },
+    "mcp": {
+      "seo": "Dateien mit Claude und Cursor per MCP verwalten",
+      "title": "KI-Assistenten über MCP",
+      "intro": "Verbinde Claude oder Cursor über MCP. Suche Dateinamen und prüfe Vorschläge vor dem Verschieben.",
+      "steps": [
+        "Aktiviere API-Schlüssel und MCP und erstelle einen eigenen Schlüssel.",
+        "Importiere die Konfiguration in einen vertrauenswürdigen Client. Schütze den Schlüssel.",
+        "Frage nach Namen und Größen der PDFs in einem Ordner."
+      ],
+      "faq": [
+        [
+          "Wie prüfe ich das Ergebnis?",
+          "Vergleiche zunächst Beispieldateien mit der Webansicht, bevor du Änderungen erlaubst."
+        ],
+        [
+          "Wie trenne ich einen Client?",
+          "Vergib pro Client einen Schlüssel. Widerrufe ihn und entferne die Konfiguration."
+        ]
+      ]
+    }
+  }
+}

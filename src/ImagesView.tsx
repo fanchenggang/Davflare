@@ -12,8 +12,6 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  ListItemAvatar,
-  Avatar,
   List,
   ListItem,
   ListItemText,
@@ -30,6 +28,9 @@ import {
   Refresh as RefreshIcon,
 } from "@mui/icons-material";
 
+import ImageReview from "./ImageReview";
+import ImageTools from "./ImageTools";
+import { processPhoto, original } from "./app/imageTools";
 import ConfirmDialog from "./ConfirmDialog";
 import EmptyState from "./EmptyState";
 import { useFeatures } from "./app/features";
@@ -44,7 +45,7 @@ import {
   namePastedFile,
   uploadPastedImagesToHost,
 } from "./app/pasteImageHost";
-import { strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { errorMessage, humanReadableSize } from "./app/utils";
 
 type PublishedSubscription = { token: string; name: string; description: string; imageIds: string[]; url: string };
@@ -58,6 +59,7 @@ function ImagesView({
   onGoFiles?: () => void;
 }) {
   const { sitesHost, flags } = useFeatures();
+  const [options, setOptions] = useState(original);
   const [images, setImages] = useState<HostedImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [dropActive, setDropActive] = useState(false);
@@ -100,6 +102,10 @@ function ImagesView({
         onNotify(strings.notAnImage, "error");
         return;
       }
+      if (options.format !== "original") {
+        void uploadFiles(images);
+        return;
+      }
       void uploadPastedImagesToHost({
         files: images,
         onNotify,
@@ -110,7 +116,7 @@ function ImagesView({
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [onNotify]);
+  }, [onNotify, options]);
 
   const uploadFiles = async (files: File[]) => {
     const imagesOnly = files.filter(isPasteImageFile);
@@ -123,7 +129,7 @@ function ImagesView({
     }
     for (const file of imagesOnly) {
       try {
-        const created = await uploadImage(file);
+        const created = await uploadImage(await processPhoto(file, options));
         setImages((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
         onNotify(translate("uploadedToast", { name: created.name }), "success");
       } catch (error) {
@@ -196,16 +202,28 @@ function ImagesView({
   const handleDelete = async () => {
     if (!pendingDelete) return;
     const target = pendingDelete;
-    setPendingDelete(null);
     try {
       await deleteImage(target.id);
       setImages((prev) => prev.filter((item) => item.id !== target.id));
       onNotify(strings.imageDeleted, "success");
     } catch (error) {
       onNotify(errorMessage(error), "error");
+    } finally {
+      setPendingDelete(null);
     }
   };
 
+  const duplicateIds = new Set<string>();
+  const seen = new Map<string, string>();
+  for (const image of images) {
+    if (!image.etag) continue;
+    const previous = seen.get(image.etag);
+    if (previous) {
+      duplicateIds.add(previous);
+      duplicateIds.add(image.id);
+    }
+    seen.set(image.etag, image.id);
+  }
   if (!flags.imageHost) return null;
 
   if (loading) {
@@ -224,13 +242,19 @@ function ImagesView({
   return (
     <Box
       onDragEnter={(event) => {
-        if (event.dataTransfer?.types && Array.from(event.dataTransfer.types).includes("Files")) {
+        if (
+          event.dataTransfer?.types &&
+          Array.from(event.dataTransfer.types).includes("Files")
+        ) {
           event.preventDefault();
           setDropActive(true);
         }
       }}
       onDragOver={(event) => {
-        if (event.dataTransfer?.types && Array.from(event.dataTransfer.types).includes("Files")) {
+        if (
+          event.dataTransfer?.types &&
+          Array.from(event.dataTransfer.types).includes("Files")
+        ) {
           event.preventDefault();
           setDropActive(true);
         }
@@ -276,6 +300,8 @@ function ImagesView({
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           {strings.imagesHint}
         </Typography>
+        <ImageTools images={images} options={options} change={setOptions} notify={onNotify} />
+        <ImageReview images={images} reload={load} />
       </Box>
       {!sitesHost && (
         <Alert severity="warning" sx={{ mx: 2, mb: 1 }}>
@@ -300,14 +326,19 @@ function ImagesView({
           }
         />
       ) : (
-        <List>
+        <List sx={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,295px),1fr))",gap:1.5,px:2}}>
           {images.map((image) => (
             <ListItem
               key={image.id}
               sx={{
-                mx: 1,
-                mb: 0.5,
-                borderRadius: 2,
+                minWidth:0,
+                flexDirection:"column",
+                alignItems:"stretch",
+                "&.MuiListItem-root":{pr:2},
+                "& .MuiListItemSecondaryAction-root":{position:"static",transform:"none",alignSelf:"flex-end"},
+                "& .MuiListItemText-root":{minWidth:0,overflowWrap:"anywhere"},
+                py: 1.5,
+                borderRadius: "14px",
                 border: "1px solid",
                 borderColor: "divider",
                 backgroundColor: "background.paper",
@@ -359,18 +390,25 @@ function ImagesView({
                 </Stack>
               }
             >
-              <ListItemAvatar>
-                <Avatar variant="rounded" src={image.url || undefined} alt={image.name} sx={{ width: 52, height: 52, bgcolor: "action.hover" }}>
-                  <ImageIcon />
-                </Avatar>
-              </ListItemAvatar>
+              {image.url && (
+                <Box component="a" href={image.url} target="_blank" rel="noopener noreferrer" aria-label={image.name}
+                  sx={{display:"block",height:180,bgcolor:"action.hover",borderRadius:"10px",overflow:"hidden",
+                    "&:focus-visible":{outline:"2px solid",outlineColor:"primary.main",outlineOffset:2}}}>
+                  <img src={image.url} loading="lazy" decoding="async" alt="" referrerPolicy="no-referrer"
+                    style={{width:"100%",height:"100%",objectFit:"contain"}}/>
+                </Box>
+              )}
               <ListItemText
                 primary={image.name}
                 secondary={[
                   image.url || strings.imagesHostMissing,
+                  image.contentType,
+                  image.etag && duplicateIds.has(image.id) ? strings.similarFiles : "",
                   humanReadableSize(image.size),
-                  new Date(image.uploaded).toLocaleString(),
-                ].join(" · ")}
+                  new Date(image.uploaded).toLocaleString(getLocale()),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 primaryTypographyProps={{ noWrap: true, title: image.name }}
                 secondaryTypographyProps={{ sx: { wordBreak: "break-all" } }}
               />
@@ -463,7 +501,7 @@ function ImagesView({
         message={strings.deleteImageConfirm}
         confirmText={strings.deleteImage}
         onClose={() => setPendingDelete(null)}
-        onConfirm={() => void handleDelete()}
+        onConfirm={handleDelete}
       />
     </Box>
   );

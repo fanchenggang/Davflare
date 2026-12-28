@@ -784,3 +784,25 @@ describe("drive product route gates (webdav/mcp)", () => {
     }
   });
 });
+
+it("audits write status without logging filenames, query strings or credentials", async () => {
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    const env = makeEnv(new InMemoryBucket(), { AUDIT_LOG: "1" });
+    await siteRequest("/webdav/private.txt?secret=1", env, {
+      method: "PUT",
+      headers: { Authorization: "Basic hidden" },
+    });
+    expect(log).toHaveBeenCalledOnce();
+    const event = JSON.parse(log.mock.calls[0][0]);
+    expect(event).toEqual({
+      event: "davflare.write",
+      route: "webdav",
+      method: "PUT",
+      status: 404,
+      at: expect.any(String),
+    });
+  } finally {
+    log.mockRestore();
+  }
+});

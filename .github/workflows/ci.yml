@@ -4,12 +4,59 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 jobs:
+  mutation:
+    name: Mutation testing (core paths)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:mutation
+      - name: Save mutation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  browser:
+    name: Browser (Web + installed MV3 packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Save the exact packages exercised by Chromium
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-extensions
+          path: |
+            dist-extension/davflare-extension.zip
+            dist-extension/davflare-bookmark-newtab.zip
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
   frontend:
     name: Frontend (typecheck / test / build)
     runs-on: ubuntu-latest
@@ -18,24 +65,40 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Locale contract, catalogs and extension bundle
+        run: |
+          npm run i18n:check
+          npm run test:i18n
 
-      - name: Unit tests
-        run: npm run test:ci
-
-      # v8 覆盖率 + global/src/functions 三组阈值校验（见 vite.config.ts coverage.thresholds）
-      - name: Coverage thresholds
+      - name: Web, Worker and extension tests with coverage
         run: npm run test:coverage
 
-      - name: Build
-        run: npm run build
+      - name: Build and validate the default Workers deployment
+        run: |
+          npm run build
+          npm run test:deploy
+
+      - name: Static site, adapters and standalone runtime
+        run: |
+          npm run build:site
+          node website/check.mjs
+          npm run test:site:i18n
+          node --test website/events.test.mjs
+          npx wrangler deploy --dry-run --config website/wrangler.toml
+          npm ci --prefix adapters
+          npm ci --prefix deployment
+          npm run test:adapters
+          npm run build:server
+          python3 -m venv "$RUNNER_TEMP/moto"
+          "$RUNNER_TEMP/moto/bin/pip" install 'moto[server]==5.2.7'
+          PATH="$RUNNER_TEMP/moto/bin:$PATH" npm run test:runtime
+          docker build -t davflare:ci .
 
   cli:
     name: CLI (vitest)
@@ -48,34 +111,59 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: cli/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Test
-        run: npm test
+      - name: CLI coverage
+        run: npm run test:coverage
+
+      - name: PicGo plugin
+        run: npm --prefix ../picgo-plugin-davflare test
 
   e2e:
-    name: E2E (wrangler pages dev + api-e2e)
+    name: E2E (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [workers, pages]
+    env:
+      DAVFLARE_TARGET: ${{ matrix.target }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # scripts/run-e2e.sh 通过 npx 调 wrangler；这里先装一个固定大版本，
-      # 避免 CI 每次漂移到未知的新版 wrangler。
-      - name: Install pinned wrangler
-        run: npm install --no-save wrangler@4
+      # Git-connected Pages compiles Functions separately from our local Wrangler.
+      - name: Compile Functions with the Pages build image's Wrangler
+        if: matrix.target == 'pages'
+        working-directory: pages
+        run: npx --yes --package=wrangler@3.114.17 wrangler pages functions build --outfile "$RUNNER_TEMP/davflare-pages.js"
 
-      - name: Build + run e2e suite
-        run: npm run test:e2e
+      - name: Build test clients and static assets
+        run: |
+          npm ci --prefix cli
+          if [ "$DAVFLARE_TARGET" = pages ]; then
+            npm run build:pages
+          else
+            npx --no-install vite build
+          fi
+
+      - name: Install WebDAV conformance suite
+        run: sudo apt-get update -qq && sudo apt-get install -y litmus
+
+      - name: API, WebDAV, bookmark interoperability and Litmus
+        run: SKIP_BUILD=1 npm run test:e2e
+
+      - name: Isolated service binding and mount shares
+        run: SKIP_BUILD=1 npm run test:mounts

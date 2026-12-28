@@ -1,0 +1,5 @@
+name = "davflare-readonly-example"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+preview_urls = false

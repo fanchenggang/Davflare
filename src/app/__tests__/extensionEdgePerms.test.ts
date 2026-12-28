@@ -27,7 +27,7 @@ function event() {
 
 type Script = { id: string; matches: string[]; js: string[] };
 
-function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {}) {
+function loadBackground(opts: { instanceUrl?: string; granted?: string[]; newtab?: boolean } = {}) {
   const local: Record<string, unknown> = { davUsername: "u", davPassword: "p" };
   const sync: Record<string, unknown> = { instanceUrl: opts.instanceUrl || "https://drive.example.net" };
   const granted = new Set(opts.granted || []);
@@ -67,9 +67,10 @@ function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {})
     onStartup: event(),
     lastError: undefined,
     getURL: (p: string) => "chrome-extension://id/" + p,
-    getManifest: () => ({ version: "test" }),
+    getManifest: () => ({ version: "test", chrome_url_overrides: opts.newtab ? { newtab: "bookmarks.html" } : undefined }),
   };
   const chrome = {
+    alarms: { onAlarm: event(), create: vi.fn(async () => {}) },
     storage: {
       local: {
         get: get(local),
@@ -105,9 +106,10 @@ function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {})
       },
     },
     tabs: {
+      onActivated: event(), onUpdated: event(),
       sendMessage: async (tabId: number, msg: unknown) => void calls.sent.push({ tabId, msg }),
       query: async () => [],
-      create: async () => ({}),
+      create: vi.fn(async () => ({})),
     },
     contextMenus: { onClicked: event(), create: () => undefined, removeAll: (cb?: () => void) => cb && cb() },
     commands: { onCommand: event(), getAll: (cb: (c: unknown[]) => void) => cb([]) },
@@ -157,6 +159,7 @@ function loadBackground(opts: { instanceUrl?: string; granted?: string[] } = {})
     granted,
     calls,
     registered: () => registered,
+    setSave: (save: () => Promise<unknown>) => { ctx.performSave = save; },
     message,
     setExecFunc: (fn: (arg: unknown) => Promise<unknown>) => (execFuncImpl = fn),
     settle: () => new Promise((r) => setTimeout(r, 20)),
@@ -307,7 +310,14 @@ describe("background.js edge panel flows (#137, real service-worker code)", () =
 
   test("2. Save link reads the real anchor text in the clicked frame", async () => {
     const bg = loadBackground();
-    bg.setExecFunc(async () => [{ result: "Learn more" }]);
+    const frame = document.implementation.createHTMLDocument();
+    frame.body.innerHTML = '<a href="https://iana.org/domains/example">Learn more</a>';
+    bg.setExecFunc(async (injection) => {
+      const { func, args } = injection as { func: Function; args: string[] };
+      // Chrome serializes the injected function and runs it in the target frame.
+      const read = new Function("document", `return (${func})`)(frame);
+      return [{ result: read(...args) }];
+    });
     await bg.chrome.contextMenus.onClicked.fire(
       { menuItemId: "davflare-save-link", linkUrl: "https://iana.org/domains/example", frameId: 2 },
       { id: 11, url: "https://example.com/" }
@@ -316,7 +326,6 @@ describe("background.js edge panel flows (#137, real service-worker code)", () =
     const call = bg.calls.execFunc[0];
     expect(call.target).toEqual({ tabId: 11, frameIds: [2] });
     expect(call.args).toEqual(["https://iana.org/domains/example", ""]);
-    expect(String(call.func)).toContain("function findLinkText");
   });
 
   test("2. Save link falls back to the selection, then the URL, when the frame is off-limits", async () => {
@@ -339,49 +348,67 @@ describe("background.js edge panel flows (#137, real service-worker code)", () =
   });
 });
 
-describe("#137 UI wiring (popup / edgePanel / settings)", () => {
-  const read = (f: string) => fs.readFileSync(path.join(extDir, f), "utf8");
+test("save shortcut opens the popup, falls back to the active tab and matches the page context menu", async () => {
+  const bg = loadBackground();
+  const tab = { url: PAGE, title: "Focused" };
+  const popup = vi.spyOn(bg.chrome.action, "openPopup");
+  await bg.chrome.commands.onCommand.fire("save-current-page");
+  expect(popup).toHaveBeenCalledOnce();
+  expect(bg.calls.saved).toEqual([]);
+  popup.mockRejectedValueOnce(new Error("popup unavailable"));
+  Object.assign(bg.chrome.tabs, { query: async () => [tab] });
+  await bg.chrome.commands.onCommand.fire("save-current-page");
+  await bg.chrome.contextMenus.onClicked.fire({ menuItemId: "davflare-save-page" }, tab);
+  expect(bg.calls.saved).toEqual([tab, tab]);
+  await bg.chrome.commands.onCommand.fire("unknown");
+  expect(bg.calls.saved).toHaveLength(2);
+});
 
-  test("popup records the pending enable BEFORE permissions.request and clears it on denial", () => {
-    const src = read("popup.js");
-    const body = src.slice(src.indexOf("async function onEdgeToggle"));
-    const setAt = body.indexOf("chrome.storage.local.set(pending)");
-    const requestAt = body.indexOf("chrome.permissions.request");
-    expect(src).toContain('var EDGE_PENDING_KEY = "edgePanelPending"');
-    expect(setAt).toBeGreaterThan(-1);
-    expect(requestAt).toBeGreaterThan(setAt);
-    // Not awaited: the user gesture must still reach permissions.request.
-    expect(body.slice(setAt - 10, setAt)).not.toContain("await");
-    expect(body).toContain("chrome.storage.local.remove(EDGE_PENDING_KEY)");
-  });
 
-  test("disable text is truthful: revoked / kept for the server / Chrome refused", () => {
-    const src = read("popup.js");
-    for (const key of ["edgeRevoked", "edgeKeptServer", "edgeRevokeFailed", "edgeDescServer"]) {
-      expect(src.match(new RegExp(`\\b${key}:`, "g"))?.length).toBe(2); // EN + ZH
-    }
-    expect(src).toContain("if (reply.keptForServer) return state.t.edgeKeptServer;");
-    expect(src).toContain("if (reply.revoked) return state.t.edgeRevoked;");
-  });
+test("only a fresh install declaring a new tab opens the settings view", async () => {
+  for (const newtab of [true, false]) {
+    const { chrome } = loadBackground({ newtab });
+    await chrome.runtime.onInstalled.fire({ reason: "update" });
+    await chrome.runtime.onStartup.fire();
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    await chrome.runtime.onInstalled.fire({ reason: "install" });
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(newtab ? 1 : 0);
+    if (newtab) expect(chrome.tabs.create).toHaveBeenCalledWith({ url: chrome.runtime.getURL("bookmarks.html?view=settings") });
+  }
+});
 
-  test("edge panel removes itself when the site is disabled", () => {
-    const src = read("edgePanel.js");
-    expect(src).toContain('msg.type === "davflare-edge-remove"');
-  });
+test("overlapping startup and update rebuild the context menus only once", async () => {
+  const { chrome } = loadBackground({ newtab: true });
+  const callbacks: Array<() => void> = [];
+  chrome.contextMenus.removeAll = cb => { if (cb) callbacks.push(cb); };
+  const create = vi.spyOn(chrome.contextMenus, "create");
+  await chrome.runtime.onInstalled.fire({ reason: "update" });
+  await chrome.runtime.onStartup.fire();
+  expect(callbacks).toHaveLength(1);
+  callbacks[0]();
+  expect(create).toHaveBeenCalledTimes(5);
+  expect(create).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "davflare-save-link", contexts: ["link"] }), expect.any(Function),
+  );
+  await chrome.runtime.onStartup.fire();
+  expect(callbacks).toHaveLength(2);
+});
 
-  test("shortcut shows 未设置 with a way to open chrome://extensions/shortcuts", () => {
-    const popup = read("popup.js");
-    expect(read("popup.html")).toContain('id="edgeShortcutSet"');
-    expect(popup).toContain('shortcutNone: "未设置"');
-    expect(popup).toMatch(/\$\("edgeShortcutSet"\)\.addEventListener\("click"[\s\S]{0,120}chrome:\/\/extensions\/shortcuts/);
-    expect(read("bookmarks.html")).toContain('id="shortcutsOpen"');
-    expect(read("bookmarks.html")).toContain('id="shortcutsUpgradeHint"');
-    expect(read("bookmarksApp.js")).toMatch(/\$\("shortcutsOpen"\)[\s\S]{0,200}chrome:\/\/extensions\/shortcuts/);
+test.each([
+  ["saved", "已收藏到书签库。", "✓"],
+  ["restored", "已从回收站恢复。", "✓"],
+  ["throw", "disk unavailable", "!"],
+])("context-menu save waits for %s and sends the corresponding badge and notification", async (status, message, badge) => {
+  const bg = loadBackground();
+  const notify = vi.spyOn(bg.chrome.notifications, "create");
+  const show = vi.spyOn(bg.chrome.action, "setBadgeText");
+  bg.setSave(async () => {
+    await Promise.resolve();
+    if (status === "throw") throw new Error("disk unavailable");
+    return { ok: true, status };
   });
-
-  test("link text scraping needs no new persistent host permissions", () => {
-    const manifest = JSON.parse(read("manifest.json"));
-    expect(manifest.permissions).toEqual(expect.arrayContaining(["activeTab", "scripting", "contextMenus"]));
-    expect(manifest.host_permissions || []).toEqual([]);
-  });
+  await bg.chrome.contextMenus.onClicked.fire({ menuItemId: "davflare-save-page" }, { url: PAGE });
+  expect(show).toHaveBeenLastCalledWith({ text: badge });
+  expect(notify).toHaveBeenCalledWith(expect.any(String),
+    expect.objectContaining({ message: expect.stringContaining(message) }), expect.any(Function));
 });

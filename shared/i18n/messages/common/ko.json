@@ -1,0 +1,9 @@
+{
+  "save": "저장",
+  "cancel": "취소",
+  "upload": "업로드",
+  "folderCount": {"other":"폴더 {count}개"},
+  "fileCount": {
+    "other": "파일 {count}개"
+  }
+}

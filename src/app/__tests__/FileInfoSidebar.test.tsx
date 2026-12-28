@@ -1,3 +1,4 @@
+import { setApiBase } from "../auth";
 import { vi, type Mock } from "vitest";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -140,6 +141,19 @@ describe("FileInfoSidebar", () => {
     await waitFor(() =>
       expect(props.onNotify).toHaveBeenCalledWith(translate("linkCopied"), "success")
     );
+  });
+
+  test("扩展复制直链使用配置的实例地址", async () => {
+    setApiBase("https://drive.example.com/prefix/");
+    try {
+      renderSidebar();
+      fireEvent.click(screen.getByLabelText(strings.detailsCopyLink));
+      await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        "https://drive.example.com/prefix/webdav/docs/pic%20file.png"
+      ));
+    } finally {
+      setApiBase("");
+    }
   });
 
   test("分享/重命名/移动/删除回调携带文件", () => {

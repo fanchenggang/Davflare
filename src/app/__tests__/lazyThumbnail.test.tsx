@@ -328,7 +328,7 @@ describe("LazyThumbnail component", () => {
 
   test("without IntersectionObserver it loads right away", async () => {
     vi.stubGlobal("IntersectionObserver", undefined);
-    await renderLazy();
+    await act(async () => { await renderLazy(); });
     await waitFor(() => expect(screen.getByRole("img")).toHaveAttribute("alt", png.name));
     expect(loadMock).toHaveBeenCalledTimes(1);
   });

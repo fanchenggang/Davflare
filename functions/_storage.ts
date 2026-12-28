@@ -1,6 +1,10 @@
+import type { RequestContext } from "../worker/http";
+import { isCollectionObject } from "./api/_apikey";
+import { snapshot } from "./_history";
+
 export const STORAGE_KEY = "_$flaredrive$/storage.json";
 
-type Pending = { keys: string[]; bytes: number; startedAt: string; failed?: boolean };
+type Pending = { keys: string[]; partNumber?: number; bytes: number; startedAt: string; failed?: boolean; previousBytes?: number };
 type Upload = { key: string; parts: Record<string, { size: number; etag: string }> };
 type StorageState = {
   version: 1;
@@ -18,10 +22,15 @@ export class StorageError extends Error {
 const originals = new WeakMap<R2Bucket, R2Bucket>();
 export function storageBucket(bucket: R2Bucket): R2Bucket { return originals.get(bucket) || bucket; }
 
-export function storageContext<Env extends { BUCKET: R2Bucket }, Params extends string, Data>(context: EventContext<Env, Params, Data>): EventContext<Env, Params, Data> {
+export function storageContext<Env extends { BUCKET: R2Bucket }>(context: RequestContext<Env>): RequestContext<Env> {
   const shared = (context.data as { storageQuota?: { errors: StorageError[] } }).storageQuota;
   if (!shared) return context;
-  const storage = withStorageQuota(context.env.BUCKET, context.request, (error) => shared.errors.push(error));
+  const storage = withStorageQuota(
+    context.env.BUCKET,
+    context.request,
+    (error) => shared.errors.push(error),
+    (context.env as { HISTORY?: R2Bucket }).HISTORY
+  );
   return { ...context, env: { ...context.env, BUCKET: storage.bucket } };
 }
 
@@ -144,9 +153,36 @@ export async function recountStorage(input: R2Bucket, recover = false) {
   return storageStatus(bucket);
 }
 
-export function withStorageQuota(input: R2Bucket, request: Request, onError?: (error: StorageError) => void): { bucket: R2Bucket } {
+/** Reconcile one failed single-object PUT. Its reservation excludes concurrent
+ * writes until the accounting CAS succeeds. Never clear a live or multipart entry. */
+export async function reconcileFailedPut(input: R2Bucket, key: string) {
+  const bucket = storageBucket(input);
+  const loaded = await readState(bucket);
+  if (!loaded) return;
+  const failed = Object.entries(loaded.state.pending).find(([, item]) =>
+    item.failed && item.previousBytes !== undefined &&
+    item.keys.length === 1 && item.keys[0] === "object:" + key);
+  if (!failed) return;
+  const [id] = failed;
+  const actual = await bucket.head(key);
+  await mutate(bucket, state => {
+    const item = state.pending[id];
+    if (!item?.failed || item.previousBytes === undefined) return;
+    state.usedBytes += (actual?.size ?? 0) - item.previousBytes;
+    delete state.pending[id];
+  });
+}
+
+export function withStorageQuota(
+  input: R2Bucket,
+  request: Request,
+  onError?: (error: StorageError) => void,
+  archive?: R2Bucket,
+  source?: R2ObjectBody
+): { bucket: R2Bucket } {
   const bucket = storageBucket(input);
   const sizes = new WeakMap<ReadableStream, number>();
+  if (source) sizes.set(source.body, source.size);
   const contentLength = request.headers.get("Content-Length");
   if (request.body && contentLength !== null && /^\d+$/.test(contentLength)) sizes.set(request.body, Number(contentLength));
 
@@ -160,12 +196,19 @@ export function withStorageQuota(input: R2Bucket, request: Request, onError?: (e
     return size;
   }
 
-  async function begin(keys: string[]): Promise<string> {
+  async function begin(keys: string[], partNumber?: number): Promise<string> {
     const id = crypto.randomUUID();
     await mutate(bucket, (state) => {
-      if (Object.values(state.pending).some((entry) => entry.keys.some((key) => keys.includes(key)))) throw new StorageError(503, "This file has a pending write; retry later");
+      // Distinct parts can reserve capacity concurrently. A full upload lock
+      // (complete, abort, legacy or uncertain write) still excludes every part.
+      const locked = Object.values(state.pending).some((entry) => {
+        if (!entry.keys.some((key) => keys.includes(key))) return false;
+        return entry.failed || partNumber === undefined ||
+          entry.partNumber === undefined || entry.partNumber === partNumber;
+      });
+      if (locked) throw new StorageError(503, "This file has a pending write; retry later");
       if (Object.keys(state.pending).length >= 100) throw new StorageError(503, "Too many pending storage writes");
-      state.pending[id] = { keys, bytes: 0, startedAt: new Date().toISOString() };
+      state.pending[id] = { keys, partNumber, bytes: 0, startedAt: new Date().toISOString() };
     });
     return id;
   }
@@ -194,10 +237,14 @@ export function withStorageQuota(input: R2Bucket, request: Request, onError?: (e
     }
   }
 
-  async function write<T>(id: string, action: () => Promise<T>): Promise<T> {
+  async function write<T>(id: string, action: () => Promise<T>, previousBytes?: number): Promise<T> {
     try { return await action(); }
     catch (error) {
-      await mutate(bucket, (state) => { if (state.pending[id]) state.pending[id].failed = true; });
+      await mutate(bucket, (state) => { const pending = state.pending[id];
+        if (pending) {
+          pending.failed = true;
+          pending.previousBytes = previousBytes;
+        } });
       throw error;
     }
   }
@@ -209,7 +256,7 @@ export function withStorageQuota(input: R2Bucket, request: Request, onError?: (e
       uploadId: upload.uploadId,
       uploadPart: (partNumber, value, options) => guarded(async () => {
         const size = sizeOf(value);
-        const id = await begin([resource]);
+        const id = await begin([resource], partNumber);
         try {
           await mutate(bucket, (state) => {
             const entry = state.uploads[upload.uploadId];
@@ -233,6 +280,7 @@ export function withStorageQuota(input: R2Bucket, request: Request, onError?: (e
           const entry = loaded.state.uploads[upload.uploadId];
           if (!entry || entry.key !== upload.key || parts.some((part) => entry.parts[String(part.partNumber)]?.etag !== part.etag)) throw new StorageError(409, "Upload parts are not accounted for; restart the upload");
           previous = await bucket.head(upload.key);
+          await snapshot(bucket, archive, previous);
         } catch (error) { await finish(id); throw error; }
         return write(id, async () => {
           const object = await upload.complete(parts);
@@ -262,13 +310,17 @@ export function withStorageQuota(input: R2Bucket, request: Request, onError?: (e
         let previous: R2Object | null;
         try {
           previous = await bucket.head(key);
+          if (source && isCollectionObject(previous)) {
+            throw new StorageError(409, "Cannot restore over a folder");
+          }
           await reserve(id, Math.max(0, size - (previous?.size || 0)));
+          await snapshot(bucket, archive, previous);
         } catch (error) { await finish(id); throw error; }
         return write(id, async () => {
           const object = await bucket.put(key, value, options);
           await finish(id, (state) => { if (object) state.usedBytes += object.size - (previous?.size || 0); });
           return object;
-        });
+        }, previous?.size ?? 0);
       });
       if (property === "delete") return (keys: string | string[]) => guarded(async () => {
         const selected = [...new Set(Array.isArray(keys) ? keys : [keys])];

@@ -1,3 +1,4 @@
+import { getApiBase } from "./auth";
 /** Client helpers for the MCP playground (#/mcp). Calls existing POST /mcp only. */
 
 export type McpToolInfo = {
@@ -34,7 +35,7 @@ export type ToolCallResult = {
 
 const SESSION_KEY = "davflare.mcpPlayground.apiKey";
 
-export function mcpEndpoint(origin = window.location.origin): string {
+export function mcpEndpoint(origin = getApiBase()): string {
   return `${origin.replace(/\/+$/, "")}/mcp`;
 }
 

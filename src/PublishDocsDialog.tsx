@@ -1,3 +1,4 @@
+import { locales } from "../shared/i18n/resolve.mjs";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -16,6 +17,7 @@ import {
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
+import { useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
 import {
   DocsPrepared,
@@ -29,7 +31,7 @@ import {
   siteUrl,
   suggestSiteSlug,
 } from "./app/sites";
-import { getLang, strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { fetchPath } from "./app/transfer";
 import { FileItem } from "./app/types";
 import { useSiteSlugGuard } from "./useSiteSlugGuard";
@@ -59,6 +61,7 @@ function PublishDocsDialog({
   onClose: () => void;
   onNotify: NotifyFn;
 }) {
+  const [theme, setTheme] = useState<"default" | "ink">("default");
   const [slug, setSlug] = useState("docs");
   const [loading, setLoading] = useState(false);
   const [prepared, setPrepared] = useState<DocsPrepared | null>(null);
@@ -69,6 +72,7 @@ function PublishDocsDialog({
   const [progress, setProgress] = useState<DocsPublishProgress | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [publishedSlug, setPublishedSlug] = useState("");
+  const { sitesHost } = useFeatures();
   const slugGuard = useSiteSlugGuard("docs", null, { slug, enabled: open && !busy && !resultUrl });
   const [publishedCount, setPublishedCount] = useState(0);
 
@@ -150,8 +154,9 @@ function PublishDocsDialog({
     }
     try {
       const result = await publishDocsSite(trimmed, prepared, {
-        lang: getLang(),
+        lang: getLocale(),
         title,
+        theme,
         onProgress: setProgress,
       });
       setPublishedSlug(result.slug);
@@ -186,6 +191,7 @@ function PublishDocsDialog({
   return (
     <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="xs">
       <DialogTitle>{strings.publishDocsTitle}</DialogTitle>
+      <div style={{ paddingInline: 24, fontSize: 13 }}>{strings.publicationLanguage} · {locales[getLocale()].name}</div>
       {publishedSlug ? (
         <>
           <DialogContent>
@@ -250,6 +256,44 @@ function PublishDocsDialog({
                     })}
                   </Typography>
                 ) : null}
+                {prepared && (
+                  <>
+                    <Alert
+                      severity={sitesHost ? "info" : "warning"}
+                      sx={{ overflowWrap: "anywhere" }}
+                    >
+                      {sitesHost
+                        ? (strings.publishDocsDialogDestination) +
+                          (isValidSiteSlug(slug.trim().toLowerCase())
+                            ? siteUrl(sitesHost, slug.trim().toLowerCase())
+                            : sitesHost)
+                        : strings.publishDocsDialogConfigureASeparateSitesHostFor}
+                    </Alert>
+                    <details>
+                      <summary>{strings.publishDocsDialogPublicFiles}</summary>
+                      <Box
+                        component="ul"
+                        sx={{ maxHeight: 200, overflow: "auto", overflowWrap: "anywhere" }}
+                      >
+                        {[...prepared.docs, ...prepared.images].map((f) => (
+                          <li key={f.key}>{f.key}</li>
+                        ))}
+                      </Box>
+                    </details>
+                    <label>
+                      {strings.publishDocsDialogReadingTheme}{" "}
+                      <select
+                        value={theme}
+                        onChange={(e) => setTheme(e.target.value === "ink" ? "ink" : "default")}
+                      >
+                        <option value="default">{strings.publishDocsDialogDefault}</option>
+                        <option value="ink">
+                          {strings.publishDocsDialogInkSerif}
+                        </option>
+                      </select>
+                    </label>
+                  </>
+                )}
                 {source?.kind === "folder" ? (
                   <Typography variant="body2" color="text.secondary">
                     {strings.publishDocsFolderNote}
@@ -277,7 +321,9 @@ function PublishDocsDialog({
                 ) : null}
                 {prepared && prepared.shortenedImages > 0 ? (
                   <Typography variant="body2" color="text.secondary">
-                    {translate("publishDocsImageNamesShortened", { count: prepared.shortenedImages })}
+                    {translate("publishDocsImageNamesShortened", {
+                      count: prepared.shortenedImages,
+                    })}
                   </Typography>
                 ) : null}
                 {prepared ? (
@@ -292,16 +338,18 @@ function PublishDocsDialog({
                       {progressText(progress)}
                     </Typography>
                     <LinearProgress
-                      variant={progress && progress.phase === "upload" ? "determinate" : "indeterminate"}
+                      variant={
+                        progress && progress.phase === "upload" ? "determinate" : "indeterminate"
+                      }
                       value={percent}
                     />
                   </Box>
                 ) : null}
                 {error ? <Alert severity="error">{error}</Alert> : null}
                 {slugGuard.conflict ? (
-                <Alert severity="warning">{slugGuard.conflict.message}</Alert>
-              ) : null}
-              {prepared ? (
+                  <Alert severity="warning">{slugGuard.conflict.message}</Alert>
+                ) : null}
+                {prepared ? (
                   <TextField
                     autoFocus
                     fullWidth

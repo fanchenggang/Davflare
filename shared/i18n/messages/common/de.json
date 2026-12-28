@@ -1,0 +1,10 @@
+{
+  "save": "Speichern",
+  "cancel": "Abbrechen",
+  "upload": "Hochladen",
+  "folderCount": {"one":"{count} Ordner","other":"{count} Ordner"},
+  "fileCount": {
+    "one": "{count} Datei",
+    "other": "{count} Dateien"
+  }
+}

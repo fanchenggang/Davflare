@@ -1,4 +1,4 @@
-import { dictionary, setLang } from "../strings";
+import { dictionary, getLocale, setLang } from "../strings";
 import {
   basename,
   encodeKey,
@@ -86,10 +86,10 @@ describe("utils / formatRelativeDateTime", () => {
   test("超过 24 小时或未来时间回退日期显示", () => {
     const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
     expect(formatRelativeDateTime(twoDaysAgo)).toBe(
-      twoDaysAgo.toLocaleDateString()
+      twoDaysAgo.toLocaleDateString(getLocale())
     );
     const future = new Date(Date.now() + 60_000);
-    expect(formatRelativeDateTime(future)).toBe(future.toLocaleDateString());
+    expect(formatRelativeDateTime(future)).toBe(future.toLocaleDateString(getLocale()));
   });
 });
 

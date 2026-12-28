@@ -1,0 +1,272 @@
+{
+  "site": {
+    "guidesTitle": "自建网盘使用教程｜部署、同步与发布",
+    "demoTitle": "在线体验自建网盘",
+    "demoIntro": "直接在浏览器里预览文件、模拟分享、还原误删的文件。无需注册。",
+    "deployTitle": "部署自建网盘，支持 Cloudflare R2 和 Docker",
+    "deployIntro": "可以用 Cloudflare Workers 和 R2 免服务器部署，也可以在自己的服务器上用 Docker 连接 S3 兼容存储。",
+    "heading": "开源自建网盘与书签管理工具",
+    "title": "开源自建网盘与书签管理，支持 Cloudflare R2 和 S3",
+    "intro": "用 Cloudflare R2 或 Docker 和 S3 搭建个人网盘。一起搜索文件和书签，用 WebDAV 同步 Obsidian 笔记，分享带提取码的相册。无需注册即可体验。",
+    "tryDemo": "在线体验",
+    "selfHost": "自建网盘",
+    "extension": "浏览器扩展",
+    "workspace": "工作台",
+    "bookmarks": "书签",
+    "share": "分享",
+    "dark": "深色模式",
+    "screenshots": "产品截图",
+    "openDemo": "打开交互演示",
+    "readGuide": "查看教程",
+    "allFeatures": "全部功能",
+    "license": "开源自托管  ·  MIT 许可",
+    "hero": "你的个人云，自己掌控。",
+    "sandbox": "免注册体验，演示文件仅保留在当前标签页。",
+    "workflow": "体验场景",
+    "collection": "体验主题集合",
+    "find": "一起搜索文件和书签",
+    "merge": "预览书签合并",
+    "album": "预览共享相册",
+    "steps": "上手步骤",
+    "explore": "浏览其他功能",
+    "faq": "常见问题",
+    "featuresTitle": "一个网盘，六种用法",
+    "start": "入门教程",
+    "support": "支持 Davflare",
+    "supportText": "全部功能永久免费。个人赞助者可获得纪念徽章和暮光配色，欢迎先体验主题集合。",
+    "tryCollections": "体验主题集合",
+    "companies": "企业赞助墙",
+    "companyText": "请通过赞助申请联系维护者。双方确认后，可在此处和 README 署名并展示官网链接。个人工作区与访客分享页均无企业广告。",
+    "discuss": "咨询企业赞助",
+    "before": "常见问题",
+    "sponsorQ": "使用 Davflare 需要赞助吗？",
+    "sponsorA": "Davflare 采用 MIT 许可，全部功能永久免费。赞助完全自愿，选择金额和渠道，填写邮箱即可提交申请。",
+    "sponsor": "赞助作者",
+    "accountQ": "需要 Cloudflare 账号吗？",
+    "accountA": "使用 Workers 或 Pages 搭配 R2 时需要。Docker 使用自己的服务器和 S3 兼容存储。在线体验无需账号。",
+    "extensionQ": "可以只用书签扩展吗？",
+    "extensionA": "可以。将扩展连接到已有的 WebDAV 服务就能同步书签。",
+    "storageQ": "怎样控制存储用量？",
+    "storageA": "在设置中限制网盘容量。请求和其他服务仍可能产生费用。",
+    "pricing": "R2 计费说明",
+    "connect": "连接 GitHub，将私有 R2 桶绑定为 BUCKET。无需维护服务器，存储和请求可能产生费用。",
+    "deployCta": "一键部署到 Cloudflare",
+    "docker": "适合已有服务器的用户。准备 Docker Compose、专用的私有 S3 兼容桶和访问凭据。",
+    "dockerGuide": "Docker 部署指南",
+    "checkBuild": "在本地检查 Workers 构建",
+    "prerequisites": "先安装 Git 和 Node.js 24。以下命令只在本地检查构建，不会创建云资源。",
+    "copy": "复制命令",
+    "secret": "正式发布前核对桶名，并将 WEBDAV_USERNAME 和 WEBDAV_PASSWORD 设为密钥。登录后打开 /#/setup，检查存储与 WebDAV。",
+    "walkthrough": "Workers 图文教程",
+    "migration": "Workers 部署与迁移指南",
+    "wizard": "Pages 部署向导",
+    "resetHint": "本地演示 · 刷新即可重置，文件不会上传。",
+    "complete": "体验完成。继续试用，或搭建自己的个人云。",
+    "deploy": "开始部署",
+    "star": "去 GitHub 点 Star",
+    "theme": "明暗",
+    "reset": "重置",
+    "upload": "上传",
+    "search": "搜索",
+    "placeholder": "搜索文件和书签",
+    "close": "关闭",
+    "features": "功能",
+    "guides": "教程",
+    "sponsorNav": "❤️ 赞助作者",
+    "privacy": "官网仅统计匿名访问和操作次数，不收集搜索词或文件内容。",
+    "guideCenter": "教程中心",
+    "guideIntro": "从搭建网盘到同步笔记、迁移书签和发布站点，跟着步骤操作，逐项验证结果。",
+    "crumb": "面包屑",
+    "related": "相关教程",
+    "allGuides": "全部教程",
+    "handbook": "Davflare 使用教程",
+    "subjects": "按主题浏览",
+    "browse": "按主题浏览",
+    "toc": "本页目录",
+    "download": "下载扩展",
+    "install": "部署 Davflare",
+    "helpful": "这篇教程对你有帮助吗？",
+    "language": "语言",
+    "copied": "已复制",
+    "manual": "请手动复制",
+    "deployCategory": "部署与存储",
+    "syncCategory": "同步与迁移",
+    "publishCategory": "发布与自动化"
+  },
+  "demo": {
+    "files": "文件",
+    "bookmarks": "书签",
+    "trash": "回收站",
+    "setup": "R2 部署手册.md",
+    "setupText": "新建 R2 存储桶，在 Worker 中绑定为 BUCKET。",
+    "storage": "对象存储",
+    "notes": "旅行手记",
+    "deleteHint": "试着删除这份文件，再从回收站还原。",
+    "unavailable": "此类型暂不能预览",
+    "recipient": "收件人预览 · 仅当前页面可见，不生成公网链接。",
+    "searchTrash": "搜索回收站",
+    "searchAll": "搜索文件和书签",
+    "results": "搜索结果",
+    "share": "分享",
+    "restore": "还原",
+    "remove": "移入回收站",
+    "empty": "暂无内容",
+    "collections": "主题集合",
+    "choose": "从私人旅行集合中挑选公开资料，酒店订单默认保密。",
+    "openTrip": "打开京都旅行",
+    "search": "全局搜索",
+    "find": "用同一个关键词找到部署手册和官方文档。",
+    "searchR2": "搜索 R2",
+    "organize": "整理收藏",
+    "duplicate": "同一网址多了一个标签，先看看合并后的变化。",
+    "review": "预览导入",
+    "album": "共享相册",
+    "visible": "确认对方打开分享后能看到哪些文件。",
+    "preview": "预览收件页",
+    "openNote": "在结果中打开 R2 部署手册.md。",
+    "tags": "标签",
+    "keep": "保留原备注",
+    "apply": "确认合并",
+    "albumTitle": "Davflare · 共享相册",
+    "sample": "收件人视角 · 仅含示例，不会生成公网链接。",
+    "workspace": "个人工作台",
+    "library": "书签库",
+    "night": "夜间网盘",
+    "finishPreview": "完成预览",
+    "trip": "京都旅行",
+    "arashiyama": "岚山 ",
+    "walk": "徒步攻略",
+    "food": "美食地图",
+    "booking": "酒店订单.pdf",
+    "edit": "返回选择",
+    "visitor": "访客预览",
+    "finish": "完成体验",
+    "selected": "仅展示选中项。体验不会生成公开链接。",
+    "private": "私密集合 · 勾选想要分享的资料。",
+    "items": {
+      "other": "{count} 项"
+    }
+  },
+  "topics": {
+    "cloudflare-r2-drive": {
+      "seo": "Cloudflare R2 自建网盘与文件分享",
+      "title": "Cloudflare R2 网盘",
+      "intro": "用 Workers 管理私有 R2 桶，无需维护服务器。分享文件夹时可设有效期和提取码，收件人能预览文件或打包下载。",
+      "steps": [
+        "在 Workers 部署网盘，将私有 R2 存储桶绑定为 BUCKET。",
+        "上传文件夹，点「分享」，设置提取码和有效期。",
+        "用浏览器无痕窗口打开分享链接，检查收件人能看到的文件。"
+      ],
+      "faq": [
+        [
+          "需要把 R2 桶公开吗？",
+          "保持桶私有即可。通过 Davflare 分享文件夹，可以分别设置有效期、提取码和下载次数。对方收取后，你可以撤销链接。"
+        ],
+        [
+          "已有服务器也能部署吗？",
+          "可以。用 Docker Compose 运行网盘，接入专用的 S3 兼容桶。先用测试文件验证条件写入和分片上传，再迁入正式数据。"
+        ]
+      ]
+    },
+    "obsidian-sync": {
+      "seo": "Obsidian 多端同步与笔记发布",
+      "title": "Obsidian 同步",
+      "intro": "用 Remotely Save 通过 WebDAV 在电脑和手机间同步 Obsidian 笔记，选取部分笔记发布成互相链接的文档站。",
+      "steps": [
+        "先备份笔记库，在 Remotely Save 中填入网盘的 /webdav/ 地址。",
+        "依次同步两台设备，确认测试笔记和附件都能打开。",
+        "需要发布时，先设置独立的 SITES_HOST，再逐项核对公开笔记和引用的图片。"
+      ],
+      "faq": [
+        [
+          "为什么第二台设备同步后还是空库？",
+          "插件默认用库名作为远端目录。请核对两台设备的远端基文件夹，并确认有完整笔记的设备已上传完成，再同步空库。"
+        ],
+        [
+          "同步后其他人能看到笔记吗？",
+          "同步只更新网盘中的文件。发布文档站需配置独立域名并手动选择笔记。发布前请核对引用图片和链接文字，避免泄露私人信息。"
+        ]
+      ]
+    },
+    "webdav": {
+      "seo": "用 R2 或 S3 自建 WebDAV 服务器",
+      "title": "WebDAV 挂载",
+      "intro": "把 R2 或 S3 上的文件接入桌面文件管理器、rclone 和同步工具，通过 HTTPS 在多台设备访问自己的网盘。",
+      "steps": [
+        "在设置里开启 WebDAV，在网盘的 HTTPS 地址后加上 /webdav/。",
+        "在客户端填写 WebDAV 用户名和密码。",
+        "用客户端创建一个测试文件，打开网页版网盘确认文件已同步。"
+      ],
+      "faq": [
+        [
+          "客户端要填哪个地址？",
+          "从网盘面板复制以 /webdav/ 结尾的 HTTPS 地址，使用部署时的用户名和密码。公开图床和站点域名不提供 WebDAV 服务。"
+        ],
+        [
+          "上传返回 413 怎么办？",
+          "Davflare 的 WebDAV 单文件上传需小于 100 MB。大文件可以通过网页版分片上传，自动同步工具里可设置跳过超大附件。"
+        ]
+      ]
+    },
+    "bookmark-manager": {
+      "seo": "自托管书签管理与 WebDAV 书签同步",
+      "title": "浏览器书签",
+      "intro": "用浏览器扩展收藏网页、打标签和搜索备注。连接 Davflare 或独立 WebDAV 服务同步书签库，可导入浏览器书签和 HamHome 备份。",
+      "steps": [
+        "下载标准版扩展，或选择新标签页版，让每个新标签页都打开书签库。",
+        "在扩展设置里连接 Davflare 或独立 WebDAV 账号。",
+        "按 Alt+Shift+S 收藏网页，再按 Alt+Shift+F 搜索刚才保存的标题。"
+      ],
+      "faq": [
+        [
+          "没有自建网盘可以用吗？",
+          "可以在本地模式收藏，数据保存在当前浏览器配置中。需要跨设备使用时，连接兼容的 WebDAV 服务，在两端选择同一书签目录。"
+        ],
+        [
+          "会自动改动 Chrome 书签栏吗？",
+          "扩展使用独立书签库，按需导入浏览器书签。迁移到其他浏览器时可导出 HTML，保留备注、标签和回收站数据时建议另存 JSON。"
+        ]
+      ]
+    },
+    "image-hosting": {
+      "seo": "Cloudflare R2 图床与 PicGo 图片上传",
+      "title": "Markdown 图床",
+      "intro": "在自己的域名下搭建 Markdown 图床。粘贴截图或用 PicGo 上传图片，复制公开链接，插入笔记、博客或项目文档。",
+      "steps": [
+        "配置独立的公开域名 SITES_HOST，开启图床功能。",
+        "打开图床页面，粘贴一张可以公开的截图。",
+        "复制 Markdown 链接，用无痕窗口验证图片能否正常显示。"
+      ],
+      "faq": [
+        [
+          "PicGo 应该填网盘域名还是图床域名？",
+          "在 PicGo 填网盘地址。网盘接收上传请求，返回的公开图片链接使用 SITES_HOST 指向的独立域名。"
+        ],
+        [
+          "图片链接需要登录吗？",
+          "任何拿到图床链接的人都能直接查看。上传前请遮盖敏感信息，私人图片建议存放在网盘的普通私有目录。"
+        ]
+      ]
+    },
+    "mcp": {
+      "seo": "用 Claude 和 Cursor 通过 MCP 管理文件",
+      "title": "AI 助手与 MCP",
+      "intro": "将 Claude 或 Cursor 接入自建网盘，通过 MCP 按名称查找文件，核对整理建议后再决定移动哪些文件。",
+      "steps": [
+        "在设置中开启 API Key 和 MCP，为客户端创建专用密钥。",
+        "导出 MCP 配置，接入可信客户端，妥善保管密钥。",
+        "先让助手列出目录内所有 PDF 的文件名和大小，核对后再授权修改。"
+      ],
+      "faq": [
+        [
+          "第一次连接适合试什么？",
+          "在测试目录里放几份公开样本，让助手只列出 PDF 的名称和大小。先与网页版核对，再决定是否允许修改。"
+        ],
+        [
+          "如何单独停用一个客户端？",
+          "为每个客户端分配独立的 API Key。停用时在设置里撤销对应的密钥，并移除该客户端的连接配置。"
+        ]
+      ]
+    }
+  }
+}

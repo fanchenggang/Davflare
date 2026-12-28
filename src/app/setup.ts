@@ -10,6 +10,8 @@ export interface SetupCheck {
   status: SetupCheckStatus;
   title: { zh: string; en: string };
   message: { zh: string; en: string };
+  hint?: string;
+  detail?: string | number;
   docs?: SetupDocsSlug;
   flags?: FeatureFlags;
 }

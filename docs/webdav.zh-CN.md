@@ -14,7 +14,7 @@
 
 ## 用 rclone 挂载（可选）
 
-1. `rclone config` → New remote → 类型 `webdav` → URL `https://<your-domain.com>/webdav/` → vendor `other` → 用户名/密码 = Pages 里的 `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`。
+1. `rclone config` → New remote → 类型 `webdav` → URL `https://<your-domain.com>/webdav/` → vendor `other` → 用户名/密码 = 部署时设置的 `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`。
 2. `#/settings` 里保持 WebDAV 开关打开。
 3. `rclone ls davflare:`（远程名随你）应能列出网盘根目录。
 

@@ -1,0 +1,20 @@
+[
+  { "preferences": ["en-US", "ja"], "all": "en", "legacy": "en" },
+  { "preferences": ["zh"], "all": "zh", "legacy": "zh" },
+  { "preferences": ["zh-CN"], "all": "zh", "legacy": "zh" },
+  { "preferences": ["zh-SG"], "all": "zh", "legacy": "zh" },
+  { "preferences": ["zh_hant_cn"], "all": "zh-TW", "legacy": "zh" },
+  { "preferences": ["ZH-HANS-TW"], "all": "zh", "legacy": "zh" },
+  { "preferences": ["zh-HK"], "all": "zh-TW", "legacy": "zh" },
+  { "preferences": ["zh-MO"], "all": "zh-TW", "legacy": "zh" },
+  { "preferences": ["zh_TW"], "all": "zh-TW", "legacy": "zh" },
+  { "preferences": ["ja-JP"], "all": "ja", "legacy": "en" },
+  { "preferences": [null, "fr-CA", "ko-KR", "en"], "all": "ko", "legacy": "en" },
+  { "preferences": ["de_AT", "zh"], "all": "de", "legacy": "zh" },
+  { "preferences": ["ru-RU"], "all": "ru", "legacy": "en" },
+  { "preferences": ["", "?", "constructor", "zz"], "all": "en", "legacy": "en" },
+  { "header": "zh;q=0, en;q=0.1, ko-KR;q=0.9, ja;q=0.9", "all": "ko", "legacy": "en" },
+  { "header": "ru;q=0, de;q=1.1, zh-CN;q=0.8, en;q=0.2", "all": "zh", "legacy": "zh" },
+  { "header": "en-US;q=0.2, ja;q=0.7, zh-TW", "all": "zh-TW", "legacy": "zh" },
+  { "header": null, "all": "en", "legacy": "en" }
+]

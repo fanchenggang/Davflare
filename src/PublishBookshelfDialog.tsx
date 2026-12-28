@@ -1,3 +1,4 @@
+import { locales } from "../shared/i18n/resolve.mjs";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -27,7 +28,7 @@ import {
   siteUrl,
   suggestSiteSlug,
 } from "./app/sites";
-import { getLang, strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { fetchPath } from "./app/transfer";
 import { FileItem } from "./app/types";
 import { useSiteSlugGuard } from "./useSiteSlugGuard";
@@ -120,7 +121,7 @@ function PublishBookshelfDialog({
       const result = await publishBookshelfSite(
         trimmed,
         books.map((file) => file.key),
-        { lang: getLang(), title: folder.name }
+        { lang: getLocale(), title: folder.name }
       );
       setCopiedCount(result.copied);
       setPublishedSlug(result.slug);
@@ -163,6 +164,7 @@ function PublishBookshelfDialog({
           <span>{strings.publishBookshelfTitle}</span>
         </Stack>
       </DialogTitle>
+      <div style={{ paddingInline: 24, fontSize: 13 }}>{strings.publicationLanguage} · {locales[getLocale()].name}</div>
       {success ? (
         <>
           <DialogContent>

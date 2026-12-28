@@ -1,13 +1,15 @@
 import { authFetch } from "./auth";
-import { translate } from "./strings";
+import { getLocale, translate } from "./strings";
 import { ShareInfo } from "./types";
 
 export async function createShare(
   key: string,
   expiresInHours?: number,
-  extractCode?: string
+  extractCode?: string,
+  limit?: number,
 ): Promise<ShareInfo> {
   const body: Record<string, unknown> = { key };
+  if (limit) body.limit = limit;
   if (expiresInHours) body.expiresInHours = expiresInHours;
   const code = extractCode?.trim();
   if (code) body.extractCode = code;
@@ -38,7 +40,7 @@ export async function revokeShare(token: string) {
 export function formatShareClipboard(share: ShareInfo): string {
   const lines = [translate("shareClipboard", { url: share.url })];
   if (share.expiresAt) {
-    lines.push(translate("shareClipboardExpiry", { time: new Date(share.expiresAt).toLocaleString() }));
+    lines.push(translate("shareClipboardExpiry", { time: new Date(share.expiresAt).toLocaleString(getLocale()) }));
   }
   if (share.extractCode) {
     lines.push(translate("shareClipboardCode", { code: share.extractCode }));

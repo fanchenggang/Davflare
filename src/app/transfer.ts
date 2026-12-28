@@ -70,9 +70,48 @@ function firstTag(parent: Element, localName: string): Element | undefined {
   return parent.getElementsByTagNameNS("*", localName)[0];
 }
 
-export async function fetchPath(path: string) {
+type DirectoryRead = {
+  owner: ReturnType<typeof getCredentials>;
+  controller: AbortController;
+  promise: Promise<FileItem[]>;
+  readers: number;
+};
+const directories = new Map<string, DirectoryRead>();
+
+// Share only in-flight requests for the same authenticated session. Each caller
+// can abandon its own read without cancelling another view's request.
+export async function fetchPath(path: string, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const key = JSON.stringify([getApiBase(), path]);
+  const owner = getCredentials();
+  let read = directories.get(key);
+  if (!read || read.owner !== owner || read.controller.signal.aborted) {
+    const controller = new AbortController();
+    const next: DirectoryRead = { owner, controller, readers: 0,
+      promise: readDirectory(path, controller.signal).finally(() => {
+        if (directories.get(key) === next) directories.delete(key);
+      }),
+    };
+    directories.set(key, next);
+    read = next;
+  }
+  const current = read;
+  current.readers++;
+  if (!signal) return current.promise;
+  return new Promise<FileItem[]>((resolve, reject) => {
+    const abort = () => {
+      if (--current.readers === 0) current.controller.abort();
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    current.promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
+}
+
+async function readDirectory(path: string, signal: AbortSignal) {
   const res = await authFetch(`${WEBDAV_ENDPOINT}${encodeKey(path)}`, {
     method: "PROPFIND",
+    signal,
     headers: { Depth: "1" },
   });
 
@@ -82,6 +121,7 @@ export async function fetchPath(path: string) {
 
   const parser = new DOMParser();
   const text = await res.text();
+  signal.throwIfAborted();
   const document = parser.parseFromString(text, "application/xml");
   const cwdKey = path.replace(/\/$/, "");
   const items: FileItem[] = [];
@@ -147,13 +187,16 @@ export async function searchFiles(
   cursor?: string,
   limit = 100,
   prefix?: string,
-  options?: { exactName?: boolean }
+  options?: { exactName?: boolean; signal?: AbortSignal }
 ): Promise<SearchResponse> {
   const params: Record<string, string> = { q: query, limit: String(limit) };
   if (cursor) params.cursor = cursor;
   if (prefix) params.prefix = prefix;
   if (options?.exactName) params.match = "name";
-  const res = await authFetch(`/api/search?${new URLSearchParams(params)}`);
+  if (options?.signal) params.paged = "1";
+  const res = await authFetch(`/api/search?${new URLSearchParams(params)}`, {
+    signal: options?.signal,
+  });
   if (!res.ok) throw new Error("Search failed");
   const data = (await res.json()) as {
     items: Array<Record<string, any>>;
@@ -302,17 +345,17 @@ export async function downloadSelectionArchive(keys: string[], cwd: string) {
   return downloadArchive(keys, archiveNameFor(base), base || undefined);
 }
 
-export async function copyPaste(source: string, target: string, move = false) {
+export async function copyPaste(source: string, target: string, move = false, overwrite = true) {
   const owner = move ? getCredentials() : null;
   const ownerScope = owner ? shortcutScope(getApiBase(), owner.username) : null;
   const uploadUrl = `${WEBDAV_ENDPOINT}${encodeKey(source)}`;
   const destinationUrl = new URL(
     `${WEBDAV_ENDPOINT}${encodeKey(target)}`,
-    window.location.href
+    getApiBase()
   );
   const response = await authFetch(uploadUrl, {
     method: move ? "MOVE" : "COPY",
-    headers: { Destination: destinationUrl.href },
+    headers: { Destination: destinationUrl.href, ...(!overwrite ? { Overwrite: "F" } : {}) },
   });
   if (!response.ok) {
     throw new Error(move ? translate("moveFailed") : translate("copyFailed2"));

@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   Button,
   Chip,
-  CircularProgress,
   List,
   ListItem,
   ListItemText,
@@ -83,7 +82,7 @@ function CollectLinkList({
       <List disablePadding>
         {items.map((item) => {
           const expiry = item.status === "active" ? shareExpiryView(item.expiresAt) : null;
-          const busy = busyToken === item.token;
+          const busy = busyToken !== null;
           return (
             <ListItem
               key={item.token}
@@ -161,7 +160,7 @@ function CollectLinkList({
               <Stack direction="row" spacing={0.5} sx={{ mt: 1, flexWrap: "wrap", alignItems: "center" }}>
                 {item.status === "active" && <ShareQrButton url={item.url} />}
                 {item.status === "active" && (
-                  <Button size="small" startIcon={<ContentCopyIcon />} onClick={() => copy(item)} disabled={busy}>
+                  <Button size="small" startIcon={<ContentCopyIcon />} onClick={() => copy(item)}>
                     {strings.copy}
                   </Button>
                 )}
@@ -169,7 +168,7 @@ function CollectLinkList({
                   <Button
                     size="small"
                     color="warning"
-                    startIcon={busy ? <CircularProgress size={14} color="inherit" /> : <BlockIcon />}
+                    startIcon={<BlockIcon />}
                     onClick={() => setPendingDisable(item)}
                     disabled={busy}
                   >
@@ -179,7 +178,8 @@ function CollectLinkList({
                 <Button
                   size="small"
                   color="error"
-                  startIcon={busy ? <CircularProgress size={14} color="inherit" /> : <DeleteIcon />}
+                  startIcon={<DeleteIcon />}
+                  loading={busyToken === item.token && !pendingDisable}
                   onClick={() => void remove(item)}
                   disabled={busy}
                 >
@@ -199,7 +199,7 @@ function CollectLinkList({
           if (!busyToken) setPendingDisable(null);
         }}
         onConfirm={() => {
-          if (pendingDisable) void disable(pendingDisable);
+          if (pendingDisable) return disable(pendingDisable);
         }}
       />
     </>

@@ -79,7 +79,7 @@ describe("CollectDialog", () => {
     fireEvent.click(within(screen.getByRole("listbox")).getByText(strings.collectExpiry3d));
     fireEvent.change(screen.getByLabelText(strings.collectNoteLabel), { target: { value: "hw" } });
     fireEvent.click(screen.getByText(strings.createCollectLink));
-    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith("inbox", 72, "hw"));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith("inbox", 72, "hw", ""));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith(translate("collectLinkCreated"), "success"));
     expect(writeText).toHaveBeenCalledWith("https://drive.example/collect/t3");
     expect(screen.getByText("https://drive.example/collect/t3")).toBeInTheDocument();

@@ -1,0 +1,21 @@
+{
+  "probeR2": "R2 읽기 및 쓰기",
+  "probeMissing": "테스트 객체를 읽을 수 없습니다. BUCKET 바인딩을 확인하세요.",
+  "probeMismatch": "테스트 데이터가 다릅니다. R2 바인딩을 확인하세요.",
+  "probeR2Failed": "R2 검사 실패({detail}). BUCKET 권한을 확인하세요.",
+  "probeCredentials": "WEBDAV_USERNAME과 WEBDAV_PASSWORD를 설정하세요.",
+  "probeDavStatus": "PROPFIND 응답은 HTTP {detail}입니다. WebDAV 인증 정보를 확인하세요.",
+  "probeDavFailed": "PROPFIND 실패({detail}).",
+  "probeOff": "사이트와 이미지 호스팅이 꺼져 있어 SITES_HOST가 필요 없습니다.",
+  "probeBind": "도메인을 연결하고 SITES_HOST에 호스트 이름을 지정하세요.",
+  "probeSameHost": "사이트에 {detail}와 다른 호스트 이름을 사용하세요.",
+  "probeHostInvalid": "호스트 이름만 입력하세요. 현재 값은 {detail}입니다.",
+  "probeHostOk": "{detail}로 설정했습니다. DNS와 인증서를 확인하세요.",
+  "probeEnable": "설정에서 MCP와 API 키를 활성화하세요.",
+  "probeNoKey": "API 키를 만든 후 다시 시도하세요.",
+  "probeAuth": "API 키 인증 실패(HTTP {detail}).",
+  "probeNoResult": "tools/list가 결과를 반환하지 않았습니다.",
+  "probeEmpty": "tools/list가 빈 목록을 반환했습니다.",
+  "probeCount": "사용 가능한 도구는 {detail}개입니다.",
+  "probeMcpFailed": "MCP 검사 실패({detail})."
+}

@@ -1,43 +1,52 @@
 #!/usr/bin/env bash
-# Build the Chrome extension zip:
-#   davflare-extension.zip — toolbar + in-shell settings + bookmark library + drive view
-#
-# Usage:
-#   bash scripts/package-extension.sh [output-dir]
+# Build once and package in staging. Never modify an unpacked extension used by a browser.
 set -euo pipefail
-
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT_ARG="${1:-$ROOT}"
-mkdir -p "$OUT_ARG"
-OUT="$(cd "$OUT_ARG" && pwd)"
-
-DEFAULT_ZIP="$OUT/davflare-extension.zip"
-
-test -f "$ROOT/extension/manifest.json"
-
-# 网盘视图是 Web 端 React App 的 vite 构建产物,zip 前必须先构建
-if [ ! -d "$ROOT/node_modules" ]; then
-  echo "error: node_modules not found — run 'npm ci' first (drive view is bundled by vite)" >&2
-  exit 1
+root="$(cd "$(dirname "$0")/.." && pwd)"
+out="${1:-$root}"
+mode="${2:-standard}"
+case "$mode" in standard|newtab|both|store|all) ;; *) echo "Unknown package variant: $mode" >&2; exit 2;; esac
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/package"
+# Ship runtime files only. Never include screenshots, READMEs, local builds or secrets.
+cd "$root/extension"
+cp ./*.js ./*.css ./*.html manifest.json "$tmp/package/"
+mkdir -p "$tmp/package/library" "$tmp/package/icons"
+cp library/*.js "$tmp/package/library/"
+cp icons/icon*.png icons/sponsor-medal.svg "$tmp/package/icons/"
+cp -R _locales "$tmp/package/"
+(cd "$root" && node scripts/i18n/extension.mjs)
+(cd "$root" && npm run build:extension -- --outDir "$tmp/package/drive")
+test -s "$tmp/package/drive/drive.js"
+cd "$tmp/package"
+package() {
+  node - "$1" <<'JS'
+const fs = require("node:fs");
+const manifest = require("./manifest.json");
+const override = manifest.chrome_url_overrides;
+if ("options_ui" in manifest || ("chrome_url_overrides" in manifest &&
+    (override?.newtab !== "bookmarks.html" || Object.keys(override).length !== 1))) {
+  throw Error("Unexpected extension override or options page");
+}
+delete manifest.chrome_url_overrides;
+if (["newtab", "store"].includes(process.argv[2])) {
+  manifest.chrome_url_overrides = {newtab: "bookmarks.html"};
+  manifest.name = "__MSG_extensionName__";
+  manifest.description = "__MSG_extensionDescription__";
+  manifest.default_locale = "en";
+}
+fs.writeFileSync("manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+JS
+  zip -qrX "$tmp/$2" . -x "*.DS_Store" "*__MACOSX*"
+  mv "$tmp/$2" "$out/$2"
+  echo "Wrote $out/$2"
+}
+if [[ "$mode" == store ]]; then
+  package store davflare-chrome-store.zip
+  exit 0
 fi
-(cd "$ROOT" && npm run build:extension)
-test -f "$ROOT/extension/drive/drive.js"
-
-node -e '
-const fs = require("fs");
-const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-if (Object.prototype.hasOwnProperty.call(manifest, "chrome_url_overrides")) {
-  console.error("extension/manifest.json must not contain chrome_url_overrides");
-  process.exit(1);
-}
-if (Object.prototype.hasOwnProperty.call(manifest, "options_ui")) {
-  console.error("extension/manifest.json must not contain options_ui (settings live in the shell page)");
-  process.exit(1);
-}
-' "$ROOT/extension/manifest.json"
-
-rm -f "$DEFAULT_ZIP"
-(cd "$ROOT/extension" && zip -r -X "$DEFAULT_ZIP" . -x "*.DS_Store" -x "*__MACOSX*")
-
-echo "Wrote $DEFAULT_ZIP"
-unzip -l "$DEFAULT_ZIP"
+if [[ "$mode" != newtab ]]; then package standard davflare-extension.zip; fi
+if [[ "$mode" != standard ]]; then package newtab davflare-bookmark-newtab.zip; fi
+if [[ "$mode" == all ]]; then package store davflare-chrome-store.zip; fi

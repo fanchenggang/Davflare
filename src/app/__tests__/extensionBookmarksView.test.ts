@@ -12,6 +12,7 @@ type TreeNodeView = {
 
 const BookmarksView = nodeRequire("../../../extension/bookmarksView.js") as {
   domainOf: (url: unknown) => string;
+  siteHue: (url: unknown) => number;
   fallbackLetter: (item: unknown) => string;
   filterBookmarks: (
     model: unknown,
@@ -111,10 +112,22 @@ describe("extension/bookmarksView.js basics", () => {
     expect(BookmarksView.domainOf(null)).toBe("");
   });
 
+  test("site colors depend on the normalized host, never a private path or query", () => {
+    const { siteHue } = BookmarksView;
+    const hue = siteHue("https://www.Example.org/a?private=1");
+    expect(siteHue("http://example.org/b")).toBe(hue);
+    expect(siteHue("https://docs.example.org/")).not.toBe(hue);
+    for (const url of ["", null, "not a URL", "https://例子.测试/"]) {
+      expect(siteHue(url)).toBeGreaterThanOrEqual(0);
+      expect(siteHue(url)).toBeLessThan(360);
+    }
+  });
+
   test("fallbackLetter prefers the title, then domain, then a placeholder", () => {
     expect(BookmarksView.fallbackLetter({ title: "github home", url: "https://x.io" })).toBe("G");
     expect(BookmarksView.fallbackLetter({ title: "", url: "https://docs.io" })).toBe("D");
     expect(BookmarksView.fallbackLetter({ title: "", url: "" })).toBe("?");
+    expect(BookmarksView.fallbackLetter({ title: "📚 Books" })).toBe("📚");
   });
 
   test("formatBytes spans B / KB / MB", () => {

@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -58,7 +59,7 @@ function McpPlaygroundView({
   useLang();
   const { flags } = useFeatures();
   const origin =
-    typeof window === "undefined" ? "" : window.location.origin;
+    typeof window === "undefined" ? "" : getApiBase();
 
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);

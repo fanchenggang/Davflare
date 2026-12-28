@@ -120,8 +120,9 @@ describe("mcp protocol", () => {
       "image_upload",
       "image_list",
       "image_delete",
+      "bookmarks",
     ]);
-    expect(MCP_TOOLS).toHaveLength(25);
+    expect(MCP_TOOLS).toHaveLength(26);
   });
 
   test("parseJsonRpcBody rejects invalid json", () => {
@@ -730,4 +731,43 @@ describe("mcp protocol", () => {
     expect(toolPayload(blocked).isError).toBe(true);
   });
 
+});
+
+describe("agent sync failures and traversal bounds", () => {
+  test("malformed folder pages and mid-walk outages never yield a partial success", async () => {
+    const { walkFolderFiles } = await import("../../../functions/_mcpAgent");
+    for (const [status, message] of [[400, "not a folder"], [503, "upstream unavailable"]] as const) {
+      const list = vi.fn()
+        .mockResolvedValueOnce(httpJsonResponse({ items: [{ key: "r/a" }], nextCursor: "next" }))
+        .mockResolvedValueOnce(new Response(message, { status }));
+      expect(await walkFolderFiles(mockApis({ list }), "r/")).toEqual({ error: message });
+      expect(list.mock.calls[1][0]).toMatchObject({ path: "r", cursor: "next" });
+    }
+    expect(await walkFolderFiles(mockApis({ list: async () => httpJsonResponse({}) }), "r"))
+      .toEqual({ error: "list returned unexpected JSON" });
+  });
+
+  test("repeated folder references do not amplify paginated requests", async () => {
+    const { walkFolderFiles } = await import("../../../functions/_mcpAgent");
+    const list = vi.fn(async ({ path }: { path: string }) => {
+      if (path === "r/lost") return new Response(null, { status: 404 });
+      const folder = { key: "r/sub/", isDir: true };
+      return httpJsonResponse({ items: path === "r"
+        ? [folder, folder, { key: "r/lost", isDir: true }]
+        : [null, {}, { key: "r", isDir: true }, { key: "r/sub/data", size: 12 }] });
+    });
+    const result = await walkFolderFiles(mockApis({ list }), "r");
+    expect(result).toEqual({ files: [{ key: "r/sub/data", name: "r/sub/data", isDir: false, size: 12 }] });
+    expect(list).toHaveBeenCalledTimes(3);
+  });
+
+  test("read fallback handles binary data, undeclared size overflow and upstream failures", async () => {
+    const { readPulledFile } = await import("../../../functions/_mcpAgent");
+    const read = (response: Response) => readPulledFile(mockApis({
+      stat: async () => new Response(null, { status: 404 }), download: async () => response,
+    }), "data");
+    expect(await read(new Response(new Uint8Array([255, 0])))).toMatchObject({ encoding: "base64", content: "/wA=" });
+    expect(await read(new Response(new Uint8Array(MCP_MAX_BYTES + 1)))).toMatchObject({ error: expect.stringContaining("larger") });
+    expect(await read(new Response(null, { status: 503 }))).toEqual({ error: "HTTP 503" });
+  });
 });

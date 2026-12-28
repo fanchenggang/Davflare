@@ -1,3 +1,4 @@
+import { getApiBase } from "./app/auth";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -18,7 +19,7 @@ import { strings, translate } from "./app/strings";
  * Always uses YOUR_API_KEY — never embeds a live key.
  */
 function ImageHostExportCard({
-  origin = typeof window !== "undefined" ? window.location.origin : "",
+  origin = typeof window !== "undefined" ? getApiBase() : "",
   onNotify,
 }: {
   origin?: string;

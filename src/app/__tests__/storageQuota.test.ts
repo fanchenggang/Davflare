@@ -63,6 +63,74 @@ test("multipart parts reserve capacity, replacements count once, completion tran
   expect((await storageStatus(bucket)).reservedBytes).toBe(0);
 });
 
+test("parallel parts share quota while duplicate parts, abort and complete stay exclusive", async () => {
+  const raw = new InMemoryBucket();
+  const bucket = quota(raw);
+  await setStorageLimit(bucket, 10);
+  let release!: () => void;
+  let entered!: () => void;
+  const blocked = new Promise<void>((resolve) => { release = resolve; });
+  const reserved = new Promise<void>((resolve) => { entered = resolve; });
+  const original = raw.createMultipartUpload.bind(raw);
+  vi.spyOn(raw, "createMultipartUpload").mockImplementation(async (key, options) => {
+    const upload = await original(key, options);
+    const send = upload.uploadPart.bind(upload);
+    upload.uploadPart = async (...args) => {
+      entered();
+      await blocked;
+      return send(...args);
+    };
+    return upload;
+  });
+  const upload = await bucket.createMultipartUpload("parallel");
+  const first = upload.uploadPart(1, "123456");
+  await reserved;
+  const other = quota(raw).resumeMultipartUpload("parallel", upload.uploadId);
+  try {
+    await expect(other.uploadPart(1, "a")).rejects.toMatchObject({ status: 503 });
+    await expect(other.abort()).rejects.toMatchObject({ status: 503 });
+    await expect(other.complete([])).rejects.toMatchObject({ status: 503 });
+    await expect(other.uploadPart(2, "12345")).rejects.toMatchObject({ status: 507 });
+    const second = await other.uploadPart(2, "abcd");
+    expect(await storageStatus(bucket)).toMatchObject({ reservedBytes: 10, pendingOperations: 1 });
+    release();
+    await other.complete([await first, second]);
+    expect(await storageStatus(bucket)).toMatchObject({ usedBytes: 10, reservedBytes: 0, pendingOperations: 0 });
+  } finally {
+    release();
+    await first;
+  }
+});
+
+test("an older upload-wide reservation and a multi-key delete block overlapping writes", async () => {
+  const raw = new InMemoryBucket();
+  const bucket = quota(raw);
+  const upload = await bucket.createMultipartUpload("older");
+  const record = await (await raw.asBucket().get(STORAGE_KEY))!.json<Record<string, unknown>>();
+  const pending = { bytes: 0, startedAt: new Date().toISOString() };
+  await raw.put(STORAGE_KEY, JSON.stringify({ ...record, pending: {
+    old: { ...pending, keys: ["upload:" + upload.uploadId] },
+    batch: { ...pending, keys: ["object:a", "object:b"] },
+  }}));
+  await expect(upload.uploadPart(2, "abc")).rejects.toMatchObject({ status: 503 });
+  await expect(bucket.put("b", "abc")).rejects.toMatchObject({ status: 503 });
+  await bucket.put("unrelated", "ok");
+  expect(await storageStatus(bucket)).toMatchObject({ usedBytes: 2, pendingOperations: 2 });
+});
+
+test("over-quota accounts can replace an existing part with a smaller one", async () => {
+  const raw = new InMemoryBucket();
+  const bucket = quota(raw);
+  const upload = await bucket.createMultipartUpload("over");
+  await upload.uploadPart(1, "123456");
+  await setStorageLimit(bucket, 2);
+  await upload.uploadPart(1, "123");
+  expect((await storageStatus(bucket)).reservedBytes).toBe(3);
+  await expect(upload.uploadPart(2, "x")).rejects.toMatchObject({ status: 507 });
+  await upload.abort();
+  expect((await storageStatus(bucket)).reservedBytes).toBe(0);
+});
+
 test("unknown legacy multipart uploads cannot bypass accounting", async () => {
   const raw = new InMemoryBucket();
   const legacy = await raw.createMultipartUpload("legacy");
@@ -188,6 +256,7 @@ test("recovery aborts uncertain multipart parts before releasing capacity", asyn
   const upload = await bucket.createMultipartUpload("partial");
   await expect(upload.uploadPart(1, "123456")).rejects.toThrow("Lost part response");
   expect((await storageStatus(bucket)).reservedBytes).toBe(6);
+  await expect(upload.uploadPart(2, "x")).rejects.toMatchObject({ status: 503 });
   expect((await recountStorage(bucket, true)).reservedBytes).toBe(0);
   await expect(raw.resumeMultipartUpload("partial", upload.uploadId).uploadPart(1, "x")).rejects.toThrow();
 });

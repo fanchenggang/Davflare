@@ -1,0 +1,9 @@
+{
+  "save": "保存",
+  "cancel": "キャンセル",
+  "upload": "アップロード",
+  "folderCount": {"other":"フォルダー {count} 件"},
+  "fileCount": {
+    "other": "{count} 件のファイル"
+  }
+}

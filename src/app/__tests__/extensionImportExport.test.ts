@@ -186,3 +186,53 @@ describe("extension/hamhome.js object input (issue #65)", () => {
     expect(res.model.bookmarks[0]).toMatchObject({ url: "https://a.com/", folder: "Docs" });
   });
 });
+
+import { readFileSync } from "node:fs";
+import { vi } from "vitest";
+test("import review previews merges as text and blocks stale approvals", async () => {
+  const old = {
+    id: "a",
+    title: "<b>Docs</b>",
+    url: "https://example.test",
+    folder: "dev",
+    tags: ["R2"],
+    note: "original",
+  };
+  const state = { model: { bookmarks: [old] }, scope: "test", etag: "v1", pair: {} };
+  const next = { bookmarks: [{ ...old, tags: ["R2", "storage"], note: "merged" }] };
+  const warn = vi.fn();
+  const script = readFileSync("extension/library/transfer.js", "utf8");
+  const review = new Function(
+    "state",
+    "showBanner",
+    `
+  const lang="en",t={importSummary:"summary",cancel:"Cancel",errConflict:"conflict"},fmt=()=>"1 merged",inflightSync=0;
+  const makeClient=async()=>({cfg:{}}),LibraryTools={scope:()=>"test"};
+  ${script}
+  return reviewBookmarkImport;`,
+  )(state, warn);
+  const proto = HTMLDialogElement.prototype;
+  const saved = [proto.showModal, proto.close];
+  proto.showModal = function () {
+    this.open = true;
+  };
+  proto.close = function (value) {
+    this.returnValue = value || "";
+    this.dispatchEvent(new Event("close"));
+  };
+  try {
+    for (const choice of ["cancel", "apply", "stale"]) {
+      const approval = review(next, { merged: 1 }, 1);
+      const dialog = document.querySelector("dialog.importReview")!;
+      expect(dialog.textContent).toContain("original → dev · R2 · storage · merged");
+      expect(dialog.querySelector("b")).toBeNull();
+      if (choice === "stale") state.etag = "v2";
+      dialog.querySelector<HTMLButtonElement>(choice === "cancel" ? ".ghost" : ".primary")!.click();
+      expect(await approval).toBe(choice === "apply");
+      expect(document.querySelector("dialog.importReview")).toBeNull();
+    }
+    expect(warn).toHaveBeenCalledWith("conflict");
+  } finally {
+    [proto.showModal, proto.close] = saved;
+  }
+});

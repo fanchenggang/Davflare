@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+import { usePendingAction } from "./app/usePendingAction";
 import { useEffect, useState } from "react";
 import { strings } from "./app/strings";
 import {
@@ -34,9 +35,10 @@ function MoveDialog({
   open: boolean;
   sourceKeys: string[];
   onClose: () => void;
-  onMove: (destination: string) => void;
+  onMove: (destination: string) => void | Promise<void>;
   onError: (error: Error) => void;
 }) {
+  const { pending, run } = usePendingAction();
   const [cwd, setCwd] = useState("");
   const [folders, setFolders] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -74,11 +76,11 @@ function MoveDialog({
   });
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={pending ? undefined : onClose} fullWidth maxWidth="sm">
       <DialogTitle>{strings.chooseTargetFolder}</DialogTitle>
       <DialogContent>
         <Breadcrumbs separator="›" sx={{ paddingY: 1 }}>
-          <Button size="small" onClick={() => navigate("")}>
+          <Button size="small" disabled={pending} onClick={() => navigate("")}>
             <HomeIcon fontSize="small" />
           </Button>
           {parts.map((part, index) =>
@@ -90,6 +92,7 @@ function MoveDialog({
               <Link
                 key={index}
                 component="button"
+                disabled={pending}
                 onClick={() =>
                   navigate(parts.slice(0, index + 1).join("/") + "/")
                 }
@@ -112,6 +115,7 @@ function MoveDialog({
             {folders.map((folder) => (
               <ListItemButton
                 key={folder.key}
+                disabled={pending}
                 onClick={() => navigate(folder.key + "/")}
               >
                 <ListItemIcon>
@@ -124,11 +128,12 @@ function MoveDialog({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{strings.cancel}</Button>
+        <Button disabled={pending} onClick={onClose}>{strings.cancel}</Button>
         <Button
           variant="contained"
           disabled={isSourceDir}
-          onClick={() => onMove(cwd)}
+          loading={pending}
+          onClick={() => run(() => onMove(cwd))}
         >
           {strings.moveHere}
         </Button>

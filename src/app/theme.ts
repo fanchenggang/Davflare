@@ -84,10 +84,10 @@ const palettes: Record<
   }
 > = {
   light: {
-    backgroundDefault: "#f5f6f8",
+    backgroundDefault: "#f7f8fa",
     backgroundPaper: "#ffffff",
-    divider: "rgba(32, 36, 44, 0.08)",
-    textPrimary: "#20242c",
+    divider: "rgba(32, 36, 44, 0.115)",
+    textPrimary: "#0f172a",
     textSecondary: "rgba(32, 36, 44, 0.64)",
     textCaption: "rgba(32, 36, 44, 0.62)",
     hover: "rgba(243, 128, 32, 0.06)",
@@ -101,9 +101,9 @@ const palettes: Record<
     overlay: "rgba(245, 246, 248, 0.88)",
   },
   dark: {
-    backgroundDefault: "#13161b",
+    backgroundDefault: "#171b21",
     backgroundPaper: "#1c2027",
-    divider: "rgba(255, 255, 255, 0.09)",
+    divider: "rgba(255, 255, 255, 0.13)",
     textPrimary: "#edf0f5",
     textSecondary: "rgba(237, 240, 245, 0.66)",
     textCaption: "rgba(237, 240, 245, 0.6)",
@@ -119,15 +119,27 @@ const palettes: Record<
   },
 };
 
-export function createAppTheme(mode: ThemeMode = "light"): Theme {
+export function createAppTheme(mode: ThemeMode = "light", dusk = false, locale?: object): Theme {
   const p = palettes[mode];
   return createTheme({
     palette: {
       mode,
       primary: {
-        main: mode === "dark" ? "#ff9a45" : "#bf510d",
-        dark: mode === "dark" ? "#ffb57a" : "#a94408",
-        light: "#ff9a45",
+        main: dusk
+          ? mode === "dark"
+            ? "#efb8ff"
+            : "#78409f"
+          : mode === "dark"
+            ? "#ff9a45"
+            : "#bf510d",
+        dark: dusk
+          ? mode === "dark"
+            ? "#f2ccff"
+            : "#673280"
+          : mode === "dark"
+            ? "#ffb57a"
+            : "#a94408",
+        light: dusk ? "#c690de" : "#ff9a45",
         contrastText: mode === "dark" ? "#13161b" : "#ffffff",
       },
       secondary: { main: p.secondary },
@@ -136,7 +148,7 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
       warning: { main: "#c47b1a" },
       info: { main: "#3d6b99" },
       background: {
-        default: p.backgroundDefault,
+        default: dusk ? (mode === "dark" ? "#1b1724" : "#faf6ff") : p.backgroundDefault,
         paper: p.backgroundPaper,
       },
       divider: p.divider,
@@ -168,6 +180,7 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
         "Segoe UI",
         "sans-serif",
       ].join(","),
+      h5: {fontWeight:750,letterSpacing:"-0.035em",lineHeight:1.35},
       h6: {
         fontWeight: 700,
         letterSpacing: "-0.02em",
@@ -192,7 +205,10 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
             backgroundColor: p.backgroundDefault,
             color: p.textPrimary,
           },
-          ":focus-visible": { outline: `2px solid ${mode === "dark" ? "#ffae6b" : "#ad4c00"}`, outlineOffset: 3 },
+          ":focus-visible": {
+            outline: `2px solid ${mode === "dark" ? "#ffae6b" : "#ad4c00"}`,
+            outlineOffset: 3,
+          },
           "::selection": {
             backgroundColor: "rgba(243, 128, 32, 0.28)",
           },
@@ -206,15 +222,11 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
           "::-webkit-scrollbar-thumb": {
             borderRadius: 8,
             backgroundColor:
-              mode === "dark"
-                ? "rgba(255, 255, 255, 0.16)"
-                : "rgba(32, 36, 44, 0.18)",
+              mode === "dark" ? "rgba(255, 255, 255, 0.16)" : "rgba(32, 36, 44, 0.18)",
           },
           "::-webkit-scrollbar-thumb:hover": {
             backgroundColor:
-              mode === "dark"
-                ? "rgba(255, 255, 255, 0.26)"
-                : "rgba(32, 36, 44, 0.28)",
+              mode === "dark" ? "rgba(255, 255, 255, 0.26)" : "rgba(32, 36, 44, 0.28)",
           },
           // 全局减弱动态兜底：逐组件的 @media 覆盖之外的动画/过渡统一禁用
           "@media (prefers-reduced-motion: reduce)": {
@@ -230,7 +242,7 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { borderRadius: 8, minHeight: 36 },
+          root: { borderRadius: 10, minHeight: 36, fontWeight: 600, letterSpacing:"0.005em", "&.Mui-focusVisible":{outline:"2px solid "+p.linkColor,outlineOffset:2} },
         },
       },
       MuiToggleButton: {
@@ -248,6 +260,9 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
           root: { borderRadius: 8 },
         },
       },
+      MuiOutlinedInput: { styleOverrides: {root: {borderRadius: 11,backgroundColor:p.backgroundPaper},notchedOutline:{borderColor:p.divider}} },
+      MuiCard: { styleOverrides: {root:{borderRadius:16,border:"1px solid "+p.divider,boxShadow:warmShadow(mode==="dark","0 3px 12px",0.035)}} },
+      MuiAlert: { styleOverrides: {root:{borderRadius:12,alignItems:"center"}} },
       MuiPaper: {
         styleOverrides: {
           root: { backgroundImage: "none" },
@@ -256,12 +271,33 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
       },
       MuiDialog: {
         styleOverrides: {
-          paper: { borderRadius: 16, border: `1px solid ${p.divider}`, boxShadow: warmShadow(mode === "dark", "0 24px 80px", 0.16) },
+          paper: {
+            borderRadius: 20,
+            border: `1px solid ${p.divider}`,
+            boxShadow: warmShadow(mode === "dark", "0 24px 80px", 0.16),
+          },
         },
       },
       MuiDialogTitle: { styleOverrides: { root: { padding: "24px 24px 16px", fontWeight: 700 } } },
-      MuiDialogActions: { styleOverrides: { root: { padding: "16px 24px", gap: 8, flexWrap: "wrap", borderTop: `1px solid ${p.divider}` } } },
-      MuiMenu: { styleOverrides: { paper: { padding: 4, border: `1px solid ${p.divider}`, boxShadow: warmShadow(mode === "dark", "0 12px 40px", 0.12) } } },
+      MuiDialogActions: {
+        styleOverrides: {
+          root: {
+            padding: "16px 24px",
+            gap: 8,
+            flexWrap: "wrap",
+            borderTop: `1px solid ${p.divider}`,
+          },
+        },
+      },
+      MuiMenu: {
+        styleOverrides: {
+          paper: {
+            padding: 4,
+            border: `1px solid ${p.divider}`,
+            boxShadow: warmShadow(mode === "dark", "0 12px 40px", 0.12),
+          },
+        },
+      },
       MuiMenuItem: { styleOverrides: { root: { borderRadius: 6, minHeight: 36 } } },
       MuiTooltip: {
         defaultProps: { arrow: true },
@@ -277,7 +313,7 @@ export function createAppTheme(mode: ThemeMode = "light"): Theme {
         },
       },
     },
-  });
+  }, locale ?? {});
 }
 
 export const appTheme = createAppTheme();

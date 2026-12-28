@@ -9,8 +9,13 @@ import {
   ThemeProvider,
   useMediaQuery,
 } from "@mui/material";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LibraryProvider } from "./app/library";
 import WorkspaceNavigation from "./WorkspaceNavigation";
+import { useBookmarkVisibility } from "./app/bookmarkPreference";
+const BookmarkLibrary = import.meta.env.VITE_EXTENSION_BUILD
+  ? null
+  : lazy(() => import("./BookmarkLibrary"));
 import {
   FolderShortcutsProvider,
   FolderShortcut,
@@ -23,7 +28,8 @@ import Header from "./Header";
 import LoginDialog from "./LoginDialog";
 import Main from "./Main";
 import TransferManager from "./TransferManager";
-import { AuthProvider, useAuth } from "./app/auth";
+import { directEntry, loadStartPage, startPageKey } from "./app/startPage";
+import { AuthProvider, useAuth, getApiBase } from "./app/auth";
 import { installThumbnailCacheCleanup } from "./app/thumbnailCache";
 import { FeaturesProvider, useFeatures } from "./app/features";
 import { ClipboardProvider } from "./app/clipboard";
@@ -41,6 +47,7 @@ import {
   ViewMode,
 } from "./app/prefs";
 import { useHashRoute } from "./app/route";
+import { deDE, jaJP, koKR, ruRU, zhCN, zhTW } from "@mui/material/locale";
 import { MOTION, Z_INDEX, createAppTheme } from "./app/theme";
 import { TransferQueueProvider, useTransferQueue } from "./app/transferQueue";
 
@@ -98,9 +105,20 @@ function AppContent({
 }) {
   useLang(); // 语言切换时触发整树重渲染
   const { username, logout } = useAuth();
-  const { flags } = useFeatures();
+  const { flags, config } = useFeatures();
   const transferQueue = useTransferQueue();
-  const [route, navigate] = useHashRoute();
+  const startup = useRef(layout === "standalone" && directEntry(new URL(location.href)));
+  const [hashRoute, navigate] = useHashRoute();
+  const start =
+    username && startup.current ? loadStartPage(startPageKey(getApiBase(), username)) : "files";
+  const route =
+    layout === "embedded" && hashRoute.kind === "home"
+      ? { kind: "folder" as const, path: "" }
+      : start !== "files" && directEntry(new URL(location.href))
+        ? { kind: "home" as const }
+        : hashRoute;
+  const [libraryOpen,setLibraryOpen]=useState(false);
+  const showLibrary=useBookmarkVisibility();
   const [navOpen, setNavOpen] = useState(false);
   const desktopNavigation = useMediaQuery("(min-width:1024px)");
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
@@ -117,9 +135,10 @@ function AppContent({
   const [snackOpen, setSnackOpen] = useState(false);
   const snackKeyRef = useRef(0);
   const currentSnack = snackQueue[0] ?? null;
+  const phone = useMediaQuery("(max-width:599.95px)");
   const [view, setView] = usePersistedState<ViewMode>(
     "flaredrive.view",
-    "grid",
+    phone ? "list" : "grid",
   );
   const [sort, setSort] = usePersistedState<SortPref>("flaredrive.sort", {
     field: "name",
@@ -184,6 +203,45 @@ function AppContent({
     [pushSnack],
   );
 
+  const libraryEnabled = layout === "standalone" && showLibrary && flags.webdav;
+  useEffect(() => {
+    if (!username) {
+      setLibraryOpen(false);
+      setShowPalette(false);
+      return;
+    }
+    if (!startup.current || !directEntry(new URL(location.href))) {
+      startup.current = false;
+      return;
+    }
+    if (start === "bookmarks" && config.username !== username) {
+      const fallback = setTimeout(() => {
+        if (!startup.current || !directEntry(new URL(location.href))) return;
+        startup.current = false;
+        history.replaceState(history.state, "", "#workspace:");
+        navigate({ kind: "home" });
+        onNotify(
+          strings.appBookmarkSettingsUnavailableOpenedYourWorkspace,
+          "info",
+        );
+      }, 6000);
+      return () => clearTimeout(fallback);
+    }
+    startup.current = false;
+    if (start === "files") return;
+    history.replaceState(history.state, "", "#workspace:");
+    navigate({ kind: "home" });
+    if (start === "bookmarks") {
+      if (libraryEnabled) setLibraryOpen(true);
+      else
+        onNotify(
+          strings.settingsTitle +
+            " · " +
+            (strings.appBookmarksUnavailable),
+          "info",
+        );
+    }
+  }, [username, start, navigate, libraryEnabled, config.username, onNotify]);
   const goTo = (next: Parameters<typeof navigate>[0]) => {
     navigate(next);
     setSearch("");
@@ -208,6 +266,10 @@ function AppContent({
       route={route}
       navigate={goTo}
       onOpenShortcut={openShortcut}
+      onBookmarks={showLibrary && flags.webdav ? ()=>{setNavOpen(false);setLibraryOpen(true)} : undefined}
+      storageUser={desktopNavigation || navOpen ? username : null}
+      uploads={transferQueue.filter(task => task.type === "upload" &&
+        ["completed", "failed", "canceled"].includes(task.status)).length}
     />
   );
 
@@ -233,6 +295,7 @@ function AppContent({
         event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
       if (slash) {
         event.preventDefault();
+        if (!searchInputRef.current) setShowPalette(true);
         searchInputRef.current?.focus();
         searchInputRef.current?.select();
       }
@@ -264,9 +327,9 @@ function AppContent({
         {strings.skipToContent}
       </Button>
       <Header
-        onOpenNavigation={
-          layout === "standalone" ? () => setNavOpen(true) : undefined
-        }
+        onGlobalSearch={() => setShowPalette(true)}
+        home={route.kind === "home"}
+        onOpenNavigation={layout === "standalone" ? () => setNavOpen(true) : undefined}
         search={search}
         onSearchChange={setSearch}
         searchInputRef={searchInputRef}
@@ -312,6 +375,9 @@ function AppContent({
           }}
         >
           <Main
+            onGlobalSearch={() => setShowPalette(true)}
+            openBookmarks={libraryEnabled ? () => setLibraryOpen(true) : undefined}
+            onOpenShortcut={openShortcut}
             compactNavigation={layout === "embedded"}
             themeMode={themeMode}
             onThemeModeChange={onThemeModeChange}
@@ -329,14 +395,31 @@ function AppContent({
           />
         </Box>
       </Box>
+      {username !== null &&
+        BookmarkLibrary &&
+        libraryOpen &&
+        flags.webdav &&
+        showLibrary &&
+        layout === "standalone" && (
+          <Suspense fallback={null}>
+            <BookmarkLibrary
+              key={username}
+              user={username}
+              themeMode={themeMode}
+              onThemeModeChange={onThemeModeChange}
+              close={() => {
+                setLibraryOpen(false);
+                window.dispatchEvent(new Event("davflare:library-closed"));
+              }}
+            />
+          </Suspense>
+        )}
       {username === null && <LoginDialog />}
       <Snackbar
         key={currentSnack?.key}
         autoHideDuration={
           currentSnack?.duration ??
-          (currentSnack?.severity === "error"
-            ? ERROR_SNACK_MS
-            : DEFAULT_SNACK_MS)
+          (currentSnack?.severity === "error" ? ERROR_SNACK_MS : DEFAULT_SNACK_MS)
         }
         open={snackOpen}
         onClose={() => setSnackOpen(false)}
@@ -352,6 +435,7 @@ function AppContent({
           action={
             currentSnack?.action ? (
               <Button
+                disabled={!snackOpen}
                 color="inherit"
                 size="small"
                 onClick={() => {
@@ -369,11 +453,12 @@ function AppContent({
           {currentSnack?.message}
         </Alert>
       </Snackbar>
-      <TransferManager
-        open={showTransfers}
-        onClose={() => setShowTransfers(false)}
-      />
+      <TransferManager open={showTransfers} onClose={() => setShowTransfers(false)} />
       <CommandPalette
+        key={username ?? ""}
+        bookmarkUser={
+          libraryEnabled && username && config.username === username ? username : undefined
+        }
         open={showPalette}
         onClose={() => setShowPalette(false)}
         onNavigate={navigate}
@@ -381,9 +466,7 @@ function AppContent({
         onOpenTransfers={() => setShowTransfers(true)}
         onThemeToggle={() =>
           onThemeModeChange(
-            themeMode === "dark" || (themeMode === "system" && systemDark)
-              ? "light"
-              : "dark",
+            themeMode === "dark" || (themeMode === "system" && systemDark) ? "light" : "dark",
           )
         }
       />
@@ -413,7 +496,16 @@ function ThemedApp(props: AppProps) {
   });
   const effectiveMode =
     themeMode === "system" ? (systemPrefersDark ? "dark" : "light") : themeMode;
-  const theme = useMemo(() => createAppTheme(effectiveMode), [effectiveMode]);
+  const [dusk, setDusk] = useState(false);
+  useEffect(() => {
+    const sync = (event: Event) => setDusk((event as CustomEvent<boolean>).detail);
+    window.addEventListener("davflare:appearance", sync);
+    return () => window.removeEventListener("davflare:appearance", sync);
+  }, []);
+  const locale = useLang();
+  const theme = useMemo(() => createAppTheme(effectiveMode, dusk, {
+    en: undefined, zh: zhCN, "zh-TW": zhTW, ja: jaJP, ko: koKR, de: deDE, ru: ruRU,
+  }[locale]), [effectiveMode, dusk, locale]);
 
   return (
     <ThemeProvider theme={theme}>
@@ -438,7 +530,9 @@ function App(props: AppProps) {
         <TransferQueueProvider>
           <ClipboardProvider>
             <FolderShortcutsProvider>
-              <ThemedApp {...props} />
+              <LibraryProvider>
+                <ThemedApp {...props} />
+              </LibraryProvider>
             </FolderShortcutsProvider>
           </ClipboardProvider>
         </TransferQueueProvider>

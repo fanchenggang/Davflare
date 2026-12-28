@@ -1,0 +1,9 @@
+{
+  "save": "保存",
+  "cancel": "取消",
+  "upload": "上传",
+  "folderCount": {"other":"{count} 个文件夹"},
+  "fileCount": {
+    "other": "{count} 个文件"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "standardName": {
+    "message": "Davflare"
+  },
+  "extensionName": {
+    "message": "Davflare · 북마크 새 탭"
+  },
+  "standardDescription": {
+    "message": "Davflare 또는 독립 WebDAV로 북마크를 동기화하거나 이 브라우저에서만 사용하세요."
+  },
+  "extensionDescription": {
+    "message": "새 탭을 검색 가능한 북마크로 바꿉니다. Davflare나 WebDAV로 동기화하거나 이 브라우저에만 저장하세요."
+  },
+  "savePage": {
+    "message": "현재 페이지를 Davflare에 저장"
+  },
+  "togglePanel": {
+    "message": "Davflare 저장 패널 전환"
+  },
+  "searchLibrary": {
+    "message": "Davflare 북마크 검색"
+  }
+}

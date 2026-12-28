@@ -20,12 +20,14 @@
 1. 以 `{` 或 `[` 开头的是 JSON。`sniffJsonImport` 按行键判断口味：出现 `categoryId` / `description` / `createdAt` → HamHome；出现 `folder` / `note` / `added` / `id` → Davflare。裸数组按 HamHome 形态处理。
 2. 其余一律按 Netscape HTML 解析（有 DOMParser 用 DOMParser；MV3 Service Worker 无 DOM 时走内置分词器，#75）。
 
-所有导入按 URL 合并：库里已有的条目获胜（base wins），导入不会重复、也不会覆盖现有数据。URL 判等会去掉 http(s) 链接的 `#hash`（`urlKey`）。
+在插件书签库的「更多 → 导入 → 选择文件」中选择 `hamhome_bookmarks_*.json`。弹框会显示读取、新增、合并、跳过和失败的数量。写入失败时会保留弹框和错误信息，可以重新选择同一个文件重试。
+
+[MCP、CLI 和 API](API.zh-CN.md#书签库) 与网页和扩展共用同一书签库。比较网址时保留 `#hash`，忽略 `utm_source` 等跟踪参数。重复收藏或导入时保留原有标题和目录，合并标签与不同的备注。只在回收站中出现的网址，单条重新收藏时会恢复，批量导入时会跳过。只有条目、元数据或目录发生变化时才会写入。
 
 ## 导出
 
 - **HTML** —— 纯 Netscape 文件，文件夹渲染为 `<H3>`/`<DL>`（含声明的空文件夹），可被 Chrome/Firefox 重新导入。
-- **JSON** —— `davflare-bookmarks.json`，完整模型 `{version, bookmarks, folders}`，再次导入可还原文件夹、标签、备注与置顶。
+- **JSON** —— `davflare-bookmarks.json`，完整模型 `{version, bookmarks, folders}`，包含回收站。导入时将有效书签合并到目标库。
 - **浏览器书签栏**（#64）—— 通过 `chrome.bookmarks` 把书签库写回 Chrome。选项：目标文件夹（来自浏览器书签树）、跳过重复（目标夹下已存在的 URL 不重建）、可选先清空目标文件夹（需确认，子项用 `removeTree` 移除）。 若目标中已有相同 URL，会弹出冲突确认：可跳过冲突、用书签库标题更新匹配项，或取消——不会静默覆盖。创建顺序与 HTML 导出一致（先链接后子文件夹），空文件夹也会创建。
 - **HamHome 写回**（#64）—— 合并写入已有 HamHome 远端（见下）；先写 `categories.json`、后写 `meta.json`，与 HamHome 自身的安全写序一致。
 

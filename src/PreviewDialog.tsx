@@ -28,13 +28,7 @@ import ShareIcon from "@mui/icons-material/Share";
 import ConfirmDialog from "./ConfirmDialog";
 
 import { authFetch } from "./app/auth";
-import {
-  HighlightLang,
-  highlightLangFor,
-  LineToken,
-  tokenizeForHighlight,
-  tokensToLines,
-} from "./app/highlight";
+import { HighlightLang, highlightLangFor } from "./app/highlight";
 import { NotifyFn } from "./app/notify";
 import { withPdfTitle } from "./app/pdfTitle";
 import {
@@ -54,133 +48,9 @@ import { FileItem } from "./app/types";
 import { downloadFile } from "./app/transfer";
 import { encodeKey, errorMessage, humanReadableSize } from "./app/utils";
 
-const LINE_NUMBER_CAP = 2000;
-const HIGHLIGHT_MAX_BYTES = 1024 * 1024;
+import TextPane from "./TextPane";
 // 在线编辑上限：文本预览本身允许 2MB，编辑再保守一档（>1MB 建议走下载+本机编辑）
 const EDIT_MAX_BYTES = 1024 * 1024;
-
-// 亮暗两套 token 配色（对 surface.code 背景均满足可读性）
-const TOKEN_COLORS = {
-  light: {
-    keyword: "#a626a4",
-    string: "#50a14f",
-    comment: "#9d9d99",
-    number: "#986801",
-  },
-  dark: {
-    keyword: "#c678dd",
-    string: "#98c379",
-    comment: "#7f848e",
-    number: "#d19a66",
-  },
-} as const;
-
-function TextPane({
-  text,
-  highlightLang,
-}: {
-  text: string;
-  highlightLang: HighlightLang | null;
-}) {
-  const theme = useTheme();
-  const mode = theme.palette.mode;
-  const enabled =
-    highlightLang !== null && text.length <= HIGHLIGHT_MAX_BYTES;
-
-  const lines = useMemo(() => {
-    if (!enabled) return null;
-    try {
-      return tokensToLines(text, tokenizeForHighlight(text, highlightLang));
-    } catch {
-      return null;
-    }
-  }, [enabled, highlightLang, text]);
-
-  const plainLines = useMemo(() => text.split("\n"), [text]);
-  const showGutter = plainLines.length <= LINE_NUMBER_CAP;
-  const tokenColor = (kind: LineToken["kind"]) =>
-    kind === "plain" ? undefined : TOKEN_COLORS[mode][kind];
-
-  const renderLine = (line: LineToken[], index: number) =>
-    line.length === 0 ? (
-      <div key={index}>{"\u00a0"}</div>
-    ) : (
-      <div key={index}>
-        {line.map((token, tokenIndex) =>
-          token.kind === "plain" ? (
-            <React.Fragment key={tokenIndex}>{token.text}</React.Fragment>
-          ) : (
-            <span key={tokenIndex} style={{ color: tokenColor(token.kind) }}>
-              {token.text}
-            </span>
-          )
-        )}
-      </div>
-    );
-
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        flex: 1,
-        minHeight: 0,
-        overflow: "auto",
-        backgroundColor: "surface.code",
-        borderTop: "1px solid",
-        borderBottom: "1px solid",
-        borderColor: "divider",
-        fontFamily:
-          'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-        fontSize: 13,
-        lineHeight: 1.65,
-        color: "surface.codeText",
-        tabSize: 2,
-      }}
-    >
-      {showGutter && (
-        <Box
-          aria-hidden
-          sx={{
-            flexShrink: 0,
-            userSelect: "none",
-            textAlign: "right",
-            px: 1.5,
-            py: 1.5,
-            color: "text.secondary",
-            borderRight: "1px solid",
-            borderColor: "divider",
-            minWidth: 48,
-            backgroundColor: "surface.codeGutter",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {plainLines.map((_, index) => (
-            <div key={index}>{index + 1}</div>
-          ))}
-        </Box>
-      )}
-      <Box
-        component="pre"
-        sx={{
-          flex: 1,
-          m: 0,
-          px: 2,
-          py: 1.5,
-          textAlign: "left",
-          whiteSpace: "pre-wrap",
-          overflowWrap: "normal",
-          wordBreak: "normal",
-        }}
-      >
-        {lines
-          ? lines.map(renderLine)
-          : plainLines.map((line, index) => (
-              <div key={index}>{line || "\u00a0"}</div>
-            ))}
-      </Box>
-    </Box>
-  );
-}
 
 function PreviewDialog({
   file,
@@ -214,6 +84,8 @@ function PreviewDialog({
     originalUrl: string | null;
   } | null>(null);
   const url = loaded && file && loaded.key === file.key ? loaded.url : null;
+  const [loadError, setLoadError] = useState("");
+  const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(false);
   // #190：带 Title 的 blob 就绪后，Chrome 阅读器仍可能先用 blob UUID 填工具栏再去解析 Title。
   // 大文件刚拆掉时这段空窗约 1 秒。iframe 先盖住，等 load + 按体积估算的解析缓冲后再揭开。
@@ -288,6 +160,7 @@ function PreviewDialog({
     let originalObjectUrl: string | null = null;
     let canceled = false;
     const controller = new AbortController();
+    setLoadError("");
     setLoading(true);
     setLoaded(null);
     setPdfCovered(false);
@@ -360,6 +233,7 @@ function PreviewDialog({
         setLoaded({ key: file.key, url: objectUrl, originalUrl: originalObjectUrl });
       } catch (error) {
         if (canceled || (error as Error).name === "AbortError") return;
+        setLoadError(errorMessage(error));
         onNotify(errorMessage(error), "error");
       } finally {
         if (!canceled) setLoading(false);
@@ -376,7 +250,7 @@ function PreviewDialog({
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       if (originalObjectUrl) URL.revokeObjectURL(originalObjectUrl);
     };
-  }, [file]);
+  }, [file, attempt]);
 
   useEffect(() => {
     if (!file || !showPager) return;
@@ -484,7 +358,7 @@ function PreviewDialog({
       const response = await authFetch("/webdav/" + encodeKey(file.key), {
         method: "PUT",
         // If-Match 冲突检测：他人已改动时服务端返回 412，本地修改不被覆盖
-        headers: etagRef.current ? { "If-Match": etagRef.current } : undefined,
+        headers: etagRef.current ? { "If-Match": etagRef.current, "X-Davflare-Edit": "1" } : undefined,
         body: draft,
       });
       if (response.status === 412 || response.status === 409) {
@@ -678,9 +552,7 @@ function PreviewDialog({
             sx={{ ml: 1.5, fontWeight: 500 }}
           >
             {humanReadableSize(file.size)}
-            {showPager && index >= 0
-              ? ` · ${index + 1}/${siblings.length}`
-              : ""}
+            {showPager && index >= 0 ? ` · ${index + 1}/${siblings.length}` : ""}
           </Typography>
         )}
       </DialogTitle>
@@ -710,6 +582,13 @@ function PreviewDialog({
           >
             <CircularProgress />
           </Box>
+        ) : loadError ? (
+          <Box sx={{ p: 4, m: "auto", textAlign: "center", overflowWrap: "anywhere" }}>
+            <Typography role="alert">{loadError}</Typography>
+            <Button onClick={() => retry((n) => n + 1)}>
+              {strings.previewDialogRetryPreview}
+            </Button>
+          </Box>
         ) : tooLarge ? (
           <Box
             sx={{
@@ -728,11 +607,7 @@ function PreviewDialog({
                 size: humanReadableSize(largeSize || file?.size || 0),
               })}
             </Typography>
-            <Button
-              startIcon={<DownloadIcon />}
-              onClick={download}
-              variant="contained"
-            >
+            <Button startIcon={<DownloadIcon />} onClick={download} variant="contained">
               {strings.download}
             </Button>
           </Box>
@@ -812,22 +687,24 @@ function PreviewDialog({
                   maxWidth: "100%",
                   maxHeight: "100%",
                   objectFit: "contain",
-                  cursor: dragging
-                    ? "grabbing"
-                    : zoom > 1.01
-                    ? "grab"
-                    : "zoom-in",
+                  cursor: dragging ? "grabbing" : zoom > 1.01 ? "grab" : "zoom-in",
                   userSelect: "none",
                   touchAction: "none",
                   transform: `translate(${offset.x}px, ${offset.y}px) rotate(${rotation}deg) scale(${(zoom * rotFit).toFixed(4)})`,
-                  transition: dragging
-                    ? "none"
-                    : "transform 0.15s ease-out",
+                  transition: dragging ? "none" : "transform 0.15s ease-out",
                 }}
               />
             </Box>
           ) : isVideo ? (
-            <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, width: "100%" }}>
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 1,
+                width: "100%",
+              }}
+            >
               <video
                 ref={videoRef}
                 src={url}
@@ -852,7 +729,9 @@ function PreviewDialog({
           ) : isAudio ? (
             <audio src={url} controls style={{ width: "100%" }} />
           ) : isPdf ? (
-            <Box sx={{ position: "relative", width: "100%", height: "100%", flex: 1, minHeight: 0 }}>
+            <Box
+              sx={{ position: "relative", width: "100%", height: "100%", flex: 1, minHeight: 0 }}
+            >
               {pdfCovered && (
                 <Box
                   sx={{
@@ -879,7 +758,7 @@ function PreviewDialog({
                   // 大文件拆掉后阅读器进程还在消化时，小文件也会先闪 UUID；按「上一份/这一份」体积估缓冲
                   const settleMs = Math.min(
                     1500,
-                    Math.ceil(Math.max(prevPdfBytesRef.current, nextBytes) / 25_000)
+                    Math.ceil(Math.max(prevPdfBytesRef.current, nextBytes) / 25_000),
                   );
                   prevPdfBytesRef.current = nextBytes;
                   if (settleMs <= 0) {

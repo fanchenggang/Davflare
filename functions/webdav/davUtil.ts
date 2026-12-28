@@ -1,6 +1,6 @@
 // WebDAV 通用工具：路径解析、集合（目录）判定、缩略图引用计数、条件请求头、
 // 递归列表（listAll）与递归删除（deleteAll）。仅依赖 davTypes。
-import type { DavObject, PagesContext } from "./davTypes";
+import type { DavObject, DavContext } from "./davTypes";
 
 const DAV_ENDPOINT = "/webdav";
 const DAV_ENDPOINT_WITH_SLASH = "/webdav/";
@@ -78,7 +78,7 @@ function decodePathSegment(segment: string): string {
   }
 }
 
-function parseBucketPath(context: PagesContext): [R2Bucket, string] {
+function parseBucketPath(context: DavContext): [R2Bucket, string] {
   const { request, env } = context;
   const url = new URL(request.url);
 

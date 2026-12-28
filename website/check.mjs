@@ -1,0 +1,182 @@
+// Run against the built HTML so missing output files and broken relative paths fail CI.
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+import { locales, sitePath } from "../shared/i18n/resolve.mjs";
+import { guideSlugs } from "./guides.mjs";
+import { topics } from "./content.mjs";
+import { dest as directory, languages, dictionary } from "./locale.mjs";
+
+const root = "https://davflare.com/";
+const read = (path) => readFileSync(directory + path, "utf8");
+const sitemap = new JSDOM(read("sitemap.xml"), { contentType: "application/xml" });
+const urls = Array.from(sitemap.window.document.querySelectorAll("loc"), (node) => node.textContent);
+const pages = new Map();
+const titles = new Set();
+const descriptions = new Set();
+async function verifyActions(url, id, suffix) {
+  const { site, demo } = dictionary(id);
+  const { window } = new JSDOM(read(url.slice(root.length) + "index.html"), { url, runScripts: "outside-only" });
+  const doc = window.document;
+  const get = selector => doc.querySelector(selector);
+  try {
+    if (suffix === "demo/") {
+      window.eval(read("site.js"));
+      const dialog = get("dialog");
+      dialog.showModal = () => dialog.setAttribute("open", "");
+      dialog.close = () => dialog.removeAttribute("open");
+      window.eval(read("demo.js"));
+      assert.equal(get("#heading").textContent, demo.files);
+      get("#sample").click();
+      assert.equal(get("#search").value, "R2");
+      assert.equal(doc.querySelectorAll("#files article").length, 2);
+      get("#files .file").click();
+      assert.equal(get("#preview pre").textContent, demo.setupText);
+      assert.ok(!get("#complete").hidden);
+      dialog.close();
+      get("#tasks button:nth-child(3)").click();
+      get("#sample").click();
+      assert.equal(get("#preview button").textContent, demo.apply);
+      get("#preview button").click();
+      assert.ok(!get("#complete").hidden);
+      get("#tasks button:nth-child(4)").click();
+      get("#sample").click();
+      assert.equal(get("#preview p").textContent, demo.sample);
+      get("#preview > button").click();
+      assert.ok(!get("#complete").hidden);
+      get("#tasks button:first-child").click();
+      get("#sample").click();
+      get("#preview button").click();
+      assert.equal(get("#preview p").textContent, demo.selected);
+      assert.ok(!get("#preview").textContent.includes(demo.booking));
+      get("#preview button:nth-child(2)").click();
+      assert.ok(!get("#complete").hidden);
+    } else {
+      let clipboard;
+      Object.defineProperty(window.navigator, "clipboard", { value: {
+        writeText: async text => { clipboard = text; },
+      }});
+      window.eval(read("site.js"));
+      await get("#copy").onclick();
+      assert.equal(clipboard, get(".code code").textContent);
+      assert.equal(get("#copy span").textContent, site.copied);
+      window.navigator.clipboard.writeText = async () => { throw Error("denied"); };
+      await get("#copy").onclick();
+      assert.equal(get("#copy span").textContent, site.manual);
+    }
+  } finally {
+    window.close();
+  }
+}
+assert.ok(read("robots.txt").includes("Sitemap: " + root + "sitemap.xml"));
+assert.equal(new Set(urls).size, urls.length);
+const slugs = ["", "demo", "deploy", "guides", ...guideSlugs, ...topics.map(t => t.slug)];
+const expected = languages.flatMap(id =>
+  slugs.map(slug => new URL(sitePath(id, slug ? slug + "/" : ""), root).href));
+assert.deepEqual([...urls].sort(), expected.sort(), "sitemap must cover every released locale and slug");
+const generated = readdirSync(directory, { recursive: true })
+  .filter(file => file.endsWith(".html")).map(file => file.replaceAll("\\", "/")).sort();
+assert.deepEqual(generated, expected.map(url => url.slice(root.length) + "index.html").sort(), "unexpected or missing HTML files");
+for (const url of urls) {
+  assert.ok(url.startsWith(root) && url.endsWith("/"), url);
+  const dom = new JSDOM(read(url.slice(root.length) + "index.html"), { url });
+  pages.set(url, dom.window.document);
+}
+for (const [url, doc] of pages) {
+  const lang = doc.body.dataset.locale;
+  assert.ok(languages.includes(lang), url + " invalid locale");
+  const home = root + sitePath(lang).slice(1);
+  assert.ok(url.startsWith(home), url);
+  const suffix = url.slice(home.length);
+  const get = (selector) => {
+    const node = doc.querySelector(selector);
+    assert.ok(node, url + " missing " + selector);
+    return node;
+  };
+  assert.equal(doc.documentElement.lang, locales[lang].tag);
+  assert.equal(doc.querySelectorAll("h1").length, 1, url);
+  assert.ok(get("h1").textContent.trim(), url);
+  const copy = dictionary(lang);
+  if (!suffix) {
+    assert.equal(get("h1").textContent, copy.site.heading);
+    assert.equal(get(".hero p").textContent, copy.site.intro);
+    assert.equal(get('.related a[href$="/guides/webdav-server/"]').href, home + "guides/webdav-server/");
+  }
+  const feature = copy.topics[suffix.slice(0, -1)];
+  if (feature) assert.equal(get("h1").textContent, feature.seo);
+  assert.equal(get('link[rel="canonical"]').href, url);
+  assert.equal(doc.querySelectorAll("link[hreflang]").length, languages.length + 1);
+  assert.equal(get('link[hreflang="x-default"]').href, root + suffix);
+  assert.equal(get('meta[property="og:locale"]').content, locales[lang].og);
+  if (url !== root)
+    assert.equal(doc.querySelector('meta[name="google-site-verification"], meta[name="msvalidate.01"]'), null);
+  for (const id of languages) {
+    const code = locales[id].tag;
+    const href = root + sitePath(id, suffix).slice(1);
+    assert.equal(get(`link[hreflang="${code}"]`).href, href);
+    assert.equal(get(`header a[hreflang="${code}"]`).href, href);
+    assert.equal(pages.get(href)?.documentElement.lang, code);
+  }
+  assert.equal(get("header .guide-nav").href, home + "guides/");
+  assert.equal(get("header a[data-sponsor]").href, root + "sponsor/?lang=" + lang);
+  assert.equal(get("footer a[href*='/sponsor/']").href, root + "sponsor/?lang=" + lang);
+  const description = get('meta[name="description"]').content;
+  assert.ok(doc.title && !titles.has(doc.title), doc.title);
+  assert.ok(description && !descriptions.has(description), description);
+  assert.equal(get('meta[property="og:description"]').content, description);
+  assert.doesNotMatch(doc.title + description, /&(?:amp|lt|gt|quot|#39);/, url);
+  assert.equal(doc.querySelector('meta[name="robots" i][content*="noindex" i]'), null, url);
+  titles.add(doc.title);
+  descriptions.add(description);
+  assert.equal(get('meta[property="og:title"]').content, doc.title);
+  assert.equal(get('meta[property="og:url"]').content, url);
+  const graph = JSON.parse(get('script[type="application/ld+json"]').textContent)["@graph"];
+  const page = graph.find((item) => item.url === url && item["@type"] !== "WebSite");
+  assert.equal(page.inLanguage, doc.documentElement.lang);
+  assert.deepEqual(graph[0].inLanguage, languages.map(id => locales[id].tag));
+  if (suffix === "demo/") {
+    const sample = new URL(get("#demo").dataset.pdf, url);
+    assert.ok(existsSync(directory + sample.pathname.slice(1)), sample.href);
+    assert.deepEqual(JSON.parse(get("#demo-copy").textContent), dictionary(lang).demo);
+  }
+  if (suffix === "demo/" || suffix === "deploy/") await verifyActions(url, lang, suffix);
+  const guides = home + "guides/";
+  if (url === guides) {
+    assert.equal(page["@type"], "CollectionPage");
+    const links = Array.from(doc.querySelectorAll(".guide-row"), (a) => a.href);
+    assert.deepEqual(
+      links,
+      page.mainEntity.itemListElement.map((item) => item.url),
+    );
+    assert.deepEqual(links.sort(), urls.filter((u) => u.startsWith(guides) && u !== guides).sort());
+  } else if (url.startsWith(guides)) {
+    assert.equal(doc.body.dataset.page, "guide:" + url.slice(guides.length, -1));
+    assert.equal(page["@type"], "TechArticle");
+    assert.equal(page.headline, get("h1").textContent);
+    assert.equal(get(".support a").href, root + "sponsor/?lang=" + lang);
+    assert.ok(doc.querySelectorAll(".prose h2").length >= 2, url);
+    assert.equal(doc.querySelectorAll(".contents a").length, doc.querySelectorAll(".prose h2").length);
+  }
+  for (const el of doc.querySelectorAll(
+    "a[href], img[src], script[src], link[rel=stylesheet], link[rel=icon]",
+  )) {
+    const target = new URL(el.href || el.src);
+    if (!target.href.startsWith(root)) continue;
+    if (target.pathname.startsWith("/sponsor/")) {
+      assert.equal(target.searchParams.get("lang"), lang, url);
+      continue;
+    }
+    const rel = el.getAttribute(el.hasAttribute("href") ? "href" : "src");
+    const prefixed = new URL(rel, url.replace(root, root + "project/"));
+    assert.equal(prefixed.pathname, "/project" + target.pathname, url + " loses Pages prefix " + rel);
+    if (el.tagName === "A" && !el.hasAttribute("hreflang"))
+      assert.equal(pages.get(root + target.pathname.slice(1))?.body.dataset.locale, lang, url + " → " + target.href);
+    const dest = root + target.pathname.slice(1);
+    const context = url + " → " + target.href;
+    if (el.tagName === "A") {
+      assert.ok(pages.has(dest), context);
+      if (target.hash) assert.ok(pages.get(dest).getElementById(target.hash.slice(1)), context);
+    } else assert.ok(existsSync(directory + target.pathname.slice(1)), context);
+  }
+}
+console.log(`Checked ${pages.size} sitemap pages, metadata, assets, translations and internal links.`);

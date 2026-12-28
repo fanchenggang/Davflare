@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 /**
  * #151：发布前的地址占用检查。
@@ -267,10 +267,10 @@ describe("dialogs warn before overwriting", () => {
       // 连续输入：只在停下 500ms 后查最后一个地址
       for (const value of ["t", "ta", "tak", "take", "taken"]) {
         fireEvent.change(input, { target: { value } });
-        await vi.advanceTimersByTimeAsync(100);
+        await act(async () => { await vi.advanceTimersByTimeAsync(100); });
       }
       expect(checkSiteSlug).not.toHaveBeenCalledWith("tak");
-      await vi.advanceTimersByTimeAsync(500);
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
       const warning = translate("siteSlugTakenKind", { slug: "taken", kind: translate("siteKindAlbum") });
       await waitFor(() => expect(screen.getByText(warning)).toBeInTheDocument());
       expect(checkSiteSlug).toHaveBeenLastCalledWith("taken");
@@ -280,7 +280,7 @@ describe("dialogs warn before overwriting", () => {
       // 改成空闲地址：警告马上清掉，之后的自动检查不再提示
       fireEvent.change(input, { target: { value: "free-one" } });
       expect(screen.queryByText(warning)).toBeNull();
-      await vi.advanceTimersByTimeAsync(600);
+      await act(async () => { await vi.advanceTimersByTimeAsync(600); });
       expect(screen.queryByRole("button", { name: strings.siteSlugOverwrite })).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -292,10 +292,10 @@ describe("dialogs warn before overwriting", () => {
     try {
       vi.mocked(checkSiteSlug).mockResolvedValue({ slug: "x", exists: false, kind: null, source: null });
       render(<PublishSiteDialog open folder={folderItem("My Blog")} onClose={vi.fn()} onNotify={vi.fn()} />);
-      await vi.advanceTimersByTimeAsync(600);
+      await act(async () => { await vi.advanceTimersByTimeAsync(600); });
       vi.mocked(checkSiteSlug).mockClear();
       fireEvent.change(screen.getByLabelText(strings.publishSiteSlug), { target: { value: "Bad Slug!" } });
-      await vi.advanceTimersByTimeAsync(600);
+      await act(async () => { await vi.advanceTimersByTimeAsync(600); });
       expect(checkSiteSlug).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();

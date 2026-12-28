@@ -1,3 +1,5 @@
+import { linkUrl } from "../../MountShared";
+import { mcpEndpoint } from "../mcpPlayground";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { authFetch, setApiBase } from "../auth";
 
@@ -24,6 +26,12 @@ describe("authFetch apiBase", () => {
     expect(calls[1]).toBe("https://drive.example.com/webdav/a%20b");
   });
 
+  it("keeps the instance path for mount links and the MCP endpoint", () => {
+    setApiBase("https://drive.example.com/prefix/");
+    expect(linkUrl("token")).toBe("https://drive.example.com/prefix/share/token");
+    expect(mcpEndpoint()).toBe("https://drive.example.com/prefix/mcp");
+  });
+
   it("leaves absolute URLs untouched", async () => {
     const calls: string[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
@@ -34,6 +42,18 @@ describe("authFetch apiBase", () => {
     setApiBase("https://drive.example.com");
     await authFetch("https://other.example/x");
     expect(calls[0]).toBe("https://other.example/x");
+  });
+
+  it("passes Request and URL objects through with either base", async () => {
+    const fetch = vi.fn(async () => new Response());
+    vi.stubGlobal("fetch", fetch);
+    for (const base of ["", "https://drive.example.com"]) {
+      setApiBase(base);
+      for (const target of [new URL("https://drive.example.com"), new Request("https://drive.example.com")]) {
+        await authFetch(target);
+        expect(fetch).toHaveBeenLastCalledWith(target, expect.anything());
+      }
+    }
   });
 
   it("keeps relative paths when apiBase is empty (web default)", async () => {

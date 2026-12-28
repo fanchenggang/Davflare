@@ -1,8 +1,140 @@
-# FlareDrive 回归测试清单
+# Davflare 回归测试清单
 
-> 最近一轮：2026-09-06 0a-16（筛选预设选中后 ✕ 同步，issue #84）
+## 自动回归入口
+
+建议使用与 CI 一致的 Node.js 24。在仓库根目录运行 `npm ci` 和 `npm ci --prefix cli`。Wrangler 使用根目录锁定的版本，无需全局安装。
+
+| 命令 | 检查范围 |
+| --- | --- |
+| `npm test` | Web、Worker 和扩展单测。可用 `npm test -- fileOperations.test.ts` 定向运行 |
+| `npm run test:coverage` | 分别运行 Web 与 Worker、扩展两组测试，检查全局和分组阈值，报告在 `coverage/` 和 `coverage-extension/` |
+| `npm run test:mutation` | StrykerJS 在独立沙箱中改动关键逻辑，检查定向测试能否识别这些错误。每个目标文件至少 95% |
+| `npm run test:coverage --prefix cli` | CLI 单测和覆盖率阈值 |
+| `npm test --prefix picgo-plugin-davflare` | PicGo 插件 |
+| `npm run typecheck` | TypeScript 与 `tsconfig.extension.json` 中的 6 个扩展共享脚本 |
+| `npm run build` | 先执行类型检查，再生成 Web 生产构建 |
+| `npm run test:e2e` | 本地 Workers、域名隔离、静态资源、R2、API、分享、书签跨端读写与版本冲突、WebDAV 协议测试 |
+| `npm run test:e2e:pages` | 构建 Pages 兼容入口并执行同一套回归 |
+| `DAVFLARE_TARGET=pages npm run test:mounts` | 使用 Pages 复测外部服务绑定 |
+| `npm run build && npm run test:deploy` | 检查一键部署按钮、密钥模板、默认 Worker 入口、静态文件与 R2 绑定，不上传 |
+| `npm run test:litmus` | 单独运行 WebDAV 的 basic、copymove 和 props |
+| `npm run test:mounts` | 启动独立挂载服务和网盘，检查 Service Binding、挂载分享、隔离和撤销 |
+| `npm run test:browser` | 构建并安装三个扩展候选包，验证真实 MV3、Web 生产构建、端到端文件传输、书签和集合。插件发布前必跑 |
+| `npm run test:ego` | 通过已连接的 Ego Lite 回归登录、文件操作、书签写入失败与恢复、万条列表、窄屏和跨端数据一致性，仅本地运行 |
+| `npm run test:ego:bookmarks` | 用 ego-lite 和 ego-browser 实测本地优先收藏、延迟合并、冲突核对、断网和部分写入恢复。独立运行，无需云端账号或预先构建 |
+
+### 本地优先书签同步
+
+合并到 main 前，按 [AGENTS.md](AGENTS.md) 评估变更。涉及弹窗、书签库、同步或 WebDAV 版本处理时，建议先执行以下定向验证。
+
+```sh
+npm test -- --config vitest.extension.config.ts extensionReplica.test.ts extensionDav.test.ts extensionRecovery.test.ts
+npm run test:ego:bookmarks
+```
+
+实测需要已启动的 ego-lite 和 PATH 中的 `ego-browser`。脚本默认创建临时任务空间，若已在处理同一目标，设置 `EGO_SPACE_ID` 复用空间，结束后由调用者收尾。测试使用随机端口的回环服务、独立的测试账号和 1,030 条模拟书签。无需授权访问日常书签库。
+
+- 从点击收藏到弹窗显示成功分别计时。连续三次保存应立即反映到书签库，在这段时间内没有书签文件请求。耗时只作观察，不设跨设备的毫秒门槛。
+- 关闭弹窗后，另一端修改一条不同的书签。最后一次保存约 30 秒后，检查本端仅上传一组文件，两端修改均保留，HTML 与 JSON 版本一致。
+- 两端修改同一条时，在核对界面确认两版备注，取消并刷新后冲突仍在。选择本机版本并同步，回读服务端核对结果。
+- 模拟 JSON 上传返回 503，刷新后仅补写 JSON。模拟断网编辑、刷新和重连，上传前另一端抢先写入导致 412，检查不覆盖对方内容，重试后无重复记录。
+
+此套件直接加载扩展源码。页面、IndexedDB、Web Locks、HTTP 请求和按钮操作在真实浏览器中执行。Chrome 扩展 API 由测试脚本模拟，书签库标签页负责接收定时事件，回环服务模拟 WebDAV 双文件的条件读写。安装包、原生 MV3 唤醒及实际服务端仍需按影响范围另行验证。原有 `test:ego` 保留直连模式的回归覆盖。
+
+### 变异测试与用例维护
+
+`npm run test:mutation` 先运行原始测试，再对同一份代码逐个注入错误。只有对应测试失败并被 Stryker 标为 `Killed` 才算检出。用 `reports/mutation/mutation.html` 查看具体行与变更，机器可读报告在同目录的 `mutation.json`。CI 的 `mutation-report` 保留 7 天。
+
+| 目标 | 验证内容 |
+| --- | --- |
+| `src/app/auth.tsx` | 实例地址、相对路径、认证头及过期请求的 401 隔离 |
+| `src/app/uploadTransfer.ts` | XHR 目标和请求方法、50,000,000 字节分片边界 |
+| `functions/_storage.ts` | 同键和多键写入互斥、配额增量判断 |
+| `extension/libraryActions.js` | 完整模块，包括路由、统计、保存、失败恢复与撤销 |
+
+- 范围见 `stryker.config.mjs`。前三个文件使用 TypeScript 语法树定位声明或表达式，定位失败或有歧义时直接失败。定向测试入口见 `vitest.mutation.config.ts`。分数只适用于表内范围。
+- 总分和每个目标文件的检出率都必须达到 95%。`scripts/check-mutation-report.mjs` 还拒绝目标文件无结果、未覆盖、超时、编译错误、运行异常或忽略的变体。查看存活变体时，先复现输入与期望输出；确认行为等价后可简化实现再复跑。
+- 界面回归应操作实际按钮、焦点、消息和存储，检查可见结果与回读数据。避免截取函数、匹配实现文本或用模拟函数重写待测逻辑。保留安装包文件清单、权限及禁止远程脚本等产物检查。相同场景在不同层验证不同风险，例如单测覆盖分片边界，浏览器核对真实 PUT 和下载内容。
+- 合并重复用例前对照 [功能验收清单](./TEST_CASES.md)。保留旧数据、旧服务和迁移兼容路径。下方历史记录中的旧页面、版本和测试数量仅供追溯。
+
+### 插件发布前必查
+
+安装 Node.js 24、zip 和 unzip，在仓库根目录运行以下命令。Linux CI 使用 `npx --no-install playwright install --with-deps chromium` 同时安装系统依赖。
+
+```bash
+npm ci
+npx --no-install playwright install chromium
+npm run test:mutation
+npm run test:browser
+```
+
+命令重新构建 Web 和三种 ZIP。每套测试使用临时浏览器配置、回环地址、随机端口和独立存储，退出时清理。扩展以解压方式安装在 Chromium 中。为避免无头环境卡在权限弹窗，测试在临时副本上预授权回环地址，恢复原始 manifest 后重启，再核对运行中的权限和 MV3 后台。标准版的独立 WebDAV 迁移使用本地测试服务器。其余浏览器套件连接本机 Wrangler 和模拟 R2。
+
+| 浏览器场景 | 必须满足的结果 |
+| --- | --- |
+| 新标签页版和 Web 生产构建 | 通过表单连接实例，Web 拒绝错误密码并允许重新登录，默认会话刷新后有效且不持久化密码。扩展从 `chrome://newtab/` 启动，切到网盘才加载网盘脚本 |
+| 两端的传输 | 27 字节中文文件名含空格和 #，核对 PUT 目标、201、WebDAV 回读、浏览器下载文件名和字节。中断首次上传后手动重试。50,000,137 字节文件的两个分片分别一次成功，合并后逐字节比较 |
+| 两端的文件操作 | 复制编码后的实例直链、改名、公开下载、撤销后 404、Esc 关闭、建目录、移动、删除、回收站恢复和内容回读 |
+| 标准版 | 不接管新标签页。离线试用、重启、搜索、冲突、工作区、规则、取消和确认迁移。弹窗恢复回收站书签后核对备注、标签、文件夹和带查询参数及片段的跳转。三种 ZIP 的网盘脚本字节一致 |
+| 商店候选包与 Web 书签库 | 拒绝授权时保留表单、并发新标签页共享本机副本、键盘搜索、手动刷新由后台同步、跨端编辑、图标、集合、剪藏失败重试不重复写书签、侧边面板 |
+| Web 工作台与集合 | 九个模块先匹配实际标题，再检查 1440、820、390、320 像素宽度。访客访问快照、实时变更、撤回和凭据隔离 |
+
+`ci.yml` 在 PR、main 推送和插件发布时运行浏览器套件、变异测试、覆盖率、构建、CLI、PicGo、适配器、独立运行时、Workers 与 Pages 协议、Litmus 和挂载测试。`release-extension.yml` 的发布任务依赖整套 CI 成功，只取本次运行的 `verified-extensions` 中两个已测 ZIP。任何检查失败或包缺失都会阻止 GitHub Release。手动发布时，已有标签必须指向本次测试的提交。普通 PR 和 main 推送只检查，不创建版本。
+
+排查失败时先看首个失败的场景和请求地址。已有本次构建产物时可用 `bash scripts/run-browser-e2e.sh` 单独复跑。剪贴板写入、断网、权限拒绝和部分原生书签输入由测试控制。操作系统权限弹窗、原生快捷键、商店自动更新、真实云存储与私有部署升级仍需按目标环境验收。
+
+### 运行条件和结果解读
+
+- E2E 使用本机回环地址、临时目录和独立存储，退出时清理。已有最新 Web 构建可加 `SKIP_BUILD=1`。E2E 网盘默认端口为 8788，挂载测试使用 8876 和 8875，可用 `PORT`、`MOUNT_PORT` 调整。Ego 默认自动选端口。
+- `test:e2e` 会预置一把无关密钥和一条回收站记录，核对 API 套件清理后两者仍在。套件还会写入站点和 MCP 配置，请勿单独在共享环境运行 `scripts/api-e2e.sh`。
+- `test:e2e` 和 `test:litmus` 要求 PATH 中有 `litmus`，Ubuntu 可用 `sudo apt-get install litmus`。分别用 `LITMUS_TESTS` 和 `TESTS` 指定测试组。
+- 扩展测试需要 `zip` 和 `unzip`。可运行 `bash scripts/package-extension.sh dist-extension both` 同时生成标准版和新标签页版。打包在临时目录进行。开发时如果直接加载 `extension/`，使用 `npm run build:extension` 更新本地网盘脚本，再重新加载扩展。
+- Ego 运行打包后的扩展页面，在临时副本中模拟 Chrome 扩展 API，使用实际的本地 Worker 和 WebDAV。浏览器原生快捷键、右键菜单、权限弹窗仍需用安装后的扩展手动验收。扩展万条列表检查挂载行数和末项可达性，再连续输入 20 个查询，报告从 input 事件到结果 DOM 更新的 P95 和最大耗时，包含防抖时间。P95 目标低于 100 毫秒，受机器负载影响，仅作观察。Web 使用临时的万条数据检查不同高度的卡片、末项编辑和焦点恢复。
+- 扩展 V8 报告包含页面脚本，排除拼音数据和已在主项目统计的构建产物。通过 VM 或浏览器执行的路径不会自动计入单测覆盖率。CI 配置使用覆盖率套件，无需重复执行 `npm test`。
+
+### 网盘和插件共用书签库
+
+`extension/bookmarks.html` 决定两端页面结构和脚本顺序。Vite 用 `scripts/library-document.ts` 为 Web 生成引用同一批静态资源的文档，跳过插件凭据和赞助脚本。插件仅在进入网盘时加载内嵌网盘入口。Web 在同源 `srcdoc` 中加载页面，由 `src/BookmarkLibrary.tsx` 传入当前账号的请求方法、主题、目录和返回操作。网盘保留原有页面防嵌入响应头。扩展仍直接打开打包后的 HTML。
+
+`npm test -- BookmarkLibrary extensionTheme` 覆盖共享脚本、目录隔离、编辑冲突、部分写入和万条列表。跨端浏览器回归需要 Playwright、Chrome for Testing 和 unzip。使用仓库锁定的 Playwright 和已安装的 Chromium 即可。单独调试可用 `PW` 和 `CHROMIUM` 覆盖路径。可选的 `SHOTS` 指向已有截图目录。
+
+```bash
+npm run build && npm run package:store
+SKIP_BUILD=1 bash -c 'unset WEBDAV_USER WEBDAV_PASS; source scripts/test-runtime.sh; start_app; node scripts/test-shared-library.cjs'
+```
+
+脚本只给扩展的临时副本预授权回环地址。它检查插件添加、网盘编辑、插件刷新、网盘工作台更新、关键样式、四种视图和三个视口下的菜单与键盘操作。扩展发布包的权限清单保持原样。
+
+### 主题集合与版本混用
+
+先构建 Web 和商店候选包，安装上述 Chromium，可选 `SHOTS` 指向已创建的截图目录。仅在隔离的回环服务上执行。每个脚本使用新的存储目录和临时账号。
+
+```bash
+npm run build && npm run package:store
+unset WEBDAV_USER WEBDAV_PASS
+export SKIP_BUILD=1
+bash -c 'source scripts/test-runtime.sh; unset SITES_HOST; start_app; node scripts/test-collections.cjs'
+bash -c 'source scripts/test-runtime.sh; unset SITES_HOST; start_app; node scripts/test-workspaces.cjs'
+bash -c 'source scripts/test-runtime.sh; start_app; node scripts/test-shared-library.cjs'
+bash scripts/test-collection-rollback.sh 939985a
+```
+
+集合脚本检查 23 项私密资料、独立副本、实时隐藏、重新关联、键盘与触摸切图和撤回。工作区脚本检查九个模块的响应式布局。回退脚本使用本地 Git 中的旧版 Worker，在停止写入后复制撤回后的本地 R2 数据，核对回退和再升级后的读取结果。不能以此替代线上备份。
+
+可另将旧版检出到临时目录，构建其 Web 和商店包，并将 `OLD` 设为其绝对路径。设 `DAVFLARE_COMPAT=old-client` 时使用旧版扩展连接新版服务。设 `DAVFLARE_COMPAT=old-server` 时先在旧目录加载其 `scripts/test-runtime.sh` 并启动服务，再回到当前目录执行新版 `scripts/test-shared-library.cjs`。旧服务通过独立的集合接口请求区分能力。2.5.1 应提示升级，3.0.1 应允许筛选集合，服务错误会让检查失败。混用时检查数据互通和降级，同版本额外检查样式一致、集合筛选、模拟拒绝授权后的恢复和剪藏失败重试。系统弹窗仍需实机核验。
+
+## 历史回归记录
+
+> 以下为旧版本当时的记录。现行验收以本文开头的命令和功能清单为准。
+> 历史批次：2026-09-06 0a-16（筛选预设选中后 ✕ 同步，issue #84）
 > 前几轮：2026-09-06 0a-15（筛选预设 + 可移植性文档，issue #63 #64 P2 收尾）、2026-09-06 0a-14（书签库批量操作 + 置顶/文件夹管理 + 写回浏览器书签栏 + HamHome 往返，issue #63 #64）、2026-09-06 0a-13（库页面实时同步外部收藏写入 + 显式刷新入口，issue #77）、2026-09-06 0a-12（工具栏收藏弹窗 + 快捷键 + omnibox，issue #62）、2026-09-06 0a-11（扩展书签导入导出改为文件 + 收编 HamHome 一级入口，issue #65）、2026-09-06 0a-10（扩展设置并入主页 + 首次使用强制配置 + 删除 newtab 变体；书签库 UI 打磨 #57）、2026-09-05 0a-8（扩展网盘视图去 iframe，原生挂载 Web 端 React App）、2026-08-30 第三轮四批（Sites 管理面板 + MCP 深化 + davflare-cli）、2026-08-29 第六批（缺陷修复 + B5/B9/C9 收尾 + i18n 第二阶段收编 + 界面美化 + 单测/e2e 落地）、第五批（A9 i18n 第一阶段 + scripts/api-e2e.sh 回归套件沉淀）、第四批（多选拖拽/面包屑下拉/图标扩展）、第三批（目录分享/回收站清理/搜索高亮/动效 11 项）、第二批（目录级 API 等）、首批（暗色模式等）
 > 约束：所有测试数据操作仅在自己创建的目录内进行，测试后清理。
+
+## 外部存储（#217）
+
+- 运行 `npm test -- mounts.test.ts MountPanel.test.tsx`，覆盖 WebDAV 读操作、凭据轮换、挂载隔离与管理界面。
+- 按[本地联调步骤](docs/mounts.zh-CN.md#本地联调)运行 `scripts/mounts-e2e.mjs`，核验独立 Worker、访客浏览、下载、提取码和撤销。
+- 另起未设置 `MOUNTS_KEY` 的本地实例，在空本地桶运行 `scripts/storage-share-e2e.mjs` 和 `scripts/api-e2e.sh`。确认网页不展示外部入口，R2 文件夹分享仍支持 ZIP。
 
 ## 0a-16. 筛选预设选中后 ✕ / 下拉同步（issue #84，2026-09-06）
 
@@ -368,7 +500,7 @@ echo 'WEBDAV_USERNAME=admin' >> .dev.vars
 echo 'WEBDAV_PASSWORD=你的密码' >> .dev.vars
 
 npm run build                      # Vite 构建到 build/（先 tsc --noEmit 类型检查）
-npx wrangler pages dev build       # http://localhost:8788，前端 + functions + 本地模拟 R2
+npm run dev                        # http://localhost:8787，前端 + Workers + 本地模拟 R2
 ```
 
 - 本地 R2 数据落在 `.wrangler/state/`（miniflare 模拟，无需真实 Cloudflare 凭证；删除该目录即全部重置）。
@@ -479,3 +611,17 @@ npx wrangler pages dev build       # http://localhost:8788，前端 + functions 
 | MUI v7 | @mui/material、@mui/icons-material ^5.15 → ^7.3（emotion 11 不动）；FileGrid 旧 Grid API → `<Grid size={{ xs, sm, md, lg }}>`；Typography `textAlign` system prop → `sx`；Switch 的 `inputProps` v7 已不透传 → `slotProps.input`，且 input 显式 `role="switch"`（原隐式 checkbox），相关测试查询同步更新 | ✅ |
 | e2e 陈旧断言修正 | 「dir share HEAD 200 zip」是 8150589 改 HEAD 语义（默认落地页 text/html）前的残留，在基线 2ad064f 上用 CRA 产物复跑同样失败（170/171）；按 TESTING.md 已记载的现行语义改为「默认 text/html + ?download=1 为 zip」，并把 ?download=1 的 HEAD 单独断言（171 → 172 条） | ✅ **172 断言全过** |
 | 体积对比 | build JS 总量：CRA 766,362 B raw / 231,577 B gzip → Vite+MUI7 731,560 B raw / 229,938 B gzip（raw -4.5%、gzip -0.7%） | ✅ |
+
+### 书签写入恢复
+
+API、CLI 和 MCP 共用 `POST /api/bookmarks`。收到 `partial: true` 后保存响应中的 `library` 和 `revision`，不要重复提交原编辑。用 `davflare bm repair --library bookmarks --revision <revision>` 或 MCP 的 `bookmarks` 工具传入 `{"action":"repair","library":"bookmarks","revision":"<revision>"}`。只会补写 JSON。已恢复时返回 `repaired: false`，远端版本变化会拒绝覆盖并返回 409。
+
+服务端写入前将本轮 JSON 暂存在受保护的 R2 内部目录，计入配额，成功后删除。部分失败时保留到补写完成。若配额不足请先释放空间。客户端直接使用 WebDAV 写入时，仍应在原浏览器页签或原扩展中恢复。
+
+
+### 本地验证补充
+
+- 书签恢复日志计入存储配额，成功补写后删除。配额不足时先释放空间。若服务在日志写入后中断或清理失败，可能留下孤立日志。两个文件分别有版本检查，无法保证跨文件原子提交。
+- `createDavClient({ ...config, onDiagnostic })` 可在本地按需接收请求方法、阶段、状态码、错误类别和耗时。默认关闭，不发送 URL、文件内容、ETag 或凭据。
+- `GET /api/trash` 默认仍返回完整数组。指定 `limit`（1 到 1000）后，下一页游标在 `X-Next-Cursor` 中，原样作为 `cursor` 参数的值进行 URL 编码。过期清理随读取进行，每次请求最多清理 200 项。
+- 用 `npm test -- transferBatch trashApi transfer.test TrashView` 验证大目录传输、分组失败收尾、翻页与共享请求取消。WebDAV 目录复制和移动每批最多 4 项，失败时已完成的文件不会回滚。

@@ -1,5 +1,7 @@
 /* Shared appearance preference for extension pages. Content scripts only read
    the resulting chrome.storage value; they never inspect a host page's storage. */
+// Set only by the trusted drive document that embeds this page.
+var driveLibrary = globalThis.frameElement?.davflareLibrary;
 var DavflareTheme = (function () {
   "use strict";
   var KEY = "davflare.themeMode";
@@ -104,8 +106,7 @@ var DavflareTheme = (function () {
   var api = { KEY: KEY, create: create, legacyPreference: legacyPreference };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (
-    typeof chrome !== "undefined" &&
-    chrome.storage &&
+    (driveLibrary || (typeof chrome !== "undefined" && chrome.storage)) &&
     typeof window !== "undefined"
   ) {
     var legacy;
@@ -119,8 +120,11 @@ var DavflareTheme = (function () {
       };
     }
     var controller = create({
-      storage: chrome.storage.local,
-      changes: chrome.storage.onChanged,
+      storage: driveLibrary ? {
+        get: async () => ({ [KEY]: driveLibrary.theme }),
+        set: async value => driveLibrary.setTheme(value[KEY]),
+      } : chrome.storage.local,
+      changes: driveLibrary ? { addListener() {}, removeListener() {} } : chrome.storage.onChanged,
       media: window.matchMedia("(prefers-color-scheme: dark)"),
       legacy: legacy,
     });

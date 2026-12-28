@@ -217,7 +217,7 @@ describe("extension/bookmarks.js buildChromeWritePlan (#64)", () => {
 
   test("skips URLs already present under the target when skipDuplicates", () => {
     const base = modelWith([
-      item("a", "https://a.example/x#frag", { title: "A" }),
+      item("a", "https://a.example/x?utm_source=test", { title: "A" }),
       item("b", "https://b.example", { title: "B" }),
     ]);
     const plan = Bookmarks.buildChromeWritePlan(base, ["https://a.example/x"], {
@@ -234,7 +234,7 @@ describe("extension/bookmarks.js buildChromeWritePlan (#64)", () => {
 describe("extension/bookmarks.js collectChromeWriteConflicts (phase 2)", () => {
   test("lists same-URL overlaps and counts brand-new bookmarks", () => {
     const base = modelWith([
-      item("a", "https://a.example/x#frag", { title: "Lib A" }),
+      item("a", "https://a.example/x?utm_source=test", { title: "Lib A" }),
       item("b", "https://b.example", { title: "Lib B" }),
       item("c", "https://c.example", { title: "Lib C" }),
     ]);

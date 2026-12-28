@@ -1,3 +1,4 @@
+import { usePendingAction } from "./app/usePendingAction";
 import { strings } from "./app/strings";
 import {
   Button,
@@ -21,10 +22,11 @@ function ConfirmDialog({
   message: string;
   confirmText?: string;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
 }) {
+  const { pending, run } = usePendingAction();
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={pending ? undefined : onClose} fullWidth maxWidth="xs">
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ whiteSpace: "pre-line" }}>
@@ -33,10 +35,10 @@ function ConfirmDialog({
       </DialogContent>
       <DialogActions>
         {/* 打开时焦点落在「取消」——破坏性确认场景下回车不误触 */}
-        <Button autoFocus onClick={onClose}>
+        <Button autoFocus disabled={pending} onClick={onClose}>
           {strings.cancel}
         </Button>
-        <Button color="error" variant="contained" onClick={onConfirm}>
+        <Button color="error" variant="contained" loading={pending} onClick={() => run(onConfirm)}>
           {confirmText}
         </Button>
       </DialogActions>

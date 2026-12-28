@@ -3,11 +3,13 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 // 扩展网盘视图:把 Web 端 React App(src/extensionDrive/main.tsx 挂载 <App/>)
-// 打成单文件 extension/drive/drive.js,由 extension/bookmarks.html 静态引用。
+// 打成单文件 extension/drive/drive.js,首次打开网盘时由 library/workspace.js 加载。
 // 产物不入库(.gitignore 的 extension/drive/),发布 zip 前由
 // scripts/package-extension.sh 统一构建。
 export default defineConfig({
   plugins: [react()],
+  worker: { format: "es" },
+  define: { "import.meta.env.VITE_EXTENSION_BUILD": "true" },
   // 不拷贝 public/:里面的 _headers/manifest.json 是 Web 端资产,不能混进扩展包
   publicDir: false,
   build: {

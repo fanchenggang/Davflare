@@ -1,0 +1,168 @@
+/* Shared by the React drive, extension library and toolbar. */
+.sp-thanks {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: radial-gradient(ellipse 76% 55% at 50% 0, #ffa32826, transparent);
+  padding: 25px 24px 0;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+}
+.sp-thanks .sp-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font:
+    22px/1 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.sp-thanks .sp-close:hover {
+  background: var(--line);
+}
+.sp-thanks .sp-medal {
+  display: block;
+  width: 200px;
+  height: 112px;
+  background: url("./icons/sponsor-medal.svg") no-repeat center / contain;
+  filter: drop-shadow(0 6px 6px #bf510d20);
+}
+.sp-thanks .sp-rank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--orange-dark);
+  margin-top: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+.sp-thanks .sp-rank::before,
+.sp-thanks .sp-rank::after {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.38;
+}
+.sp-thanks .sp-title {
+  margin: 9px 0 6px;
+  font-size: 24px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.sp-thanks .sp-message {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.65;
+  text-wrap: balance;
+}
+.sp-thanks a.sp-support {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 26px;
+  margin: 22px 0;
+  background: var(--orange);
+  color: var(--on-orange);
+  border-radius: 11px;
+  font:
+    600 14px/22px system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+.sp-thanks a.sp-support:hover {
+  background: var(--orange-dark);
+}
+.sp-thanks .sp-footer {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  gap: 12px;
+  text-align: left;
+}
+.sp-thanks .sp-scope {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+.sp-thanks .sp-state {
+  display: block;
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sp-thanks .sp-state::before {
+  content: "✓ ";
+}
+.sp-thanks .sp-origin {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-thanks button.sp-submit {
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  color: var(--muted);
+  font:
+    500 12px/1.4 system-ui,
+    sans-serif;
+  cursor: pointer;
+  flex: none;
+  padding: 10px 4px;
+}
+.sp-thanks button.sp-submit:hover {
+  color: var(--err);
+  background: var(--line);
+}
+.sp-thanks button.sp-submit.retry {
+  color: var(--orange-dark);
+}
+.sp-thanks button.sp-submit:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.sp-thanks :is(button, a):focus-visible {
+  outline: 2px solid var(--orange-dark);
+  outline-offset: 2px;
+}
+.sp-thanks [role="alert"],
+.sp-thanks > [role="status"]:not(:empty) {
+  color: var(--err);
+  margin-bottom: 12px;
+}
+@media (max-width: 440px), (max-height: 490px) {
+  .sp-thanks {
+    padding: 17px 16px 0;
+  }
+  .sp-thanks .sp-medal {
+    width: 154px;
+    height: 86px;
+  }
+  .sp-thanks .sp-title {
+    font-size: 21px;
+  }
+  .sp-thanks a.sp-support {
+    margin: 16px 0;
+  }
+  .sp-thanks .sp-footer {
+    padding: 10px 0;
+  }
+}

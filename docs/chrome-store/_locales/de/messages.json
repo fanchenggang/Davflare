@@ -1,0 +1,23 @@
+{
+  "standardName": {
+    "message": "Davflare"
+  },
+  "extensionName": {
+    "message": "Davflare · Lesezeichen im neuen Tab"
+  },
+  "standardDescription": {
+    "message": "Lesezeichen über Davflare oder WebDAV synchronisieren oder nur in diesem Browser speichern."
+  },
+  "extensionDescription": {
+    "message": "Neuer Tab mit durchsuchbaren Lesezeichen. Mit Davflare oder WebDAV abgleichen oder lokal im Browser speichern."
+  },
+  "savePage": {
+    "message": "Aktuelle Seite in Davflare speichern"
+  },
+  "togglePanel": {
+    "message": "Davflare-Speicherleiste umschalten"
+  },
+  "searchLibrary": {
+    "message": "Davflare-Lesezeichen suchen"
+  }
+}

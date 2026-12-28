@@ -1,0 +1,21 @@
+{
+  "probeR2": "Чтение и запись R2",
+  "probeMissing": "Не удалось прочитать тестовый объект. Проверьте привязку BUCKET.",
+  "probeMismatch": "Данные не совпадают. Проверьте привязку R2.",
+  "probeR2Failed": "Ошибка проверки R2 ({detail}). Проверьте права на BUCKET.",
+  "probeCredentials": "Задайте WEBDAV_USERNAME и WEBDAV_PASSWORD.",
+  "probeDavStatus": "PROPFIND вернул HTTP {detail}. Проверьте учётные данные WebDAV.",
+  "probeDavFailed": "Ошибка PROPFIND ({detail}).",
+  "probeOff": "Сайты и хостинг изображений отключены. SITES_HOST не требуется.",
+  "probeBind": "Привяжите домен и укажите имя хоста в SITES_HOST.",
+  "probeSameHost": "Используйте для сайтов другой хост вместо {detail}.",
+  "probeHostInvalid": "Допустимо только имя хоста. Проверьте {detail}.",
+  "probeHostOk": "Указан хост {detail}. Проверьте DNS и сертификаты.",
+  "probeEnable": "Включите MCP и ключи API в настройках.",
+  "probeNoKey": "Создайте ключ API и повторите проверку.",
+  "probeAuth": "Ключ API отклонён (HTTP {detail}).",
+  "probeNoResult": "tools/list не вернул результат.",
+  "probeEmpty": "tools/list вернул пустой список.",
+  "probeCount": "Доступно инструментов: {detail}.",
+  "probeMcpFailed": "Ошибка проверки MCP ({detail})."
+}

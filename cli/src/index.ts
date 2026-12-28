@@ -439,6 +439,69 @@ sitesCmd
   });
 
 
+const bookmarks = program.command("bookmarks").alias("bm").description("管理书签库，默认输出 JSON");
+const actions = {
+  repair: "按失败响应中的 revision 恢复书签元数据",
+  list: "列出书签", search: "搜索标题、网址、目录、标签和备注", get: "查看单条书签",
+  add: "收藏网址，重复时合并标签和备注", update: "修改书签", delete: "移入回收站",
+  move: "移动到目录", tag: "增减标签", pin: "置顶", unpin: "取消置顶",
+  folders: "列出目录", "folder-add": "创建目录", "folder-rename": "重命名目录",
+  "folder-delete": "删除目录并将其中书签移至未分类", duplicates: "列出重复组",
+  dedupe: "保留最早收藏，合并标签和备注，其余移入回收站", trash: "列出回收站",
+  restore: "恢复书签", purge: "永久删除回收站中的指定书签", "empty-trash": "清空回收站",
+  import: "导入 HTML 或 JSON 文件", export: "导出原始 HTML 或 JSON",
+};
+function splitTags(value: string) {
+  return value.split(/[,，]/).map(v => v.trim()).filter(Boolean);
+}
+for (const [action, description] of Object.entries(actions)) {
+  const cmd = bookmarks.command(action).description(description)
+    .option("--library <path>", "网盘内的书签库路径，默认 bookmarks")
+    .option("--if-version <version>", "仅针对指定版本操作");
+  const many = ["delete", "restore", "move", "tag", "pin", "unpin", "purge"].includes(action);
+  if (action === "repair") cmd.requiredOption("--revision <revision>", "待恢复的 HTML 版本");
+  if (many) cmd.argument("<ids...>", "书签 ID，可指定多个");
+  if (["get", "update"].includes(action)) cmd.argument("<id>");
+  if (action === "search") cmd.argument("<query>");
+  if (action === "add") cmd.argument("<url>");
+  if (action === "update") cmd.option("--url <url>");
+  if (["list", "search", "trash", "duplicates"].includes(action))
+    cmd.option("--offset <n>", "起始位置", Number).option("--limit <n>", "每页数量", Number);
+  if (["list", "search", "trash"].includes(action)) cmd.option("--tag <tag>", "按标签筛选");
+  if (["add", "update"].includes(action)) cmd.option("--title <title>").option("--note <note>");
+  if (["add", "update", "list", "search", "trash"].includes(action)) cmd.option("--folder <folder>", "库内目录");
+  if (["add", "update", "tag"].includes(action)) cmd.option("--tags <tags>", "逗号分隔的标签", splitTags);
+  if (action === "tag") cmd.option("--remove-tags <tags>", "移除标签", splitTags);
+  if (action === "move") cmd.requiredOption("--folder <folder>", "目标目录，空字符串表示未分类");
+  if (action.startsWith("folder-")) cmd.argument("<folder>");
+  if (action === "folder-rename") cmd.argument("<to>");
+  if (["purge", "empty-trash"].includes(action)) cmd.option("--confirm", "确认永久删除");
+  if (action === "import") cmd.argument("<file>");
+  if (action === "export") cmd.option("--format <format>", "html 或 json", "html")
+    .option("-o, --output <file>", "写入新文件，默认输出到终端");
+  cmd.action(async (...args) => {
+    try {
+      const { output, ifVersion, ...options } = cmd.opts();
+      const body: Record<string, unknown> = { action, ...options };
+      if (ifVersion !== undefined) body.version = ifVersion;
+      if (many) body.ids = args[0];
+      if (["get", "update"].includes(action)) body.id = args[0];
+      if (action === "add") body.url = args[0];
+      if (action === "search") body.query = args[0];
+      if (action.startsWith("folder-")) body.folder = args[0];
+      if (action === "folder-rename") body.to = args[1];
+      if (action === "import") body.content = fs.readFileSync(args[0], "utf8");
+      if (["purge", "empty-trash"].includes(action) && !body.confirm)
+        throw new Error("永久删除需要 --confirm");
+      const result = await client().bookmarks(body);
+      if (action === "export" && typeof result.content === "string") {
+        if (output) fs.writeFileSync(output, result.content, { flag: "wx" });
+        else process.stdout.write(result.content);
+      } else console.log(JSON.stringify(result, null, 2));
+    } catch (error) { fail(error); }
+  });
+}
+
 program.parseAsync(process.argv).catch((error) => {
   console.error(`错误: ${(error as Error)?.message ?? error}`);
   process.exit(1);

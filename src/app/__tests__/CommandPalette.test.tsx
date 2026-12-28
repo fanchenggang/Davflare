@@ -93,7 +93,9 @@ describe("CommandPalette", () => {
     await act(async () => {
       vi.advanceTimersByTime(320);
     });
-    expect(mockSearch).toHaveBeenCalledWith("read");
+    expect(mockSearch).toHaveBeenCalledWith("read", undefined, 100, undefined, {
+      signal: expect.any(AbortSignal),
+    });
     await act(async () => {});
     expect(screen.getByText("readme.md")).toBeInTheDocument();
     expect(queryIndex(0)).toHaveClass("Mui-selected");
@@ -182,4 +184,65 @@ describe("CommandPalette", () => {
       expect(screen.getByText(strings.commandNoResults)).toBeInTheDocument()
     );
   });
+});
+
+import * as sync from "../../useBookmarkSync";
+test("pending bookmarks retain the Enter target when a file arrives later", async () => {
+  const entry = {
+    id: "one",
+    title: "Reference",
+    tags: ["R2"],
+    url: "https://example.test/",
+    added: 2,
+    deleted: false,
+    pinned: false,
+    folder: "",
+    note: "storage",
+  };
+  const reader = vi
+    .spyOn(sync, "readForSearch")
+    .mockResolvedValue({
+      pending: true,
+      entries: [entry, { ...entry, id: "two", title: "Gone", deleted: true }],
+    });
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    mockSearch.mockResolvedValue({ items: [file], hasMore: false });
+    renderPalette({ bookmarkUser: "alice" });
+    const input = screen.getByLabelText(strings.commandPalettePlaceholder);
+    fireEvent.change(input, { target: { value: "R2 storage" } });
+    await screen.findByText("Reference");
+    expect(screen.queryByText("Gone")).toBeNull();
+    await screen.findByText("readme.md");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(open).toHaveBeenCalledWith(entry.url, "_blank", "noopener,noreferrer");
+    expect(mockOpen).not.toHaveBeenCalled();
+  } finally {
+    reader.mockRestore();
+    open.mockRestore();
+  }
+});
+test("empty file pages can continue while a failed library retries independently", async () => {
+  const reader = vi
+    .spyOn(sync, "readForSearch")
+    .mockRejectedValueOnce(Error("offline"))
+    .mockResolvedValue({ pending: false, entries: [] });
+  mockSearch
+    .mockResolvedValueOnce({ items: [], hasMore: true, nextCursor: "second" })
+    .mockRejectedValueOnce(Error("network"))
+    .mockResolvedValueOnce({ items: [file], hasMore: false });
+  try {
+    renderPalette({ bookmarkUser: "alice" });
+    fireEvent.change(screen.getByLabelText(strings.commandPalettePlaceholder), {
+      target: { value: "readme" },
+    });
+    fireEvent.click(await screen.findByText("书签不可用，重试"));
+    fireEvent.click(await screen.findByText("继续搜索文件"));
+    fireEvent.click(await screen.findByText("重试文件搜索"));
+    await screen.findByText("readme.md");
+    expect(reader).toHaveBeenCalledTimes(2);
+    expect(mockSearch.mock.calls[2][1]).toBe("second");
+  } finally {
+    reader.mockRestore();
+  }
 });

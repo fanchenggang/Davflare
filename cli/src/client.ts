@@ -95,6 +95,11 @@ export class DavflareClient {
     return response;
   }
 
+  async bookmarks(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const response = await this.request("POST", "/api/bookmarks", undefined, { json: body });
+    return await response.json() as Record<string, unknown>;
+  }
+
   async listPage(folder: string, cursor?: string, limit = 1000): Promise<ListPage> {
     const params: Record<string, string> = { path: folder, limit: String(limit) };
     if (cursor) params.cursor = cursor;

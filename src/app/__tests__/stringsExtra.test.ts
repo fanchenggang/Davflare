@@ -5,7 +5,7 @@ import { setLang, strings, useLang } from "../strings";
 describe("strings / Proxy 与 useLang", () => {
   afterEach(() => {
     localStorage.clear();
-    setLang("zh");
+    act(() => setLang("zh"));
   });
 
   test("Proxy 按当前语言返回文案", () => {

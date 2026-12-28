@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   isSessionOrKeyAuthorized,
@@ -43,6 +44,7 @@ function sanitizeName(name: string) {
 
 
 interface ImageRecord {
+  etag?: string;
   id: string;
   name: string;
   size: number;
@@ -74,6 +76,7 @@ function toRecord(
   return {
     id,
     name,
+    etag: object.etag,
     size: Number(object.size) || 0,
     uploaded,
     contentType,
@@ -105,7 +108,7 @@ async function listImages(
   return items;
 }
 
-export const onRequestGet: PagesFunction<ImagesEnv> = async (context) => {
+export const onRequestGet: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -125,7 +128,7 @@ export const onRequestGet: PagesFunction<ImagesEnv> = async (context) => {
   return jsonResponse({ sitesHost, images });
 };
 
-export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
+export const onRequestPost: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(
@@ -173,7 +176,7 @@ export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
 
   const id = createImageId();
   const name = filename || `image-${id}`;
-  await env.BUCKET.put(imageObjectKey(id), bytes, {
+  const stored = await env.BUCKET.put(imageObjectKey(id), bytes, {
     httpMetadata: { contentType },
     customMetadata: { name, contentType },
   });
@@ -184,6 +187,7 @@ export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
     {
       id,
       name,
+      etag: stored.etag,
       size: bytes.byteLength,
       uploaded: new Date().toISOString(),
       contentType,
@@ -194,7 +198,7 @@ export const onRequestPost: PagesFunction<ImagesEnv> = async (context) => {
   );
 };
 
-export const onRequestPatch: PagesFunction<ImagesEnv> = async (context) => {
+export const onRequestPatch: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(request, env.BUCKET, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD))) {
@@ -218,7 +222,7 @@ export const onRequestPatch: PagesFunction<ImagesEnv> = async (context) => {
   return jsonResponse({ id, name, url, markdown: imageMarkdown(url) });
 };
 
-export const onRequestDelete: PagesFunction<ImagesEnv> = async (context) => {
+export const onRequestDelete: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(

@@ -1,0 +1,125 @@
+:is(a, button)[data-sponsor] {
+  background: none;
+  border: 0;
+  color: var(--orange-dark, var(--accent));
+  cursor: pointer;
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 600;
+  justify-content: center;
+  padding: 6px 4px;
+  gap: 4px;
+  box-shadow: none;
+}
+:is(a, button)[data-sponsor].is-sponsor {
+  background: var(--orange-soft, var(--tint));
+  border-radius: 12px;
+}
+.popFoot :is(a, button)[data-sponsor] {
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+.sidebar :is(a, button)[data-sponsor] {
+  font-size: 13px;
+  width: 100%;
+  margin-top: 4px;
+}
+dialog.sponsor-dialog {
+  padding: 0;
+  border: 1px solid var(--line, var(--edge));
+  border-radius: 18px;
+  width: min(410px, 94vw);
+  max-height: 94vh;
+  background: var(--paper, var(--surface));
+  color: var(--text, var(--fg));
+  margin: auto;
+  box-shadow: 0 14px 46px #18171426;
+  font:
+    14px/1.6 system-ui,
+    sans-serif;
+  overflow: auto;
+}
+dialog.sponsor-dialog:not([open]),
+dialog.sponsor-dialog [hidden] {
+  display: none !important;
+}
+.sponsor-dialog::backdrop {
+  background: #191b2055;
+}
+.sponsor-dialog .sp-box {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  text-align: left;
+}
+.sponsor-dialog .sp-heading,
+.sponsor-dialog .sp-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sponsor-dialog strong {
+  font-size: 18px;
+}
+.sponsor-dialog p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 14px;
+}
+.sponsor-dialog a {
+  color: var(--orange-dark, var(--accent));
+  text-decoration: none;
+  font-weight: 600;
+}
+.sponsor-dialog textarea {
+  font: 13px/1.5 monospace;
+  box-sizing: border-box;
+  width: 100%;
+  color: inherit;
+  background: var(--bg);
+  padding: 10px;
+  border: 1px solid var(--line-strong, var(--edge));
+  border-radius: 10px;
+  resize: vertical;
+}
+.sponsor-dialog .sp-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 0 6px;
+}
+.sponsor-dialog .sp-submit {
+  border: 0;
+  background: #a63f09;
+  color: white;
+  justify-content: center;
+  font: 600 14px system-ui;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.sponsor-dialog [role="status"]:empty {
+  display: none;
+}
+.sponsor-dialog [role="status"] {
+  color: var(--err, var(--accent));
+}
+@media (max-width: 405px) {
+  header nav:has([data-sponsor]) .github {
+    display: none;
+  }
+}
+
+.sponsor-dialog .sp-key summary {cursor:pointer; padding:6px 0}
+.sponsor-dialog:not(.has-badge) .sp-links a:first-child,.sponsor-dialog.has-badge .sp-links a:last-child {background:#b54b0c;color:white;padding:10px 14px;border-radius:10px}
+.sponsor-dialog .sp-theme {background:linear-gradient(110deg,#714499,#984c79);color:#fff;padding:11px 14px;border:0;border-radius:12px;cursor:pointer}
+.sponsor-dialog .sp-submit {background:transparent;color:inherit;border:1px solid var(--line-strong,var(--edge));box-shadow:none}
+:root.sponsor-dusk {--orange:#794497;--orange-dark:#64337e;--orange-soft:#ae77c425;--tint:#f3e6fa;--accent:#743a94;--bg:#faf6ff}
+:root.sponsor-dusk:is(.dark,[data-theme=dark]) {--orange:#edbcff;--orange-dark:#edbcff;--accent:#edbcff;--tint:#40264b;--bg:#1c1826}
+
+.sponsor-dialog .sp-swatch {display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:14px;color:#f8ecff;background:linear-gradient(114deg,#30203e,#684087);font-size:13px}
+.sponsor-dialog .sp-swatch span{font-size:12px;color:#f5dfff}

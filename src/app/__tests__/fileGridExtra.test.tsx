@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 
 import FileGrid, { FileGridSkeleton } from "../../FileGrid";
@@ -142,7 +142,8 @@ describe("FileGrid extras", () => {
         emptyMessage={null}
       />
     );
-    const row = screen.getByText(file.name).closest("[data-file-key]")!;
+    const row = screen.getByTitle(file.name).closest("[data-file-key]")!;
+    expect(row).toHaveTextContent(file.name);
     fireEvent.keyDown(row, { key: "Enter" });
     expect(onOpen).toHaveBeenCalledWith(file.key);
     fireEvent.keyDown(row, { key: " " });
@@ -167,12 +168,13 @@ describe("FileGrid extras", () => {
         emptyMessage={null}
       />
     );
-    const tile = screen.getByText(file.name).closest("[data-file-key]")!;
+    const tile = screen.getByTitle(file.name).closest("[data-file-key]")!;
+    expect(tile).toHaveTextContent(file.name);
     fireEvent.keyDown(tile, { key: "Enter" });
     expect(onOpen).toHaveBeenCalledWith(file.key);
   });
 
-  test("checkbox and more button stop propagation on pointer/mouse down", () => {
+  test("checkbox and more button stop propagation on pointer/mouse down", async () => {
     const onToggle = vi.fn();
     const onOpenMenu = vi.fn();
     wrap(
@@ -192,16 +194,18 @@ describe("FileGrid extras", () => {
     );
     fireEvent.pointerDown(checkbox);
     fireEvent.mouseDown(checkbox);
+    await act(async () => {});
     const more = screen.getByLabelText(
       translate("fileActionsLabel", { name: file.name })
     );
     fireEvent.pointerDown(more);
     fireEvent.mouseDown(more);
+    await act(async () => {});
     fireEvent.click(more);
     expect(onOpenMenu).toHaveBeenCalled();
   });
 
-  test("more button wrapper stops propagation on pointer/mouse down", () => {
+  test("more button wrapper stops propagation on pointer/mouse down", async () => {
     const onOpenMenu = vi.fn();
     wrap(
       <FileGrid
@@ -221,6 +225,7 @@ describe("FileGrid extras", () => {
     const wrapper = more.parentElement!;
     fireEvent.pointerDown(wrapper);
     fireEvent.mouseDown(wrapper);
+    await act(async () => {});
     fireEvent.click(wrapper);
     expect(onOpenMenu).toHaveBeenCalled();
 

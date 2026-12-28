@@ -1,6 +1,6 @@
 # Davflare 官方 Agents 技能
 
-教 Cursor / Claude / Codex 用现有 **MCP `/mcp`**（约 25 个工具）与 **Open API**：存文件、建分享、`publish_site`、图床。**不新增接口。**
+教 Cursor / Claude / Codex 用现有 **MCP `/mcp`**（约 26 个工具）与 **Open API**：存文件、建分享、`publish_site`、图床。**不新增接口。**
 
 权威文案：[`skills/davflare/SKILL.md`](../../../skills/davflare/SKILL.md)  
 设置页：`#/settings` → **Agents 技能（官方 skill）**（复制 / 下载 `SKILL.md`）

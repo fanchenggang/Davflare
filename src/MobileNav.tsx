@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Box, Menu, MenuItem, Paper, Typography } from "@mui/material";
 import { CircularProgress } from "@mui/material";
 import {
+  LayersOutlined, BookmarksOutlined,
+  HomeOutlined,
   Add as AddIcon,
   CloudUpload as CloudUploadIcon,
   CreateNewFolder as CreateNewFolderIcon,
@@ -19,12 +21,14 @@ function NavButton({
   label,
   onClick,
   active = false,
+  primary = false,
   badge,
 }: {
   icon: React.ReactNode;
   label: string;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
   active?: boolean;
+  primary?: boolean;
   badge?: React.ReactNode;
 }) {
   return (
@@ -35,7 +39,10 @@ function NavButton({
       aria-label={label}
       aria-current={active ? "page" : undefined}
       sx={{
-        flex: 1,
+        // Give longer labels a share of the free space before wrapping.
+        flex: "1 1 auto",
+        minWidth: 44,
+        px: 0.25,
         border: "none",
         background: "transparent",
         display: "flex",
@@ -56,6 +63,10 @@ function NavButton({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          ...(primary && {
+            bgcolor: "primary.main", color: "primary.contrastText",
+            borderRadius: "18px", px: 2, py: 0.25,
+          }),
           transition: `transform ${MOTION.base}ms ${MOTION.spring}`,
         },
         "@media (prefers-reduced-motion: reduce)": {
@@ -65,7 +76,10 @@ function NavButton({
       }}
     >
       <Box className="nav-icon">{badge ?? icon}</Box>
-      <Typography variant="caption" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+      <Typography variant="caption" sx={{
+        fontWeight: 700, lineHeight: 1.2, maxWidth: "100%", overflowWrap: "anywhere",
+        fontSize: "clamp(0.6875rem, 2.95vw, 0.75rem)",
+      }}>
         {label}
       </Typography>
     </Box>
@@ -74,6 +88,9 @@ function NavButton({
 
 function MobileNav({
   visible,
+  homeActive,
+  onBookmarks,onCollections,collectionsActive,
+  onHome,
   filesActive = false,
   onGoFiles,
   onUploadFile,
@@ -83,6 +100,9 @@ function MobileNav({
   onOpenPasteShare,
 }: {
   visible: boolean;
+  onBookmarks?:()=>void; onCollections?:()=>void; collectionsActive?:boolean;
+  homeActive?: boolean;
+  onHome?: () => void;
   filesActive?: boolean;
   onGoFiles: () => void;
   onUploadFile: () => void;
@@ -99,12 +119,11 @@ function MobileNav({
 
   const uploads = transferQueue.filter((task) => task.type === "upload");
   const activeUploads = uploads.filter((task) =>
-    ["pending", "in-progress", "paused"].includes(task.status)
+    ["pending", "in-progress", "paused"].includes(task.status),
   ).length;
   const total = uploads.reduce((sum, task) => sum + task.total, 0);
   const loaded = uploads.reduce((sum, task) => sum + task.loaded, 0);
-  const overallPercent =
-    activeUploads > 0 && total > 0 ? Math.round((loaded / total) * 100) : 0;
+  const overallPercent = activeUploads > 0 && total > 0 ? Math.round((loaded / total) * 100) : 0;
 
   // 有任务进行中时，上传 tab 图标换成分进度环
   const uploadIcon =
@@ -113,6 +132,7 @@ function MobileNav({
         <CircularProgress
           variant="determinate"
           value={overallPercent}
+          color="inherit"
           size={30}
           thickness={3.5}
           sx={{ position: "absolute", left: -3, top: -3 }}
@@ -142,6 +162,14 @@ function MobileNav({
         }}
       >
         <Box sx={{ display: "flex", alignItems: "stretch" }}>
+          {onHome && (
+            <NavButton
+              icon={<HomeOutlined />}
+              label={strings.mobileNavWorkspace}
+              active={homeActive}
+              onClick={onHome}
+            />
+          )}
           <NavButton
             icon={<FolderIcon />}
             label={strings.files}
@@ -151,14 +179,17 @@ function MobileNav({
           <NavButton
             icon={<CloudUploadIcon />}
             label={strings.upload}
-            badge={uploadIcon}
+            primary
+            badge={onBookmarks&&!activeUploads?<AddIcon/>:uploadIcon}
             onClick={(event) => setUploadAnchor(event.currentTarget)}
           />
-          <NavButton
+          {onBookmarks && <NavButton icon={<BookmarksOutlined/>} label={strings.collectionsBookmarks2} onClick={onBookmarks}/>}
+          {onCollections && <NavButton icon={<LayersOutlined/>} active={collectionsActive} label={strings.mobileNavCollections} onClick={onCollections}/>}
+          {!onBookmarks&&<NavButton
             icon={<AddIcon />}
             label={strings.create}
             onClick={(event) => setCreateAnchor(event.currentTarget)}
-          />
+          />}
         </Box>
       </Paper>
       <Menu
@@ -184,6 +215,7 @@ function MobileNav({
         >
           {strings.uploadFolder}
         </MenuItem>
+        {onBookmarks&&<MenuItem onClick={()=>{setCreateAnchor(uploadAnchor);setUploadAnchor(null)}}>{strings.create}…</MenuItem>}
       </Menu>
       <Menu
         anchorEl={createAnchor}

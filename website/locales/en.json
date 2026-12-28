@@ -1,0 +1,273 @@
+{
+  "site": {
+    "guidesTitle": "Guides to deployment, sync and publishing",
+    "demoTitle": "Try the self-hosted drive online",
+    "demoIntro": "Preview files, share a folder and restore a deleted file in your browser. No account required.",
+    "deployTitle": "Deploy with Cloudflare R2 or Docker and S3",
+    "deployIntro": "Choose Cloudflare Workers with R2 or Docker with S3-compatible storage.",
+    "heading": "Self-hosted cloud drive & bookmark manager",
+    "title": "Self-hosted drive and bookmark manager for R2 and S3",
+    "intro": "Run Davflare on Cloudflare R2 or Docker with S3. Search files and bookmarks together, sync Obsidian over WebDAV and share a gallery. Try it without an account.",
+    "tryDemo": "Try live demo",
+    "selfHost": "Deploy your own",
+    "extension": "Browser extension",
+    "workspace": "Workspace",
+    "bookmarks": "Bookmarks",
+    "share": "Share",
+    "dark": "Dark mode",
+    "screenshots": "Product screenshots",
+    "openDemo": "Open interactive demo",
+    "readGuide": "Read the guide",
+    "allFeatures": "All features",
+    "license": "OPEN SOURCE  ·  MIT LICENSE",
+    "hero": "Your personal cloud.",
+    "sandbox": "No sign-up. Demo files stay in your browser.",
+    "workflow": "Try a workflow",
+    "collection": "Share a curated collection",
+    "find": "Find a file and a bookmark",
+    "merge": "Review a bookmark merge",
+    "album": "View a shared album",
+    "steps": "Get started",
+    "explore": "Explore features",
+    "faq": "Common questions",
+    "featuresTitle": "What can you do with Davflare?",
+    "start": "Getting started",
+    "support": "Support Davflare",
+    "supportText": "All features stay free. Individual sponsors receive a badge and Dusk colors. Try the collection demo before deciding.",
+    "tryCollections": "Try collections",
+    "companies": "Corporate sponsors",
+    "companyText": "Contact the maintainer through the sponsorship form. After approval, your name and link can appear here and in the README. Private workspaces and shared pages stay ad-free.",
+    "discuss": "Discuss sponsorship",
+    "before": "Before you start",
+    "sponsorQ": "Do I need to sponsor Davflare?",
+    "sponsorA": "All features are free under the MIT license. Sponsorship is optional. Choose an amount and transfer method, then enter your email to receive instructions.",
+    "sponsor": "Sponsor the author",
+    "accountQ": "Do I need a Cloudflare account?",
+    "accountA": "Only for Workers or Pages with R2. Docker uses your own server and S3-compatible storage. The demo needs no account.",
+    "extensionQ": "Can I use the extension on its own?",
+    "extensionA": "Yes. Connect the extension to your existing WebDAV server to sync bookmarks.",
+    "storageQ": "How do I limit storage usage?",
+    "storageA": "Set a capacity limit in Settings. Requests and other services can still incur charges.",
+    "pricing": "R2 pricing",
+    "connect": "Connect GitHub and bind a private R2 bucket as BUCKET. Storage and requests may incur charges.",
+    "deployCta": "Deploy to Cloudflare",
+    "docker": "Use your own server with Docker Compose. Prepare a dedicated private S3-compatible bucket and credentials.",
+    "dockerGuide": "Docker guide",
+    "checkBuild": "Check a Workers build locally",
+    "prerequisites": "With Git and Node.js 24 installed, check the build locally first. This step creates no cloud resources.",
+    "copy": "Copy commands",
+    "secret": "Before publishing, check the bucket name and set WEBDAV_USERNAME and WEBDAV_PASSWORD as secrets. After signing in, open /#/setup to verify storage and WebDAV.",
+    "walkthrough": "Workers walkthrough",
+    "migration": "Workers setup and migration",
+    "wizard": "Pages wizard",
+    "resetHint": "Local sandbox · Changes disappear on reload.",
+    "complete": "Example complete. Keep exploring or run your own cloud.",
+    "deploy": "Deploy",
+    "star": "Star on GitHub",
+    "theme": "Theme",
+    "reset": "Reset",
+    "upload": "Upload",
+    "search": "Search",
+    "placeholder": "Search files & bookmarks",
+    "close": "Close",
+    "features": "Features",
+    "guides": "Guides",
+    "sponsorNav": "❤️ Sponsor",
+    "privacy": "Anonymous site counts only. No search terms or file data.",
+    "guideCenter": "Guides",
+    "guideIntro": "Set up your drive, sync notes and bookmarks, and publish your first site. Each guide includes a way to check the result.",
+    "crumb": "Breadcrumb",
+    "related": "Related guides",
+    "allGuides": "All guides",
+    "handbook": "Davflare guides",
+    "subjects": "Topics",
+    "browse": "Browse by topic",
+    "toc": "On this page",
+    "download": "Download extension",
+    "install": "Deploy Davflare",
+    "helpful": "Did this guide help you?",
+    "language": "Language",
+    "copied": "Copied",
+    "manual": "Copy manually",
+    "deployCategory": "Deployment & storage",
+    "syncCategory": "Sync & migration",
+    "publishCategory": "Publishing & automation"
+  },
+  "demo": {
+    "files": "Files",
+    "bookmarks": "Bookmarks",
+    "trash": "Trash",
+    "setup": "R2 setup.md",
+    "setupText": "Create an R2 bucket and bind it to your Worker as BUCKET.",
+    "storage": "Storage",
+    "notes": "Field notes",
+    "deleteHint": "Explore the drive. Try deleting this file, then restore it from Trash.",
+    "unavailable": "Preview unavailable",
+    "recipient": "Recipient preview · Only this tab can see the file. No link is published.",
+    "searchTrash": "Search trash",
+    "searchAll": "Search files & bookmarks",
+    "results": "Search results",
+    "share": "Share",
+    "restore": "Restore",
+    "remove": "Trash",
+    "empty": "No items",
+    "collections": "Collections",
+    "choose": "Choose what to share from a private trip collection. Your booking stays private.",
+    "openTrip": "Open Kyoto trip",
+    "search": "Search",
+    "find": "Find the setup note and the official guide together.",
+    "searchR2": "Search for R2",
+    "organize": "Bookmarks",
+    "duplicate": "A duplicate link has a new tag. Check what will change first.",
+    "review": "Review import",
+    "album": "Share",
+    "visible": "Check which files your recipient would see.",
+    "preview": "Preview as recipient",
+    "openNote": "Open R2 setup.md in the results.",
+    "tags": "Tags",
+    "keep": "Note kept",
+    "apply": "Apply merge",
+    "albumTitle": "Davflare · Shared album",
+    "sample": "Recipient preview · Sample only. No public link is created.",
+    "workspace": "Workspace",
+    "library": "Library",
+    "night": "Night",
+    "finishPreview": "Finish preview",
+    "trip": "Kyoto trip",
+    "arashiyama": "Arashiyama ",
+    "walk": "Walking guide",
+    "food": "Food map",
+    "booking": "Hotel booking.pdf",
+    "edit": "Edit selection",
+    "visitor": "Visitor preview",
+    "finish": "Finish",
+    "selected": "Only selected items appear. No public link was created.",
+    "private": "Private collection · choose items to include.",
+    "items": {
+      "one": "{count} item",
+      "other": "{count} items"
+    }
+  },
+  "topics": {
+    "cloudflare-r2-drive": {
+      "seo": "Self-hosted cloud drive on Cloudflare Workers and R2",
+      "title": "Cloudflare R2 drive",
+      "intro": "Share files from a private R2 bucket without running a server. Set link expiry dates and passcodes, preview files and download folders as ZIPs.",
+      "steps": [
+        "Deploy the drive on Workers and bind a private R2 bucket as BUCKET.",
+        "Upload a folder, open Share and set an expiry date and passcode.",
+        "Open the link in a private window to check the recipient’s view."
+      ],
+      "faq": [
+        [
+          "Does my bucket need public access?",
+          "Keep the bucket private. Share a folder through Davflare to control expiry, passcodes and download limits. Revoke the link when the recipient is done."
+        ],
+        [
+          "Can I use my existing server?",
+          "Yes. Docker Compose can run the drive with a dedicated S3-compatible bucket. Check conditional writes and multipart uploads with sample files first."
+        ]
+      ]
+    },
+    "obsidian-sync": {
+      "seo": "Obsidian sync over WebDAV with Remotely Save",
+      "title": "Obsidian sync",
+      "intro": "Sync your Obsidian vault over WebDAV with Remotely Save. Publish selected notes as a linked site while keeping the rest private.",
+      "steps": [
+        "Back up your vault. Connect Remotely Save to your drive’s /webdav/ address.",
+        "Sync one device at a time and verify a test note on both devices.",
+        "To publish, set a separate SITES_HOST. Review selected notes and linked images before going live."
+      ],
+      "faq": [
+        [
+          "How do I avoid an empty second vault?",
+          "Set the same remote base directory on both devices. Finish uploading from the device holding the complete vault before syncing the empty one."
+        ],
+        [
+          "Are synced notes public?",
+          "Sync keeps notes in the drive. Publishing requires a separate site domain and explicit selection. Check referenced images and visible link text before publishing."
+        ]
+      ]
+    },
+    "webdav": {
+      "seo": "Self-hosted WebDAV server for R2 and S3",
+      "title": "WebDAV",
+      "intro": "Connect rclone, a desktop file manager or a sync app to Davflare over HTTPS. Access files stored on R2 or S3 from multiple devices.",
+      "steps": [
+        "Enable WebDAV in Settings. Use HTTPS and append /webdav/ to the drive URL.",
+        "Enter your WebDAV username and password in the client.",
+        "Create a test file in the client and check that it appears in the web drive."
+      ],
+      "faq": [
+        [
+          "Which URL should I enter?",
+          "Copy the HTTPS address ending in /webdav/ from the drive. Use the WebDAV username and password set at deployment. The public image domain cannot serve WebDAV."
+        ],
+        [
+          "What if an upload returns 413?",
+          "Davflare accepts WebDAV uploads under 100 MB per file. Upload larger files in chunks through the web drive. Configure sync clients to skip oversized files."
+        ]
+      ]
+    },
+    "bookmark-manager": {
+      "seo": "Self-hosted bookmark manager with WebDAV sync",
+      "title": "Browser bookmarks",
+      "intro": "Save, tag and search bookmarks in Chrome. Sync your library with Davflare or a standalone WebDAV account and import existing bookmarks.",
+      "steps": [
+        "Download the standard extension or choose the edition that replaces the new tab page.",
+        "Connect the extension to Davflare or a separate WebDAV account.",
+        "Save a page with Alt+Shift+S. Use Alt+Shift+F to find it again."
+      ],
+      "faq": [
+        [
+          "Can I use the extension without a drive?",
+          "Local mode stores saves in the current browser profile. For multiple devices, connect a compatible WebDAV account and choose the same folder on each device."
+        ],
+        [
+          "Will it change my Chrome bookmarks?",
+          "The extension has its own library. Import existing browser bookmarks when ready. Export HTML for browser compatibility or JSON to retain notes, tags and trash."
+        ]
+      ]
+    },
+    "image-hosting": {
+      "seo": "Cloudflare R2 image hosting for PicGo and Markdown",
+      "title": "Markdown images",
+      "intro": "Host images for Markdown on your own domain. Paste a screenshot in the drive or upload with PicGo and copy a public image URL.",
+      "steps": [
+        "Configure a separate public SITES_HOST and enable image hosting.",
+        "Paste a non-sensitive screenshot into the image hosting page.",
+        "Copy its Markdown link and check it in a private browser window."
+      ],
+      "faq": [
+        [
+          "Which domain goes into PicGo?",
+          "Enter the drive origin in PicGo. The drive receives uploads and returns links on the separate image domain configured with SITES_HOST."
+        ],
+        [
+          "Who can see my images?",
+          "Anyone with the image URL can view it without signing in. Remove sensitive details before uploading. Keep private images in a regular drive folder."
+        ]
+      ]
+    },
+    "mcp": {
+      "seo": "MCP file management for Claude and Cursor",
+      "title": "AI assistants via MCP",
+      "intro": "Connect Claude or Cursor to your drive over MCP. Search by filename and review a proposed folder structure before moving anything.",
+      "steps": [
+        "Enable API keys and MCP in Settings. Create a dedicated key for your client.",
+        "Export the MCP configuration for a trusted client and keep the key private.",
+        "Try asking for the names and sizes of all PDFs in a folder. Review the results before allowing any changes."
+      ],
+      "faq": [
+        [
+          "What should I try first?",
+          "Start with sample files. Ask the assistant to list PDF names and sizes in one folder. Compare the result with the web drive before approving changes."
+        ],
+        [
+          "How do I disconnect one client?",
+          "Give each client its own API key. Revoke that key in Settings and remove the client configuration when you stop using it."
+        ]
+      ]
+    }
+  }
+}

@@ -80,7 +80,7 @@ v3 可能再接其它 agent 和冲突策略。不要自动同步、不要监听�
 
 ## 官方 skill
 
-可安装的说明书：让 Cursor / Claude / Codex 用现有 `/mcp`（约 25 个工具）与 Open API——**不新增接口**。
+可安装的说明书：让 Cursor / Claude / Codex 用现有 `/mcp`（约 26 个工具）与 Open API——**不新增接口**。
 
 ```bash
 npx skills add fanchenggang/Davflare --skill davflare

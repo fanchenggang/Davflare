@@ -1,3 +1,6 @@
+import { lineage } from "../collections/sources";
+import type { Handler } from "../../worker/http";
+import { transferBatch } from "./transferBatch";
 import { storageContext } from "../_storage";
 // WebDAV 方法实现与请求分发；工具层在 davUtil/davXml/davLock，类型在 davTypes。
 import { utf8ToBase64 } from "../api/_apikey";
@@ -66,7 +69,7 @@ import type {
   DavObject,
   DeadProperty,
   LockDetails,
-  PagesContext,
+  DavContext,
   PropfindRequest,
   WebDavEnv,
 } from "./davTypes";
@@ -142,7 +145,7 @@ async function handleGet({
     });
     return new Response(pageSource, {
       status: 200,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
+      headers: { "Content-Type": "text/html; charset=utf-8", Vary: "Accept-Language", "Cache-Control": "private, no-store" },
     });
   }
 
@@ -329,6 +332,14 @@ async function handlePut({
   // 覆盖写入会整体替换 customMetadata；previousThumbnail 是即将被替换掉/保留的旧引用。
   const previousThumbnail = existing?.customMetadata?.thumbnail;
   const preservedMetadata = getPreservedCustomMetadata(existing?.customMetadata);
+  // Never inherit a live share through a generic overwrite or a reused path.
+  if (existing && request.headers.get("X-Davflare-UI") === "1" &&
+      request.headers.get("If-Match") === existing.httpEtag &&
+      request.headers.get("X-Davflare-Edit") === "1") {
+    preservedMetadata.dfLineage = lineage(existing as R2Object);
+  } else {
+    delete preservedMetadata.dfLineage;
+  }
   if (thumbnail) {
     preservedMetadata.thumbnail = thumbnail;
     // 引用先行：并发删除最后一个同缩略图文件时不会把图收走。
@@ -824,12 +835,11 @@ async function handleCopy({
       }
       case "infinity": {
         const prefix = `${path}/`;
-        const promises = [putObject(path, destination)];
-        for await (const object of listAll(bucket, prefix, true)) {
-          const target = `${destination}/${object.key.slice(prefix.length)}`;
-          promises.push(putObject(object.key, target.replace(/\/$/, "")));
-        }
-        await Promise.all(promises);
+        await putObject(path, destination);
+        await transferBatch(listAll(bucket, prefix, true), async object => {
+          const target = destination + "/" + object.key.slice(prefix.length);
+          await putObject(object.key, target.replace(/\/$/, ""));
+        });
         break;
       }
       default:
@@ -974,11 +984,9 @@ async function handleMove({
     if (depth !== "infinity") {
       return new Response("Bad Request", { status: 400 });
     }
-    const promises = [moveObject({ ...resource, isCollection: true } as DavObject)];
-    for await (const object of listAll(bucket, `${path}/`, true)) {
-      promises.push(moveObject(object));
-    }
-    await Promise.all(promises);
+    // Preserve the source directory marker if a descendant fails.
+    await transferBatch(listAll(bucket, path + "/", true), moveObject);
+    await moveObject({ ...resource, isCollection: true } as DavObject);
   } else {
     await moveObject(resource as R2Object | DavObject);
   }
@@ -1337,7 +1345,7 @@ async function dispatchHandler(
   }
 }
 
-async function handleRequest(context: PagesContext): Promise<Response> {
+async function handleRequest(context: DavContext): Promise<Response> {
   const request = context.request;
   const [bucket, path] = parseBucketPath(context);
   if (!bucket) {
@@ -1423,7 +1431,12 @@ function addCorsHeaders(response: Response, request: Request): Response {
   return response;
 }
 
-export const onRequest: PagesFunction<WebDavEnv> = async function (context) {
+export const onRequest: Handler<WebDavEnv> = async function (context) {
+  // Only guard a literal fragment if the runtime preserved it. An encoded
+  // %23 is a valid part of a filename.
+  if (context.request.method === "DELETE" && context.request.url.includes("#")) {
+    return new Response("Invalid request target", { status: 400 });
+  }
   context = storageContext(context);
   const response = await handleRequest(context);
   return addCorsHeaders(response, context.request);

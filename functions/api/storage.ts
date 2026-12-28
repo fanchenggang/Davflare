@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { recountStorage, setStorageLimit, storageStatus } from "../_storage";
 import { jsonResponse, verifyBasicAuth } from "./_apikey";
 
@@ -7,7 +8,7 @@ interface StorageEnv {
   WEBDAV_PASSWORD: string;
 }
 
-export const onRequest: PagesFunction<StorageEnv> = async ({ request, env }) => {
+export const onRequest: Handler<StorageEnv> = async ({ request, env }) => {
   if (!verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) return new Response("Unauthorized", { status: 401 });
   let result;
   if (request.method === "GET") result = await storageStatus(env.BUCKET);

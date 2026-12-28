@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+import { usePendingAction } from "./app/usePendingAction";
 import { useEffect, useState } from "react";
 import {
   Box,
@@ -26,7 +27,7 @@ import {
   restoreTrash,
 } from "./app/trash";
 import { NotifyFn } from "./app/notify";
-import { strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { TrashItem } from "./app/types";
 import { errorMessage, humanReadableSize } from "./app/utils";
 
@@ -37,6 +38,7 @@ function TrashView({
   onNotify: NotifyFn;
   onGoFiles?: () => void;
 }) {
+  const { pending, run } = usePendingAction();
   const [items, setItems] = useState<TrashItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
@@ -44,11 +46,13 @@ function TrashView({
     { kind: "delete" | "empty" } | null
   >(null);
 
-  const load = async () => {
-    setLoading(true);
+  const [cursor, setCursor] = useState<string>();
+  const load = async (after?: string) => {
+    if (!after) setLoading(true);
     try {
-      setItems(await listTrash());
-      setSelected([]);
+      const page = await listTrash({ cursor: after, next: setCursor });
+      setItems(previous => after ? [...previous, ...page] : page);
+      if (!after) setSelected([]);
     } catch (error) {
       onNotify(errorMessage(error), "error");
     } finally {
@@ -144,7 +148,7 @@ function TrashView({
         <Typography variant="h6">{strings.trash}</Typography>
         <Button
           color="error"
-          disabled={items.length === 0}
+          disabled={pending || items.length === 0}
           onClick={() => setConfirm({ kind: "empty" })}
         >
           {strings.clearTrash}
@@ -170,11 +174,13 @@ function TrashView({
             {items.map((item) => (
               <ListItemButton
                 key={item.trashKey}
+                disabled={pending}
                 onClick={() => toggle(item.trashKey)}
                 sx={{
-                  mx: 1,
-                  mb: 0.5,
-                  borderRadius: 2,
+                  mx: { xs: 1.5, sm: 2 },
+                  mb: 1,
+                  py: 1.5,
+                  borderRadius: "14px",
                   border: "1px solid",
                   borderColor: selected.includes(item.trashKey)
                     ? "primary.main"
@@ -187,6 +193,7 @@ function TrashView({
                 <ListItemIcon>
                   <Checkbox
                     size="small"
+                    disabled={pending}
                     checked={selected.includes(item.trashKey)}
                     onClick={(e) => e.stopPropagation()}
                     onChange={() => toggle(item.trashKey)}
@@ -197,13 +204,16 @@ function TrashView({
                   primaryTypographyProps={{ fontWeight: 600 }}
                   secondary={translate("itemLine", {
                     path: item.originalKey,
-                    time: new Date(item.deletedAt).toLocaleString(),
+                    time: new Date(item.deletedAt).toLocaleString(getLocale()),
                     size: humanReadableSize(item.size),
                   })}
                 />
               </ListItemButton>
             ))}
           </List>
+          {cursor && <Button disabled={pending} onClick={() => run(() => load(cursor))}>
+            {strings.trashMore}
+          </Button>}
           <Stack
             direction="row"
             spacing={1}
@@ -218,8 +228,9 @@ function TrashView({
           >
             <Button
               startIcon={<RestoreIcon />}
-              disabled={selected.length === 0}
-              onClick={handleRestore}
+              disabled={pending || selected.length === 0}
+              loading={pending}
+              onClick={() => run(handleRestore)}
               sx={{ "&.Mui-disabled": { pointerEvents: "auto" } }}
             >
               {strings.restoreBtn}
@@ -227,7 +238,7 @@ function TrashView({
             <Button
               color="error"
               startIcon={<DeleteForeverIcon />}
-              disabled={selected.length === 0}
+              disabled={pending || selected.length === 0}
               onClick={() => setConfirm({ kind: "delete" })}
               sx={{ "&.Mui-disabled": { pointerEvents: "auto" } }}
             >

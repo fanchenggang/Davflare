@@ -1,0 +1,9 @@
+{
+  "save": "儲存",
+  "cancel": "取消",
+  "upload": "上傳",
+  "folderCount": {"other":"{count} 個資料夾"},
+  "fileCount": {
+    "other": "{count} 個檔案"
+  }
+}

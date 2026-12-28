@@ -7,8 +7,7 @@
  * page (bookmarks.html) and its settings view. The right-click quick-save in
  * background.js keeps working for one-click saves without the dialog.
  *
- * #69: open from bookmarksCache first (≤2–3s to actionable), then soft-sync
- * with a conditional GET so large libraries do not block the Save button.
+ * Remote libraries save to IndexedDB first. The worker owns the paired upload.
  */
 
 var LAST_FOLDER_KEY = "popupLastFolder";
@@ -29,7 +28,7 @@ var COPY = {
     inTrash: "This page is in the trash — saving restores it with its folder, tags and note.",
     restored: "Restored from the trash.",
     skipPage: "Only http(s) pages can be saved.",
-    needConfig: "Configure your instance URL and WebDAV credentials in settings first.",
+    needConfig: "Open Settings to connect Davflare or WebDAV, or try local storage.",
     goSettings: "Open settings",
     loading: "Loading library…",
     syncing: "Updating library…",
@@ -77,7 +76,7 @@ var COPY = {
     inTrash: "该页面在回收站中，收藏后将恢复原书签（保留分类、标签和备注）。",
     restored: "已从回收站恢复。",
     skipPage: "只能收藏 http(s) 页面。",
-    needConfig: "请先在「设置」里配置实例地址与 WebDAV 凭据。",
+    needConfig: "请在设置中连接 Davflare 或 WebDAV，或选择本地体验。",
     goSettings: "去设置",
     loading: "正在读取书签库…",
     syncing: "正在同步书签库…",
@@ -137,17 +136,19 @@ function $(id) {
 }
 
 function pickLang() {
-  return (navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en";
+  return DavflareI18n.language();
 }
 
 function errorText(kind) {
+  if (kind === "localStorage") return localStorageError(state.lang);
+  if(kind==="invalidMetadata")return state.lang==="zh"?"书签 JSON 无法解析，请检查远端文件":(globalThis.DavflareI18n?.text ?? String)("Check the remote bookmarks.json file.");
   var key = ERROR_KEY[kind];
   if (key) return state.t[key];
   if (kind && String(kind).indexOf("http") === 0) {
     var code = String(kind).slice(4);
     return state.lang === "zh"
       ? "实例返回了未预期的响应（HTTP " + code + "）。"
-      : "Unexpected response from the instance (HTTP " + code + ").";
+      : DavflareI18n.text("Unexpected response from the instance (HTTP {code}).").replace("{code}", code);
   }
   return state.t.errOther;
 }
@@ -187,17 +188,7 @@ function showForm() {
   $("saveForm").classList.remove("hidden");
 }
 
-async function loadConfig() {
-  var sync = await chrome.storage.sync.get(["instanceUrl", "bookmarkPath"]);
-  var local = await chrome.storage.local.get(["davUsername", "davPassword"]);
-  var merged = mergeSettings(sync);
-  return {
-    instanceUrl: merged.instanceUrl,
-    basePath: merged.bookmarkPath,
-    username: typeof local.davUsername === "string" ? local.davUsername : "",
-    password: typeof local.davPassword === "string" ? local.davPassword : "",
-  };
-}
+async function loadConfig() { return readLibraryConfig(); }
 
 /** Reuse an open shell tab when possible, else open a new one, then close the popup. */
 async function focusOrCreateTab(target) {
@@ -222,7 +213,7 @@ async function openShell(view) {
   var resolved = view;
   // 「插件主页」无显式 view：落到设置里的默认视图（含未配置 → settings）。
   if (!resolved) {
-    var stored = await chrome.storage.sync.get(["instanceUrl", "toolbarMode"]);
+    var stored = await librarySettings();
     resolved = resolveToolbarTarget(stored).action;
   }
   await focusOrCreateTab(base + "?view=" + encodeURIComponent(resolved));
@@ -247,12 +238,14 @@ function setSaveEnabled(enabled, label) {
   btn.textContent = label;
 }
 
-function writeCache(model, etag) {
+function writeCache(model, etag, pair) {
+  if (state.replica || state.scope === LibraryTools.scope(DavflareLocal.config)) return;
   var normalized = Bookmarks.normalizeModel(model);
   var payload = {};
   payload[CACHE_KEY] = {
+    scope: state.scope,
     model: normalized,
-    etag: etag || null,
+    etag: etag || null, pair,
     syncedAt: Date.now(),
     bytes:
       Bookmarks.serializeHtml(normalized).length +
@@ -273,8 +266,9 @@ function parseRemoteLibrary(res) {
  */
 async function applyLoadedModel(model, etag, options) {
   var opts = options || {};
+  if(state.model && Capture.dirty() && !opts.force)return;
   state.model = model;
-  state.etag = etag || null;
+  state.etag = etag || null; state.pair = opts.pair;
 
   var folders = Bookmarks.folderPaths(model);
   var datalist = $("folderOptions");
@@ -315,17 +309,18 @@ async function applyLoadedModel(model, etag, options) {
     }
   }
 
-  showForm();
-  updateViewBtn();
-  if (state.exists) {
-    setStatus(state.t.exists, "ok");
-    setSaveEnabled(false, state.t.exists);
-    state.ready = false;
-  } else {
-    state.ready = true;
-    setSaveEnabled(true, state.t.save);
-    if (!state.syncing) setStatus(state.trashed ? state.t.inTrash : "");
-  }
+  state.existing=model.bookmarks.find(b=>!b.deleted&&Bookmarks.urlKey(b.url)===key);
+  state.exists=!!state.existing;
+  Capture.populate(model,state.existing,trashed);
+  if(!state.ready && ($("saveTags").value || $("saveNote").value)) $("annotations").open=true;
+  $("captureMode").textContent = state.clip ? (state.lang === "zh" ? "网页剪藏" : (globalThis.DavflareI18n?.text ?? String)("Web clip"))
+    : state.exists ? (state.lang === "zh" ? "编辑收藏" : (globalThis.DavflareI18n?.text ?? String)("Edit bookmark")) : state.t.save;
+  $("removeSave").disabled=false;$("undoSave").disabled=false;
+  showForm();updateViewBtn();state.ready=true;
+  setSaveEnabled(true,state.exists?Capture.update():state.t.save);
+  if (state.clip?.image && !state.clip.cover) {
+    setStatus(state.lang === "zh" ? "无法读取缩略图，将保存图片网址与来源。" : (globalThis.DavflareI18n?.text ?? String)("No preview available. Saving the image URL and source."));
+  } else setStatus(state.exists?state.t.exists:state.trashed ? state.t.inTrash:"",state.exists?"ok":"");
 }
 
 /**
@@ -336,17 +331,24 @@ async function loadModel(opts) {
   state.ready = false;
   setSaveEnabled(false, state.t.save);
   if (options.prefillTitle) setStatus(state.t.loading);
-  var client = DavflareDav.createDavClient(options.cfg);
+  var client = globalThis.DavflareReplica?.client(options.cfg) || DavflareDav.createDavClient(options.cfg);
   var res = await client.getBookmarks();
   if (!res.ok) {
+    if(["network","timeout"].includes(res.kind)&&!state.model){
+      await applyLoadedModel(Bookmarks.emptyModel(),null,options);
+      state.offline=true;setStatus(state.lang==="zh"?"离线 · 保存到本机等待同步":(globalThis.DavflareI18n?.text ?? String)("Offline · queue locally"));
+      return;
+    }
     showNotice(errorText(res.kind), state.t.retry, function () {
       init();
     });
     return;
   }
+  state.replica = res.replica;
+  state.offline = false;
   var model = parseRemoteLibrary(res);
-  writeCache(model, res.etag || null);
-  await applyLoadedModel(model, res.etag || null, options);
+  writeCache(model, res.etag || null, res.pair);
+  await applyLoadedModel(model, res.etag || null, { ...options, pair: res.pair });
 }
 
 /**
@@ -359,7 +361,7 @@ async function softSync(cfg) {
   if (state.ready && !state.exists) setStatus(state.t.syncing);
   try {
     var client = DavflareDav.createDavClient(cfg);
-    var opts = state.etag ? { ifNoneMatch: state.etag } : {};
+    var opts = state.etag ? { ifNoneMatch: state.etag, pair: state.pair } : {};
     var res = await client.getBookmarks(opts);
     if (!res.ok) {
       if (!state.model) {
@@ -375,85 +377,132 @@ async function softSync(cfg) {
       if (state.ready && !state.exists) setStatus("");
       return;
     }
+    if(!state.ready||Capture.dirty())return;
     var model = parseRemoteLibrary(res);
-    writeCache(model, res.etag || null);
+    writeCache(model, res.etag || null, res.pair);
     // Refresh exists / folders; keep whatever the user already typed.
-    await applyLoadedModel(model, res.etag || null, {});
+    await applyLoadedModel(model, res.etag || null, { pair: res.pair });
   } finally {
     state.syncing = false;
   }
 }
 
-async function saveCurrent(event) {
+async function saveCurrent(event, remove=false) {
   event.preventDefault();
-  if (!state.ready) return;
-  state.ready = false;
-  setSaveEnabled(false, state.t.saving);
-  setStatus("");
-
-  var title = $("saveTitle").value.trim() || (state.tab && state.tab.title) || state.url;
-  var folder = $("saveFolder").value.trim().replace(/^\/+|\/+$/g, "");
-  var note = $("saveNote").value.trim();
-  var tags = $("saveTags")
-    .value
-    .split(",")
-    .map(function (tag) {
-      return tag.trim();
-    })
-    .filter(Boolean);
-
-  // The popup form shows the title the user will get (prefilled from the
-  // trashed entry on revive, #130), so its value wins.
-  var add = Bookmarks.addBookmark(
-    state.model,
-    {
-      title: title,
-      url: state.url,
-      folder: folder,
-      tags: tags,
-      note: note,
-      added: Date.now(),
-    },
-    { overwriteTitle: true }
-  );
-  if (!add.added) {
-    state.exists = true;
-    setStatus(state.t.exists, "ok");
-    setSaveEnabled(false, state.t.exists);
+  if(!state.ready)return;
+  const cfg=await loadConfig();
+  if(!state.ready)return;
+  if(LibraryTools.scope(cfg)!==state.scope){setStatus(state.t.errConflict,"err");return}
+  const destination=$("captureCollection")?.value;
+  const before=state.model,existing=state.existing;
+  const note=$("saveNote").value.trim();
+  const entry={
+    title:$("saveTitle").value.trim()||state.tab.title||state.url,
+    url:state.url,folder:$("saveFolder").value.trim().replace(/^\/+|\/+$/g,""),
+    tags:Capture.tags(),note: note,
+    cover:state.cover,reading:$("later").checked?"later":existing?.reading==="later"?"":existing?.reading,
+    added:Date.now()
+  };
+  const added=existing?null:Bookmarks.addBookmark(before,entry,{ overwriteTitle: true });
+  if (added?.overflow) {
+    setStatus(state.lang==="zh"?"标签过多或过长，请减少标签。":(globalThis.DavflareI18n?.text ?? String)("Too many tags or a tag is too long."), "err");
     return;
   }
-
-  var cfg = await loadConfig();
-  var client = DavflareDav.createDavClient(cfg);
-  var put = await client.putBookmarks({
-    html: Bookmarks.serializeHtml(add.model),
-    json: Bookmarks.modelToJsonText(add.model),
-    etag: state.etag,
-  });
-  if (!put.ok) {
-    if (put.kind === "conflict") {
-      // Remote moved on: reload model + etag, keep what the user typed.
-      // loadModel may flip to the "already saved" state if the URL landed remotely.
-      await loadModel({ cfg: cfg });
-      if (!state.exists) setStatus(state.t.errConflict, "err");
-    } else {
-      setStatus(errorText(put.kind), "err");
-      state.ready = true;
-      setSaveEnabled(true, state.t.save);
+  const next=existing?LibraryTools.change(before,existing,entry,Bookmarks,remove):(added.added || added.merged)?added.model:null;
+  if(!next){setStatus(state.t.errConflict,"err");return}
+  if(state.offline){state.lastFailure="network";state.ready=false;}
+  const saved=!state.offline&&await writeChange(cfg,next);
+  if(!saved){
+    if(!existing&&!state.trashed&&["network","timeout"].includes(state.lastFailure)){
+      const result=await chrome.runtime.sendMessage({type:"queue-bookmark",entry,scope:state.scope});
+      if(!result?.ok){state.ready=true;setSaveEnabled(true,state.t.retry);setStatus(state.t.errOther,"err");return}
+      if(result?.ok){
+        setStatus(state.lang==="zh"?"已存本机，联网后重试同步":(globalThis.DavflareI18n?.text ?? String)("Queued locally for retry"),"ok");
+        state.ready=false;setSaveEnabled(false,state.lang==="zh"?"待同步":(globalThis.DavflareI18n?.text ?? String)("Pending"));
+      }
     }
     return;
   }
-  state.model = add.model;
-  state.etag = put.etag || null;
-  state.exists = true;
-  state.trashed = false;
-  writeCache(add.model, put.etag || null);
-  setStatus(add.restored ? state.t.restored : state.t.saved, "ok");
-  setSaveEnabled(false, state.t.saved);
-  updateViewBtn();
-  chrome.storage.local.set({ popupLastFolder: folder }, function () {
-    void chrome.runtime.lastError;
+  state.exists=!remove;state.trashed=remove;
+  const label=existing&&!remove?(state.t.updated ?? (state.lang==="zh"?"已更新书签":(globalThis.DavflareI18n?.text ?? String)("Bookmark updated"))):remove?(state.lang==="zh"?"已移至回收站":(globalThis.DavflareI18n?.text ?? String)("Trashed")):added?.restored?state.t.restored:state.t.saved;
+  setStatus(state.replica ? (state.lang==="zh"?"已存本机，待同步":(globalThis.DavflareI18n?.text ?? String)("Saved locally · sync pending")) : label,"ok");setSaveEnabled(false,label);updateViewBtn();
+  $("removeSave").hidden=true;$("undoSave").hidden=false;
+  $("undoSave").onclick=async()=>{
+    $("undoSave").disabled=true;
+    if(LibraryTools.scope(await loadConfig())!==state.scope){setStatus(state.t.errConflict,"err");return}
+    if(await writeChange(cfg,before)){
+      if($("retryCollection"))$("retryCollection").hidden=true;
+      $("undoSave").hidden=true;
+      await applyLoadedModel(before,state.etag,{force:true,pair:state.pair});
+    }else $("undoSave").disabled=false;
+  };
+  if(!remove)chrome.storage.local.set({[LAST_FOLDER_KEY]:entry.folder});
+  if(destination&&!remove){
+    const id=next.bookmarks.find(b=>!b.deleted&&Bookmarks.urlKey(b.url)===Bookmarks.urlKey(entry.url))?.id;
+    const retry=$("retryCollection");
+    retry.textContent=state.lang==="zh"?"重试加入集合":(globalThis.DavflareI18n?.text ?? String)("Retry collection");
+    retry.onclick=async()=>{
+      retry.disabled=true;$("undoSave").disabled=true;
+      try{
+        if(state.scope!==LibraryTools.scope(await loadConfig()))throw Error("scope");
+        await DavflareCollections.attach(cfg,destination,id);
+        retry.hidden=true;setStatus(state.lang==="zh"?"已保存并加入集合":(globalThis.DavflareI18n?.text ?? String)("Saved to collection"),"ok");
+      }catch{
+        setStatus(state.lang==="zh"?"书签已保存，加入集合失败":(globalThis.DavflareI18n?.text ?? String)("Bookmark saved. Collection update failed."),"err");
+        retry.hidden=false;
+      }finally{retry.disabled=false;$("undoSave").disabled=false}
+    };
+    await retry.onclick();
+  }
+}
+
+async function writeChange(cfg,next){
+  state.ready=false;$("removeSave").disabled=true;setSaveEnabled(false,state.t.saving);state.lastFailure="";
+  const client=globalThis.DavflareReplica?.client(cfg) || DavflareDav.createDavClient(cfg);
+  const put=await client.putBookmarks({
+    html:client.localFirst ? undefined : Bookmarks.serializeHtml(next),
+    json:Bookmarks.modelToJsonText(next),etag:state.etag,pair:state.pair,
   });
+  if(!put.ok||put.jsonSaved===false){
+    state.lastFailure=put.kind;
+    if(put.kind==="conflict" && !put.pending && !state.existing && !state.trashed && !$("undoSave").disabled){
+      // A different tab edited an unrelated bookmark after the cache was populated.
+      // Preserve the draft and offer a retry only if this URL is still absent.
+      const latest=await client.getBookmarks();
+      if(latest.ok && !latest.pending && LibraryTools.scope(await loadConfig())===state.scope){
+        const model=parseRemoteLibrary(latest);
+        if(!model.bookmarks.some(row=>Bookmarks.urlKey(row.url)===Bookmarks.urlKey(state.url))){
+          state.model=model;
+          state.etag=latest.etag;
+          state.pair=latest.pair;
+          writeCache(model,latest.etag,latest.pair);
+          state.ready=true;
+          setStatus(state.t.errConflict,"err");
+          setSaveEnabled(true,state.t.retry);
+          return false;
+        }
+      }
+    }
+    if (put.pending && put.stored) {
+      setStatus(state.lang==="zh"?"网页地址已保存。打开书签库重试同步标签和备注。":(globalThis.DavflareI18n?.text ?? String)("HTML saved. Open the library to retry metadata sync."),"err");
+      setSaveEnabled(false,state.t.retry);
+      $("viewBtn").classList.remove("hidden");
+      return false;
+    }
+    if(put.ok)state.etag=put.etag;
+    setStatus(put.ok?(state.lang==="zh"?"标签同步失败，请重试":(globalThis.DavflareI18n?.text ?? String)("Retry syncing metadata")):errorText(put.kind),"err");
+    state.ready=put.kind!=="conflict";$("removeSave").disabled=!state.ready;
+    setSaveEnabled(state.ready,state.ready?state.t.retry:state.t.errConflict);
+    if (!state.ready) {
+      $("viewBtn").classList.remove("hidden");
+      if (cfg.instanceUrl !== DavflareLocal.url) chrome.storage.local.remove(CACHE_KEY);
+    }
+    return false;
+  }
+  state.model=next;state.etag=put.etag||null;state.pair=put.pair;
+  state.replica=put.replica;
+  writeCache(next,state.etag,put.pair);
+  return true;
 }
 
 function renderHeader() {
@@ -614,22 +663,62 @@ function renderShortcutHint() {
 
 async function init() {
   applyTheme();
-  state.lang = pickLang();
-  state.t = COPY[state.lang];
-  var t = state.t;
+  await DavflareI18n.ready;
+  function localizePopup(updated) {
+    const previous = updated && state.t;
+    state.lang = pickLang();
+    document.documentElement.lang = DavflareI18n.locales[state.lang].tag;
+    state.t = DavflareI18n.copy("popup", COPY);
+    var t = state.t;
 
-  document.title = "Davflare";
-  $("titleLabel").textContent = t.titleLabel;
-  $("folderLabel").textContent = t.folderLabel;
-  $("saveFolder").placeholder = t.folderPlaceholder;
-  $("tagsLabel").textContent = t.tagsLabel;
-  $("noteLabel").textContent = t.noteLabel;
-  $("viewBtn").textContent = t.viewInLibrary;
-  $("homeBtn").textContent = t.home;
-  $("settingsBtn").textContent = t.settings;
+    document.title = "Davflare";
+    $("titleLabel").textContent = t.titleLabel;
+    $("folderLabel").textContent = t.folderLabel;
+    $("saveFolder").placeholder = t.folderPlaceholder;
+    $("annotationsLabel").textContent = state.lang==="zh" ? "标签与备注" : (globalThis.DavflareI18n?.text ?? String)("Tags and note");
+    $("tagsLabel").textContent = state.lang === "zh" ? "标签" : (globalThis.DavflareI18n?.text ?? String)("Tags");
+    $("tagEntry").placeholder = state.lang === "zh" ? "输入后按回车" : (globalThis.DavflareI18n?.text ?? String)("Add a tag");
+    $("saveNote").placeholder = state.lang === "zh" ? "记录值得回看的内容…" : (globalThis.DavflareI18n?.text ?? String)("What is worth revisiting?");
+    $("noteLabel").textContent = t.noteLabel;
+    $("viewBtn").textContent = t.viewInLibrary;
+    $("homeBtn").textContent = t.home;
+    $("settingsBtn").textContent = t.settings;
 
-  var tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  state.tab = tabs && tabs[0] ? tabs[0] : null;
+    if (previous) {
+      const ui = DavflareI18n.text;
+      $("removeSave").textContent = ui("Move to trash");
+      $("laterLabel").textContent = ui("Read later");
+      $("extract").textContent = ui("Get page info");
+      $("extrasLabel").textContent = ui("Page tools & cover");
+      $("undoSave").textContent = ui("Undo");
+      $("edgeLabel").textContent = ui("Edge panel");
+      $("captureMode").textContent = state.clip ? ui("Web clip") : state.exists ? ui("Edit bookmark") : t.save;
+      for (const id of ["saveStatus","bodyNotice","noticeBtn","saveBtn"]) {
+        const key = Object.keys(previous).find(k => previous[k] === $(id).textContent);
+        if (key) $(id).textContent = t[key];
+      }
+      if (state.exists && !$("saveBtn").disabled) $("saveBtn").textContent = ui("Update bookmark");
+      $("folderToggle").title = $("folderToggle").ariaLabel = ui("Select or type a new folder");
+      renderShortcutHint();
+      renderEdgeShortcut();
+      renderEdgeSection();
+    }
+  }
+  localizePopup();
+  if (!globalThis.DavflarePreview) DavflareI18n.subscribe(localizePopup);
+  const t = state.t;
+  const clipId = new URLSearchParams(location.search).get("clip");
+  if (clipId) {
+    state.clip = state.clip || await Clips.consume(clipId).catch(() => null);
+    if (!state.clip) {
+      showNotice(state.lang === "zh" ? "剪藏已过期，请重新选择。" : (globalThis.DavflareI18n?.text ?? String)("Clip expired. Select it again."));
+      return;
+    }
+    state.tab = { title: state.clip.title, url: state.clip.url };
+  } else {
+    var tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    state.tab = tabs && tabs[0] ? tabs[0] : null;
+  }
   state.url = (state.tab && state.tab.url) || "";
   renderHeader();
   renderShortcutHint();
@@ -638,8 +727,11 @@ async function init() {
     showNotice(t.skipPage);
     return;
   }
-  refreshEdgeState();
-  renderEdgeShortcut();
+  if (state.clip) $("edgeSection").closest("details").hidden = true;
+  else {
+    refreshEdgeState();
+    renderEdgeShortcut();
+  }
 
   var cfg = await loadConfig();
   if (!cfg.instanceUrl) {
@@ -649,18 +741,36 @@ async function init() {
     return;
   }
 
+  if (cfg.instanceUrl === DavflareLocal.url) LAST_FOLDER_KEY = "trialLastFolder";
+  await Capture.init(cfg);
+  if (globalThis.DavflarePreview) await DavflarePreview.popup(state, COPY);
+  const collections=globalThis.DavflareCollections;
+  if(collections?.supported(cfg)){
+    collections.list(cfg).then(rows=>{
+      if(!rows.length||state.scope!==LibraryTools.scope(cfg))return;
+      const select=$("captureCollection");
+      select.ariaLabel=state.lang==="zh"?"加入集合（可选）":(globalThis.DavflareI18n?.text ?? String)("Collection (optional)");
+      select.replaceChildren(new Option(select.ariaLabel,""),...rows.map(r=>new Option(r.title,r.id)));
+      select.hidden=false;
+    }).catch(()=>{});
+  }
+  if(navigator.onLine) chrome.runtime.sendMessage({type:"flush-bookmarks"}).catch(()=>{});
+  if (globalThis.DavflareReplica?.enabled(cfg)) {
+    return loadModel({ cfg, prefillTitle: true, prefillFolder: true });
+  }
   // Cache-first (#69): enable Save from local library, then soft-sync.
   var stored = await chrome.storage.local.get([CACHE_KEY]);
   var cache = stored && stored[CACHE_KEY];
-  if (cache && cache.model) {
+  if (cache && cache.model && cache.scope===state.scope) {
     await applyLoadedModel(Bookmarks.normalizeModel(cache.model), cache.etag || null, {
+      pair: cache.pair,
       prefillTitle: true,
       prefillFolder: true,
     });
     // #75 / #69: skip soft-sync when the cache was written recently so Save
     // stays in the 2–3s path instead of re-downloading a large library.
     var syncedAt = typeof cache.syncedAt === "number" ? cache.syncedAt : 0;
-    if (!syncedAt || Date.now() - syncedAt > 120000) {
+    if (!cache.pair || !syncedAt || Date.now() - syncedAt > 120000) {
       softSync(cfg);
     }
     return;
@@ -671,6 +781,7 @@ async function init() {
 
 $("saveForm").addEventListener("submit", saveCurrent);
 $("viewBtn").addEventListener("click", function () {
+  if (globalThis.DavflarePreview) return DavflarePreview.find(state.lang);
   openInLibraryWithQuery();
 });
 $("homeBtn").addEventListener("click", function () {

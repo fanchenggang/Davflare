@@ -14,7 +14,7 @@ import {
   selectDirectoryFiles,
   SIZE_LIMIT,
 } from "../transfer";
-import { authFetch, basicAuthHeader } from "../auth";
+import { authFetch, basicAuthHeader, getApiBase } from "../auth";
 import { setLang } from "../strings";
 import { asAuthFetchMock, jsonResponse } from "../testUtils";
 import type { UploadPart } from "../types";
@@ -109,7 +109,7 @@ class MockXHR {
   abort() {
     this.onabort?.();
   }
-  send() {
+  send(_body: Blob) {
     MockXHR.sends += 1;
     if (this.upload.onprogress) {
       this.upload.onprogress({ loaded: 2, total: 2 });
@@ -297,6 +297,30 @@ describe("processTransferTask 缩略图副作用与分块路径", () => {
     } as any;
   }
 
+  test("扩展直传使用网盘实例地址并保留路径编码", async () => {
+    const open = vi.spyOn(MockXHR.prototype, "open");
+    try {
+      vi.mocked(getApiBase).mockReturnValueOnce("https://drive.example.com/storage");
+      const file = new File(["hello"], "note #1.txt");
+      await processTransferTask({ task: uploadTask(file, { remoteKey: file.name }) });
+      expect(open).toHaveBeenCalledWith("PUT", "https://drive.example.com/storage/webdav/note%20%231.txt");
+    } finally {
+      open.mockRestore();
+    }
+  });
+
+  test("扩展续传分片使用网盘实例地址并保留查询参数", async () => {
+    const open = vi.spyOn(MockXHR.prototype, "open");
+    try {
+      vi.mocked(getApiBase).mockReturnValueOnce("https://drive.example.com");
+      mockAuthFetch.mockResolvedValueOnce(okComplete());
+      await multipartUpload("big.bin", new File(["part"], "big.bin"), { uploadId: "a+b" });
+      expect(open).toHaveBeenCalledWith("PUT", "https://drive.example.com/webdav/big.bin?partNumber=1&uploadId=a%2Bb");
+    } finally {
+      open.mockRestore();
+    }
+  });
+
   test("大文件走 multipart，且缩略图上传成功时带 fd-thumbnail", async () => {
     // 图片缩略图：MockImage 立即 onload
     class MockImage {
@@ -442,16 +466,26 @@ describe("processTransferTask 缩略图副作用与分块路径", () => {
     expect(mockAuthFetch).toHaveBeenCalledTimes(1);
   });
 
-  test("普通类型达到阈值也走 multipart（非媒体 → 无缩略图）", async () => {
-    mockAuthFetch
-      .mockResolvedValueOnce(jsonResponse({}, true, 201))
-      .mockResolvedValueOnce(okCreate())
-      .mockResolvedValueOnce(okComplete());
-    const res = await processTransferTask({
-      task: uploadTask(bigFile(SIZE_LIMIT * 2, "application/octet-stream")),
-    });
-    expect(res.ok).toBe(true);
-    expect(mockAuthFetch).toHaveBeenCalledTimes(3); // MKCOL + create + complete
+  test.each([
+    [49_999_999, [49_999_999]],
+    [50_000_000, [50_000_000]],
+    [50_000_001, [50_000_000, 1]],
+  ] as const)("上传 %i 字节时校验实际请求体与分片边界", async (size, lengths) => {
+    const file = bigFile(size);
+    const send = vi.spyOn(MockXHR.prototype, "send");
+    const multipart = size >= 50_000_000;
+    if (multipart) mockAuthFetch.mockResolvedValueOnce(okCreate()).mockResolvedValueOnce(okComplete());
+    try {
+      await processTransferTask({ task: uploadTask(file, { remoteKey: file.name }) });
+      expect(mockAuthFetch).toHaveBeenCalledTimes(multipart ? 2 : 0);
+      expect(send.mock.calls.map(([body]) => {
+        expect(body).toBeInstanceOf(Blob);
+        return body.size;
+      })).toEqual(lengths);
+      if (!multipart) expect(send.mock.calls[0][0]).toBe(file);
+    } finally {
+      send.mockRestore();
+    }
   });
 });
 
@@ -599,14 +633,5 @@ describe("其余小分支", () => {
   test("copyPaste MOVE 失败抛移动失败文案", async () => {
     mockAuthFetch.mockError(409, "x");
     await expect(copyPaste("a", "b", true)).rejects.toThrow("移动失败");
-  });
-
-  test("xhrFetch：Blob/字符串之外的非空 body 不会 send（记录现状）", async () => {
-    // 佐证 xhrFetch 只对 Blob/字符串 send：用 multipartUpload 的 Blob 分片路径
-    // 覆盖正常分支即可，此处直接验证分片确实以 Blob 发送（MockXHR.sends）。
-    mockAuthFetch.mockResolvedValueOnce(okCreate());
-    mockAuthFetch.mockResolvedValueOnce(okComplete());
-    await multipartUpload("big.bin", bigFile(SIZE_LIMIT));
-    expect(MockXHR.sends).toBe(1);
   });
 });

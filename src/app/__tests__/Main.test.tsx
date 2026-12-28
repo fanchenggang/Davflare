@@ -22,6 +22,7 @@ import { moveToTrash, restoreTrash } from "../trash";
 import { setLang, strings, translate } from "../strings";
 
 vi.mock("../auth", () => ({
+  getApiBase: () => window.location.origin,
   useAuth: vi.fn(),
   authFetch: vi.fn(),
 }));
@@ -57,6 +58,9 @@ vi.mock("../trash", () => ({
   restoreTrash: vi.fn(),
 }));
 
+vi.mock("../../MountPanel", () => ({
+  default: ({ mode }: { mode: string }) => <div>mount-panel-{mode}</div>,
+}));
 vi.mock("../../PreviewDialog", () => ({ __esModule: true, default: () => null }));
 vi.mock("../../ShareDialog", () => ({ __esModule: true, default: () => null }));
 vi.mock("../../SitesView", () => ({ __esModule: true, default: () => <div>sites-stub</div> }));
@@ -187,7 +191,37 @@ describe("Main", () => {
   test("loads folder listing", async () => {
     renderMain();
     await waitFor(() => expect(screen.getByText("a.txt")).toBeInTheDocument());
-    expect(mockFetchPath).toHaveBeenCalledWith("");
+    expect(mockFetchPath).toHaveBeenCalledWith("", expect.any(AbortSignal));
+  });
+
+  test("R2-only navigation and settings omit external storage", async () => {
+    const view = renderMain({ kind: "settings" }, { compactNavigation: true });
+    await screen.findByText("settings-stub");
+    expect(screen.queryByText(strings.externalStorage)).toBeNull();
+    expect(screen.queryByText("mount-panel-settings")).toBeNull();
+    view.unmount();
+    renderMain({ kind: "shares" });
+    await screen.findByText("shares-stub");
+    expect(screen.queryByText("mount-panel-links")).toBeNull();
+  });
+
+  test("external browsing hides R2 upload actions and does not load an R2 directory", async () => {
+    const features = mockUseFeatures();
+    mockUseFeatures.mockReturnValue({
+      ...features,
+      config: { ...features.config, mountsEnabled: true },
+    });
+    const view = renderMain({ kind: "mounts" }, { compactNavigation: true });
+    await screen.findByText("mount-panel-browse");
+    expect(screen.getByText(strings.externalStorage)).toBeInTheDocument();
+    expect(screen.queryByLabelText(strings.moreUploadWays)).toBeNull();
+    expect(mockFetchPath).not.toHaveBeenCalled();
+    view.unmount();
+    const settings = renderMain({ kind: "settings" });
+    await screen.findByText("mount-panel-settings");
+    settings.unmount();
+    renderMain({ kind: "shares" });
+    await screen.findByText("mount-panel-links");
   });
 
   test("listing error notifies", async () => {
@@ -266,8 +300,20 @@ describe("Main", () => {
     fireEvent.click(screen.getByRole("button", { name: strings.copy }));
     expect(onNotify).toHaveBeenCalledWith(translate("copiedToClipboard"), "success");
     fireEvent.click(screen.getByRole("button", { name: strings.delete }));
-    fireEvent.click(screen.getByRole("button", { name: strings.confirmAction }));
-    await waitFor(() => expect(mockMoveTrash).toHaveBeenCalled());
+    let finish!: () => void;
+    mockMoveTrash.mockReturnValueOnce(new Promise((resolve) => {
+      finish = () => resolve({ results: [{ id: "t1" }] });
+    }));
+    const confirm = screen.getByRole("button", { name: strings.confirmAction });
+    fireEvent.click(confirm);
+    expect(confirm).toBeDisabled();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    fireEvent.click(confirm);
+    fireEvent.keyDown(confirm, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(mockMoveTrash).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   test("context menu copy/cut/download and open folder", async () => {
@@ -336,6 +382,7 @@ describe("Main", () => {
     fireEvent.keyDown(window, { key: "Backspace" });
     expect(props.navigate).toHaveBeenCalled();
     fireEvent.keyDown(window, { key: "Delete" });
+    await act(async () => {});
   });
 
   test("window file paste and drag overlay", async () => {
@@ -350,29 +397,30 @@ describe("Main", () => {
       },
     });
     Object.defineProperty(pasteEvent, "target", { value: document.body });
-    window.dispatchEvent(pasteEvent);
+    fireEvent(window, pasteEvent);
     await waitFor(() => expect(mockEnqueue).toHaveBeenCalled());
 
     mockCollect.mockResolvedValue([new File(["z"], "drop.txt")]);
     const dt = { types: ["Files"], files: [] };
     const enter = new Event("dragenter", { bubbles: true, cancelable: true });
     Object.defineProperty(enter, "dataTransfer", { value: dt });
-    window.dispatchEvent(enter);
+    fireEvent(window, enter);
     await waitFor(() => expect(screen.getByText(strings.dropToUpload)).toBeInTheDocument());
     const drop = new Event("drop", { bubbles: true, cancelable: true });
     Object.defineProperty(drop, "dataTransfer", { value: dt });
-    window.dispatchEvent(drop);
+    fireEvent(window, drop);
     await waitFor(() => expect(mockCollect).toHaveBeenCalled());
   });
 
   test("global search uses searchFiles", async () => {
     vi.useFakeTimers();
-    renderMain({ kind: "folder", path: "" }, { search: "hello" });
-    await act(async () => {
-      vi.advanceTimersByTime(350);
-    });
-    await waitFor(() => expect(mockSearch).toHaveBeenCalled());
-    vi.useRealTimers();
+    try {
+      renderMain({ kind: "folder", path: "" }, { search: "hello" });
+      await act(async () => { await vi.advanceTimersByTimeAsync(350); });
+      expect(mockSearch).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("sort by size and date still lists files", async () => {
@@ -397,4 +445,15 @@ describe("Main", () => {
     renderMain();
     await waitFor(() => expect(mockFetchPath).not.toHaveBeenCalled());
   });
+});
+
+test("an empty filtered view offers to clear the file type instead of uploading", async () => {
+  mockFetchPath.mockResolvedValue([file]);
+  renderMain();
+  await screen.findByText(file.name);
+  fireEvent.click(screen.getByLabelText(strings.fileFilters));
+  fireEvent.click(screen.getByText(strings.typeImage));
+  fireEvent.click(screen.getByLabelText(strings.close));
+  fireEvent.click(await screen.findByText(strings.resetFileFilter));
+  expect(await screen.findByText(file.name)).toBeInTheDocument();
 });

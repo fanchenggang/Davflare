@@ -1,0 +1,272 @@
+{
+  "site": {
+    "guidesTitle": "배포, 동기화 및 게시 가이드",
+    "demoTitle": "직접 운영하는 드라이브 체험하기",
+    "demoIntro": "가입 없이 브라우저에서 파일 미리보기, 폴더 공유, 삭제한 파일 복원을 체험하세요.",
+    "deployTitle": "Cloudflare R2 또는 Docker와 S3로 배포",
+    "deployIntro": "Cloudflare Workers와 R2를 사용하거나 자체 서버에서 Docker와 S3 호환 스토리지를 사용하세요.",
+    "heading": "직접 운영하는 클라우드 드라이브와 북마크 관리",
+    "title": "Cloudflare R2와 S3를 지원하는 개인 클라우드와 북마크 관리",
+    "intro": "Cloudflare R2 또는 Docker와 S3로 개인 드라이브를 구축하세요. 파일과 북마크 통합 검색, WebDAV를 통한 Obsidian 동기화, 앨범 공유를 지원합니다. 가입 없이 데모를 체험하세요.",
+    "tryDemo": "데모 체험",
+    "selfHost": "직접 배포",
+    "extension": "브라우저 확장 프로그램",
+    "workspace": "작업 공간",
+    "bookmarks": "북마크",
+    "share": "공유",
+    "dark": "다크 모드",
+    "screenshots": "제품 화면",
+    "openDemo": "데모 열기",
+    "readGuide": "가이드 보기",
+    "allFeatures": "모든 기능",
+    "license": "오픈 소스 · MIT 라이선스",
+    "hero": "직접 관리하는 나만의 클라우드",
+    "sandbox": "가입할 필요가 없습니다. 데모 파일은 이 탭에만 보관됩니다.",
+    "workflow": "기능 체험",
+    "collection": "선택한 컬렉션 공유",
+    "find": "파일과 북마크 검색",
+    "merge": "북마크 병합 미리보기",
+    "album": "공유 앨범 보기",
+    "steps": "시작 단계",
+    "explore": "다른 기능 보기",
+    "faq": "자주 묻는 질문",
+    "featuresTitle": "Davflare로 할 수 있는 일",
+    "start": "입문 가이드",
+    "support": "Davflare 후원",
+    "supportText": "모든 기능은 무료입니다. 개인 후원자에게는 기념 배지와 황혼 테마를 드립니다. 컬렉션을 먼저 체험해 보세요.",
+    "tryCollections": "컬렉션 체험",
+    "companies": "기업 후원사",
+    "companyText": "후원 양식으로 관리자에게 문의하세요. 합의 후 이곳과 README에 기업명과 링크를 게시할 수 있습니다. 개인 작업 공간과 공유 페이지에는 광고가 없습니다.",
+    "discuss": "기업 후원 문의",
+    "before": "시작하기 전에",
+    "sponsorQ": "후원이 필수인가요?",
+    "sponsorA": "모든 기능을 MIT 라이선스로 무료 제공하며 후원은 선택 사항입니다. 금액과 송금 방식을 선택하고 안내를 받을 이메일을 입력하세요.",
+    "sponsor": "개발자 후원",
+    "accountQ": "Cloudflare 계정이 필요한가요?",
+    "accountA": "Workers 또는 Pages를 R2와 함께 사용할 때만 필요합니다. Docker에는 자체 서버와 S3 호환 스토리지가 필요합니다. 데모는 계정 없이 이용할 수 있습니다.",
+    "extensionQ": "확장 프로그램만 사용해도 되나요?",
+    "extensionA": "네. 기존 WebDAV 서버에 연결하면 북마크를 동기화할 수 있습니다.",
+    "storageQ": "저장 용량을 제한하려면 어떻게 하나요?",
+    "storageA": "설정에서 용량 상한을 지정하세요. 요청과 기타 서비스에는 별도 요금이 부과될 수 있습니다.",
+    "pricing": "R2 요금",
+    "connect": "GitHub에 연결하고 비공개 R2 버킷을 BUCKET으로 바인딩하세요. 저장 공간과 요청에 요금이 부과될 수 있습니다.",
+    "deployCta": "Cloudflare에 배포",
+    "docker": "자체 서버에서 Docker Compose를 사용하세요. 전용 비공개 S3 호환 버킷과 인증 정보를 준비하세요.",
+    "dockerGuide": "Docker 가이드",
+    "checkBuild": "로컬에서 Workers 빌드 확인",
+    "prerequisites": "Git과 Node.js 24를 설치한 후 아래 명령으로 빌드를 확인하세요. 클라우드 리소스는 생성되지 않습니다.",
+    "copy": "명령 복사",
+    "secret": "배포 전에 버킷 이름을 확인하고 WEBDAV_USERNAME과 WEBDAV_PASSWORD를 보안 비밀로 설정하세요. 로그인 후 /#/setup 에서 스토리지와 WebDAV를 확인하세요.",
+    "walkthrough": "Workers 시작 안내",
+    "migration": "Workers 설정 및 이전",
+    "wizard": "Pages 설치 마법사",
+    "resetHint": "로컬 데모 · 새로고침하면 변경 내용이 사라집니다.",
+    "complete": "체험을 마쳤습니다. 계속 둘러보거나 나만의 클라우드를 구축하세요.",
+    "deploy": "배포",
+    "star": "GitHub에 별 주기",
+    "theme": "테마",
+    "reset": "초기화",
+    "upload": "업로드",
+    "search": "검색",
+    "placeholder": "파일 및 북마크 검색",
+    "close": "닫기",
+    "features": "기능",
+    "guides": "가이드",
+    "sponsorNav": "❤️ 후원",
+    "privacy": "익명 사이트 이용 횟수만 집계하며 검색어나 파일 데이터는 수집하지 않습니다.",
+    "guideCenter": "가이드 모음",
+    "guideIntro": "드라이브를 설정하고 노트와 북마크를 동기화한 후 첫 사이트를 게시해 보세요. 각 가이드에는 결과 확인 방법이 있습니다.",
+    "crumb": "탐색 경로",
+    "related": "관련 가이드",
+    "allGuides": "전체 가이드",
+    "handbook": "Davflare 사용 가이드",
+    "subjects": "주제",
+    "browse": "주제별 탐색",
+    "toc": "이 페이지의 내용",
+    "download": "확장 프로그램 다운로드",
+    "install": "Davflare 배포",
+    "helpful": "이 가이드가 도움이 되었나요?",
+    "language": "언어",
+    "copied": "복사했습니다",
+    "manual": "직접 복사하세요",
+    "deployCategory": "배포 및 스토리지",
+    "syncCategory": "동기화 및 이전",
+    "publishCategory": "게시 및 자동화"
+  },
+  "demo": {
+    "files": "파일",
+    "bookmarks": "북마크",
+    "trash": "휴지통",
+    "setup": "R2 설정.md",
+    "setupText": "R2 버킷을 만들고 Worker에 BUCKET으로 바인딩하세요.",
+    "storage": "스토리지",
+    "notes": "여행 기록",
+    "deleteHint": "이 파일을 삭제한 후 휴지통에서 복원해 보세요.",
+    "unavailable": "미리보기를 지원하지 않습니다",
+    "recipient": "수신자 미리보기 · 이 탭에서만 보이며 공개 링크는 생성되지 않습니다.",
+    "searchTrash": "휴지통 검색",
+    "searchAll": "파일 및 북마크 검색",
+    "results": "검색 결과",
+    "share": "공유",
+    "restore": "복원",
+    "remove": "휴지통으로 이동",
+    "empty": "항목 없음",
+    "collections": "컬렉션",
+    "choose": "비공개 여행 컬렉션에서 공유할 항목을 선택하세요. 예약 정보는 비공개로 유지됩니다.",
+    "openTrip": "교토 여행 열기",
+    "search": "검색",
+    "find": "설정 메모와 공식 가이드를 함께 찾아보세요.",
+    "searchR2": "R2 검색",
+    "organize": "북마크 정리",
+    "duplicate": "중복 링크에 새 태그가 있습니다. 병합 전에 변경 내용을 확인하세요.",
+    "review": "가져오기 검토",
+    "album": "공유 앨범",
+    "visible": "수신자에게 어떤 파일이 보이는지 확인하세요.",
+    "preview": "수신자 화면 확인",
+    "openNote": "결과에서 R2 설정.md를 여세요.",
+    "tags": "태그",
+    "keep": "기존 메모 유지",
+    "apply": "병합 적용",
+    "albumTitle": "Davflare · 공유 앨범",
+    "sample": "수신자 화면 · 예시만 표시하며 공개 링크를 생성하지 않습니다.",
+    "workspace": "작업 공간",
+    "library": "북마크 라이브러리",
+    "night": "야간",
+    "finishPreview": "미리보기 종료",
+    "trip": "교토 여행",
+    "arashiyama": "아라시야마 ",
+    "walk": "도보 여행 안내",
+    "food": "맛집 지도",
+    "booking": "호텔 예약.pdf",
+    "edit": "선택 수정",
+    "visitor": "방문자 미리보기",
+    "finish": "완료",
+    "selected": "선택한 항목만 표시됩니다. 공개 링크는 생성되지 않았습니다.",
+    "private": "비공개 컬렉션 · 공유할 항목을 선택하세요.",
+    "items": {
+      "other": "항목 {count}개"
+    }
+  },
+  "topics": {
+    "cloudflare-r2-drive": {
+      "seo": "Cloudflare R2 개인 드라이브와 파일 공유",
+      "title": "Cloudflare R2 드라이브",
+      "intro": "비공개 R2 버킷에서 만료일과 암호를 설정해 공유하세요. 미리보기와 ZIP 다운로드도 지원합니다.",
+      "steps": [
+        "Workers에 R2를 BUCKET으로 바인딩합니다.",
+        "폴더를 올리고 공유 기한과 암호를 지정합니다.",
+        "시크릿 창에서 공개 범위를 확인합니다."
+      ],
+      "faq": [
+        [
+          "버킷을 공개해야 하나요?",
+          "비공개로 유지하세요. 다운로드 횟수를 제한하고 링크를 취소할 수 있습니다."
+        ],
+        [
+          "자체 서버도 되나요?",
+          "Docker Compose와 S3를 지원합니다. 조건부 쓰기와 멀티파트 업로드부터 확인하세요."
+        ]
+      ]
+    },
+    "obsidian-sync": {
+      "seo": "WebDAV로 Obsidian 동기화 및 노트 게시",
+      "title": "Obsidian 동기화",
+      "intro": "Remotely Save로 WebDAV에 보관함을 동기화하고 선택한 노트만 게시하세요.",
+      "steps": [
+        "보관함을 백업하고 /webdav/ 주소를 입력합니다.",
+        "기기별로 동기화하고 테스트 노트를 확인합니다.",
+        "게시용 SITES_HOST를 설정하고 이미지를 검토합니다."
+      ],
+      "faq": [
+        [
+          "다른 기기에서 보관함이 비어 있나요?",
+          "원격 기본 폴더를 일치시키고 첫 기기의 업로드를 완료하세요."
+        ],
+        [
+          "동기화하면 노트가 공개되나요?",
+          "게시는 별도 작업입니다. 공개할 링크와 이미지를 미리 확인하세요."
+        ]
+      ]
+    },
+    "webdav": {
+      "seo": "R2 또는 S3로 구축하는 WebDAV 서버",
+      "title": "WebDAV 연결",
+      "intro": "rclone이나 파일 관리자로 HTTPS를 통해 여러 기기에서 R2와 S3에 접근하세요.",
+      "steps": [
+        "설정에서 WebDAV를 켜고 URL 끝에 /webdav/ 를 붙입니다.",
+        "클라이언트에 계정 정보를 입력합니다.",
+        "테스트 파일을 만들고 웹에서 확인합니다."
+      ],
+      "faq": [
+        [
+          "어떤 주소를 쓰나요?",
+          "WebDAV 패널의 HTTPS 주소를 복사하세요. 공개 이미지 도메인은 사용할 수 없습니다."
+        ],
+        [
+          "413 오류가 뜨나요?",
+          "파일당 100 MB 미만이어야 합니다. 큰 파일은 웹에서 분할 업로드하세요."
+        ]
+      ]
+    },
+    "bookmark-manager": {
+      "seo": "WebDAV로 브라우저 북마크 동기화",
+      "title": "브라우저 북마크",
+      "intro": "Chrome에서 북마크를 저장하고 태그로 검색하세요. Davflare나 독립 WebDAV로 동기화할 수 있습니다.",
+      "steps": [
+        "일반판 또는 새 탭을 대체하는 버전을 설치합니다.",
+        "Davflare나 WebDAV에 연결합니다.",
+        "Alt+Shift+S로 저장하고 Alt+Shift+F로 검색합니다."
+      ],
+      "faq": [
+        [
+          "드라이브 없이 쓸 수 있나요?",
+          "로컬 모드는 현재 브라우저 프로필에 저장합니다. 기기 간 동기화에는 같은 WebDAV 폴더를 사용하세요."
+        ],
+        [
+          "Chrome 북마크도 바뀌나요?",
+          "라이브러리는 독립적입니다. 이전할 때는 HTML로, 메모와 태그는 JSON으로 내보내세요."
+        ]
+      ]
+    },
+    "image-hosting": {
+      "seo": "Cloudflare R2 이미지 호스팅과 PicGo 업로드",
+      "title": "Markdown 이미지",
+      "intro": "자신의 도메인에 이미지를 게시합니다. 화면 캡처나 PicGo로 업로드하고 공개 링크를 복사하세요.",
+      "steps": [
+        "별도 SITES_HOST를 지정하고 이미지 호스팅을 켭니다.",
+        "공개 가능한 이미지를 붙여넣습니다.",
+        "시크릿 창에서 Markdown 링크를 확인합니다."
+      ],
+      "faq": [
+        [
+          "어떤 도메인으로 전송하나요?",
+          "업로드는 드라이브, 공개 링크는 SITES_HOST를 사용합니다."
+        ],
+        [
+          "이미지를 보려면 로그인해야 하나요?",
+          "링크가 있는 누구나 볼 수 있습니다. 개인 사진은 일반 비공개 폴더에 저장하세요."
+        ]
+      ]
+    },
+    "mcp": {
+      "seo": "Claude와 Cursor에서 MCP로 파일 관리",
+      "title": "MCP와 AI 도우미",
+      "intro": "Claude 또는 Cursor에 MCP로 연결해 파일을 찾고 이동 전에 정리 계획을 확인하세요.",
+      "steps": [
+        "API 키와 MCP를 켜고 전용 키를 만듭니다.",
+        "신뢰할 수 있는 클라이언트에 설정을 가져오고 키를 보호합니다.",
+        "폴더의 PDF 이름과 크기를 나열해 달라고 요청합니다."
+      ],
+      "faq": [
+        [
+          "처음에는 어떻게 확인하나요?",
+          "예시 파일로 웹 화면과 대조한 후 변경을 승인하세요."
+        ],
+        [
+          "연결 하나만 끊으려면요?",
+          "클라이언트마다 다른 키를 쓰세요. 해당 키를 폐기하고 설정을 삭제하세요."
+        ]
+      ]
+    }
+  }
+}

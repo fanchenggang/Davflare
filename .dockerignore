@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/.env*
+**/.dev.vars*
+**/.wrangler*
+**/coverage*
+**/runtime
+redesign-artifacts
+dist-*
+build
+*.zip
+.davflare-*
