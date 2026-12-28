@@ -216,6 +216,18 @@ h1 {
   font-size: clamp(38px, 4.4vw, 65px);
   line-height: 1.2;
 }
+.hero h1 {
+  font-size: clamp(34px, 3.65vw, 55px);
+  line-height: 1.12;
+  hyphens: auto;
+}
+.hero h1:lang(zh), .hero h1:lang(ja), .hero h1:lang(ko) {
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.hero h1:lang(ko) {
+  word-break: keep-all;
+}
 em {
   font-style: normal;
 }

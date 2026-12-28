@@ -8,6 +8,8 @@ Cloudflare Workers と R2 で Davflare を運用し、WebDAV でファイルを�
 
 [公式サイト](https://davflare.com/ja/) · [デモ](https://davflare.com/ja/demo/) · [デプロイ手順](https://davflare.com/ja/deploy/) · [ダウンロード](https://github.com/fanchenggang/Davflare/releases/latest)
 
+**実践ガイド**　[R2 にデプロイ](https://davflare.com/ja/guides/deploy-cloudflare-workers/) · [rclone の接続](https://davflare.com/ja/guides/webdav-server/) · [Obsidian の同期](https://davflare.com/ja/guides/obsidian-remotely-save/) · [Chrome と Edge のブックマーク](https://davflare.com/ja/guides/webdav-bookmark-sync/) · [WebDAV のエラー](https://davflare.com/ja/guides/webdav-errors/)
+
 ## クイックスタート
 
 Git と Node.js 24 を用意し、プロジェクト直下で実行します。保存先は自分で選ぶ非公開のストレージです。保存やリクエストに料金が発生する場合があります。

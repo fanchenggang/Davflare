@@ -8,6 +8,8 @@ Betreibe Davflare mit Cloudflare Workers und R2. Synchronisiere Dateien über We
 
 [Website](https://davflare.com/de/) · [Demo](https://davflare.com/de/demo/) · [Installationsanleitung](https://davflare.com/de/deploy/) · [Download](https://github.com/fanchenggang/Davflare/releases/latest)
 
+**Anleitungen**　[R2 einrichten](https://davflare.com/de/guides/deploy-cloudflare-workers/) · [rclone verbinden](https://davflare.com/de/guides/webdav-server/) · [Obsidian synchronisieren](https://davflare.com/de/guides/obsidian-remotely-save/) · [Chrome- und Edge-Lesezeichen](https://davflare.com/de/guides/webdav-bookmark-sync/) · [WebDAV-Fehler](https://davflare.com/de/guides/webdav-errors/)
+
 ## Schnellstart
 
 Installiere Git und Node.js 24 und arbeite im Projektverzeichnis. Dateien bleiben im privaten Speicher deiner Wahl. Speicher und Anfragen können Kosten verursachen.

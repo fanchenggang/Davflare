@@ -5,8 +5,9 @@
     "demoIntro": "Dateien ansehen, Ordner teilen und gelöschte Dateien im Browser wiederherstellen. Kein Konto erforderlich.",
     "deployTitle": "Mit Cloudflare R2 oder Docker und S3 einrichten",
     "deployIntro": "Wähle Cloudflare Workers mit R2 oder betreibe Docker mit S3-kompatiblem Speicher auf deinem Server.",
-    "title": "Selbst gehosteter Cloud-Speicher für Cloudflare R2 und S3",
-    "intro": "Durchsuche Dateien und Lesezeichen gemeinsam, synchronisiere Obsidian über WebDAV und veröffentliche Ordner als Alben. Nutze Cloudflare R2 oder Docker mit S3.",
+    "heading": "Eigene Cloud für Dateien und Lesezeichen",
+    "title": "Eigene Cloud und Lesezeichen auf Cloudflare R2 oder S3",
+    "intro": "Betreibe Davflare auf Cloudflare R2 oder mit Docker und S3. Durchsuche Dateien und Lesezeichen, synchronisiere Obsidian per WebDAV und teile Alben. Demo ohne Konto.",
     "tryDemo": "Demo starten",
     "selfHost": "Selbst hosten",
     "extension": "Browsererweiterung",
@@ -19,7 +20,7 @@
     "readGuide": "Anleitung lesen",
     "allFeatures": "Alle Funktionen",
     "license": "QUELLOFFEN · MIT-LIZENZ",
-    "hero": "Deine eigene|Cloud.",
+    "hero": "Deine eigene Cloud.",
     "sandbox": "Ohne Anmeldung. Demodateien bleiben in diesem Tab.",
     "workflow": "Ablauf testen",
     "collection": "Sammlung teilen",
@@ -149,7 +150,7 @@
   },
   "topics": {
     "cloudflare-r2-drive": {
-      "seo": "Cloud-Speicher mit Cloudflare R2 · Funktionen",
+      "seo": "Dateien auf Cloudflare R2 speichern und teilen",
       "title": "Cloud-Speicher mit Cloudflare R2",
       "intro": "Teile Dateien aus einem privaten Bucket mit Ablaufdatum, Zugangscode, Vorschau und ZIP-Download.",
       "steps": [
@@ -169,7 +170,7 @@
       ]
     },
     "obsidian-sync": {
-      "seo": "Obsidian synchronisieren · Funktionen",
+      "seo": "Obsidian per WebDAV synchronisieren und Notizen veröffentlichen",
       "title": "Obsidian synchronisieren",
       "intro": "Gleiche deinen Tresor mit Remotely Save über WebDAV ab und veröffentliche ausgewählte Notizen.",
       "steps": [
@@ -189,7 +190,7 @@
       ]
     },
     "webdav": {
-      "seo": "WebDAV einrichten · Funktionen",
+      "seo": "Eigener WebDAV-Server mit R2 oder S3",
       "title": "WebDAV einrichten",
       "intro": "Greife mit rclone oder einem Dateimanager über HTTPS von mehreren Geräten auf R2 oder S3 zu.",
       "steps": [
@@ -209,7 +210,7 @@
       ]
     },
     "bookmark-manager": {
-      "seo": "Lesezeichen im Browser · Funktionen",
+      "seo": "Browser-Lesezeichen per WebDAV abgleichen",
       "title": "Lesezeichen im Browser",
       "intro": "Speichere, markiere und durchsuche Links in Chrome. Synchronisiere sie über Davflare oder WebDAV.",
       "steps": [
@@ -229,7 +230,7 @@
       ]
     },
     "image-hosting": {
-      "seo": "Bilder für Markdown · Funktionen",
+      "seo": "Bilder mit PicGo auf Cloudflare R2 hosten",
       "title": "Bilder für Markdown",
       "intro": "Veröffentliche Bilder unter eigener Domain. Füge Screenshots ein oder nutze PicGo und kopiere die öffentliche Adresse.",
       "steps": [
@@ -249,7 +250,7 @@
       ]
     },
     "mcp": {
-      "seo": "KI-Assistenten über MCP · Funktionen",
+      "seo": "Dateien mit Claude und Cursor per MCP verwalten",
       "title": "KI-Assistenten über MCP",
       "intro": "Verbinde Claude oder Cursor über MCP. Suche Dateinamen und prüfe Vorschläge vor dem Verschieben.",
       "steps": [

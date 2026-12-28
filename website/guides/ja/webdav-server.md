@@ -1,4 +1,4 @@
-# WebDAV サーバーと rclone の設定
+# rclone で WebDAV に接続して転送を確認する
 
 Davflare で WebDAV を有効にし、rclone で往復テストを行います。
 
@@ -24,3 +24,7 @@ rclone cat davflare:davflare-check.txt
 ## エラー時
 
 `401` は認証、`404` はパスと機能設定を確認します。`413` で 100 MB 以上の場合はウェブ版から分割送信します。`507` は容量と保留中の転送を確認します。
+
+## 読み取った内容を照合する
+
+上の例は POSIX シェル用です。`rclone cat` で `Davflare WebDAV test` と表示されます。内容が違う場合は書き込みを止め、パスを確認してください。[動作記録](https://github.com/fanchenggang/Davflare/blob/main/docs/webdav-clients.md)では rclone 1.75.2 とローカル環境で中国語のファイル名と 1 MiB のバイナリを確認しました。マウントは別途確認が必要です。

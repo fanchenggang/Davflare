@@ -1,4 +1,4 @@
-# Sync browser bookmarks over WebDAV
+# Sync a bookmark library across Chrome and Edge with WebDAV
 
 Keep saved pages, tags and notes in the same Davflare library on two computers. You can also use an existing compatible WebDAV account.
 
@@ -22,3 +22,7 @@ Press `Alt+Shift+S` on a public page and add a test tag. On the second computer,
 ## Resolve offline edits
 
 The extension syncs its own library. Back up and import existing Chrome bookmarks if needed. After an outage, check offline saves. If an edit conflicts, reload the remote version and compare it with your draft before saving again.
+
+## Connect Edge to the same library
+
+Open `edge://extensions/`, enable developer mode and load the unpacked folder. Save one link in Chrome, wait for upload, then open the extension in Edge. If the library is empty, compare the connection mode, host permission and folder before importing any backup. Check the extension library separately from the native favorites bar.

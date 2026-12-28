@@ -8,6 +8,8 @@
 
 [官方網站](https://davflare.com/zh-tw/) · [線上體驗](https://davflare.com/zh-tw/demo/) · [部署指南](https://davflare.com/zh-tw/deploy/) · [下載](https://github.com/fanchenggang/Davflare/releases/latest)
 
+**操作教學**　[部署 R2](https://davflare.com/zh-tw/guides/deploy-cloudflare-workers/) · [連接 rclone](https://davflare.com/zh-tw/guides/webdav-server/) · [同步 Obsidian](https://davflare.com/zh-tw/guides/obsidian-remotely-save/) · [Chrome 與 Edge 書籤](https://davflare.com/zh-tw/guides/webdav-bookmark-sync/) · [WebDAV 疑難排解](https://davflare.com/zh-tw/guides/webdav-errors/)
+
 ## 快速開始
 
 請準備 Git 和 Node.js 24，並在專案根目錄執行命令。檔案保存在你選擇的私人儲存空間。儲存和請求可能產生費用。

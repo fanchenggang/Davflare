@@ -1,4 +1,4 @@
-# Obsidian-Notizen als Wissensdatenbank veröffentlichen
+# Alternative zu Obsidian Publish auf dem eigenen Server
 
 Erstelle eine öffentliche Website mit Verweisen und Bildern aus ausgewählten Markdown-Dateien.
 
@@ -17,3 +17,7 @@ Wähle die Notizen, eine Dokumentationsseite, einen Pfadnamen und ein Design. Pr
 ## Aktualisieren
 
 Teste im privaten Fenster Inhaltsverzeichnis, beide Notizen, Rückverweise und Bilder. Die Synchronisierung aktualisiert nur den Speicher. Veröffentliche Änderungen anschließend erneut.
+
+## Umfang prüfen
+
+Lass eine Testnotiz außerhalb der Auswahl. Ändere einen Satz in einer öffentlichen Notiz und vergleiche nach dem Abgleich Laufwerk und Webseite. Nach der erneuten Veröffentlichung sollte der neue Satz sichtbar sein und die Testnotiz im Verzeichnis fehlen.

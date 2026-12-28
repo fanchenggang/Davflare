@@ -6,7 +6,7 @@
 
 ### Seven-language review
 
-Run `npm run test:site:i18n` from the repository root. The review build writes 140 pages to `redesign-artifacts/i18n/site/` and checks locale navigation, SEO, path prefixes, guide anchors, clipboard failure and the four interactive demos in JSDOM. Serve that directory over loopback for browser review. The release build follows `released` and writes the same 140 pages to `dist-site/`. The five new README files link to their intended public URLs. Publish those links only after the corresponding website and sponsor routes are available.
+Run `npm run test:site:i18n` from the repository root. The review build writes 168 pages to `redesign-artifacts/i18n/site/` and checks locale navigation, SEO, path prefixes, guide anchors, clipboard failure and the four interactive demos in JSDOM. Serve that directory over loopback for browser review. The release build follows `released` and writes the same 168 pages to `dist-site/`. The five new README files link to their intended public URLs. Publish those links only after the corresponding website and sponsor routes are available.
 
 Translations are in `website/locales/`. Only the active language's demo dictionary is embedded. English and Simplified Chinese retain the shared bilingual PDF. The other five examples are in `website/samples/`. Regenerate samples with `python website/sample-pdf.py` on Windows with ReportLab and the listed fonts. Review the resulting PDFs visually before committing them.
 
@@ -60,15 +60,17 @@ The site imports the release list from `shared/i18n/locales.mjs`. After reviewin
 
 Install dependencies with `npm ci` from the repository root. Run `npm run build:site` and then `node website/check.mjs`. The second command checks the built sitemap, titles, descriptions, canonical URLs, language pairs, structured data, links, anchors and assets. The separate lockfile in `website/` lets Workers Builds and the manual Pages workflow install only the Markdown renderer. Leave automatic dependency installation enabled for the website root.
 
-Add Markdown files with matching filenames under each language in `website/guides/`. Start with one plain-text H1, a plain-text summary paragraph and H2 sections, separated by blank lines. Register the slug, feature and icon in `website/guides.mjs`. The first entry for each feature receives its main guide link. Each build generates all seven indexes, tables of contents, related links and sitemap entries. Keep assets and links relative so the Pages subpath preview works.
+Add Markdown files with matching filenames under each language in `website/guides/`. Start with one plain-text H1, a plain-text summary paragraph and H2 sections, separated by blank lines. Register the slug, feature and icon in `website/content.mjs`. The first entry for each feature receives its main guide link. Each build generates all seven indexes, tables of contents, related links and sitemap entries. Keep assets and links relative so the Pages subpath preview works.
 
 ### Search console and domain settings
 
 - For URL-prefix verification, set the public meta tag content in the Workers **build environment** as `GOOGLE_SITE_VERIFICATION` or `BING_SITE_VERIFICATION`. Rebuild and verify the root homepage. Domain verification via DNS can also be used. Never put an account credential here.
 - Submit `https://davflare.com/sitemap.xml` to the verified properties after publishing. Inspect the homepages and a translated guide pair. Compare non-brand impressions and clicks by page and language over the next 28 days.
-- The canonical host is `davflare.com`. In Cloudflare Single Redirects, match `http.host eq "www.davflare.com"` and redirect to `concat("https://davflare.com", http.request.uri.path)` with status 301 and query preservation enabled. Check a nested guide path with a query. Keep the apex sponsor route on its dedicated Worker. Static [asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) do not match source domains.
+- The canonical host is `davflare.com`. In Cloudflare Single Redirects, match `(http.host eq "www.davflare.com") or (http.host eq "davflare.com" and not ssl)` and redirect to `concat("https://davflare.com", http.request.uri.path)` with status 301 and query preservation enabled. Check a nested guide path with a query. Keep the apex sponsor route on its dedicated Worker. Static [asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) do not match source domains.
 
 ## Anonymous product site counts
+
+For guide articles, the build emits a fixed page ID such as `guide:webdav-server` from the shared catalog. The report shows views and clicks by guide across languages. Historical `guide` totals and guide index visits are included only in overall and language totals. These counts include all traffic sources. Use Search Console separately for search performance.
 
 Only the two official website hosts send events. A request contains three enum values, `page`, `event` and `language`. No credentials or referrer are sent. The site stores UTC daily totals in the `DailyCounts` SQLite Durable Object. It does not store IP addresses, cookies, raw request bodies, file names, URLs or search terms. Older totals are pruned on the next write after 90 full days. Keep request logging off and review any account-level logging separately. A disabled or unavailable counter cannot block navigation.
 

@@ -5,8 +5,9 @@
     "demoIntro": "直接在浏览器里预览文件、模拟分享、还原误删的文件。无需注册。",
     "deployTitle": "部署自建网盘，支持 Cloudflare R2 和 Docker",
     "deployIntro": "可以用 Cloudflare Workers 和 R2 免服务器部署，也可以在自己的服务器上用 Docker 连接 S3 兼容存储。",
-    "title": "开源自建网盘，支持 Cloudflare R2、WebDAV 和书签同步",
-    "intro": "在同一个工作台找文件和书签，用 WebDAV 同步笔记，把文件夹发布成相册。可用 Cloudflare R2 自建，或用 Docker 连接 S3。",
+    "heading": "开源自建网盘与书签管理工具",
+    "title": "开源自建网盘与书签管理，支持 Cloudflare R2 和 S3",
+    "intro": "用 Cloudflare R2 或 Docker 和 S3 搭建个人网盘。一起搜索文件和书签，用 WebDAV 同步 Obsidian 笔记，分享带提取码的相册。无需注册即可体验。",
     "tryDemo": "在线体验",
     "selfHost": "自建网盘",
     "extension": "浏览器扩展",
@@ -19,7 +20,7 @@
     "readGuide": "查看教程",
     "allFeatures": "全部功能",
     "license": "开源自托管  ·  MIT 许可",
-    "hero": "你的个人云，|自己掌控。",
+    "hero": "你的个人云，自己掌控。",
     "sandbox": "免注册体验，演示文件仅保留在当前标签页。",
     "workflow": "体验场景",
     "collection": "体验主题集合",
@@ -188,7 +189,7 @@
       ]
     },
     "webdav": {
-      "seo": "自建 WebDAV 服务与 rclone 挂载",
+      "seo": "用 R2 或 S3 自建 WebDAV 服务器",
       "title": "WebDAV 挂载",
       "intro": "把 R2 或 S3 上的文件接入桌面文件管理器、rclone 和同步工具，通过 HTTPS 在多台设备访问自己的网盘。",
       "steps": [

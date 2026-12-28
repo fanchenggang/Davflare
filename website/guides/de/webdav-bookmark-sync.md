@@ -1,4 +1,4 @@
-# Browser-Lesezeichen über WebDAV synchronisieren
+# Lesezeichen in Chrome und Edge per WebDAV synchronisieren
 
 Teile Lesezeichen, Schlagwörter und Notizen zwischen zwei Rechnern mit Davflare oder WebDAV.
 
@@ -19,3 +19,7 @@ Speichere mit `Alt+Shift+S` eine öffentliche Seite mit Schlagwort. Suche sie am
 ## Offline bearbeiten
 
 Die Erweiterung nutzt eine eigene Bibliothek. Sichere Chrome-Lesezeichen vor dem Import. Prüfe offene Änderungen nach der Verbindung. Lade bei Konflikten den Serverstand und vergleiche ihn vor dem Speichern mit dem Entwurf.
+
+## Dieselbe Bibliothek in Edge öffnen
+
+Aktiviere in `edge://extensions/` den Entwicklermodus und lade den entpackten Ordner. Warte nach dem Speichern in Chrome auf den Upload. Öffne die Erweiterung in Edge. Bei leerer Liste prüfe vor dem Import Modus, Websitezugriff und Ordner. Die integrierten Favoriten bleiben unverändert.

@@ -63,7 +63,7 @@ export function validateDocs() {
     const path = "website/locales/" + id + ".json";
     const copy = parseLocale(read(path), path);
     validateCopy(copy, english, id);
-    assert.equal(copy.site.hero.split("|").length, 2);
+    assert.ok(!copy.site.hero.includes("|"), id + " obsolete line break");
     for (const dir of ["", "extension/"]) {
       const filename = dir + name(id);
       const markdown = read(filename);

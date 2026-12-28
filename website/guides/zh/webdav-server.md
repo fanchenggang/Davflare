@@ -1,4 +1,4 @@
-# 自建 WebDAV 服务并用 rclone 连接
+# rclone 配置 WebDAV 与文件读写验证
 
 在已有的 Davflare 网盘上启用 WebDAV，用 rclone 读写一份测试文件。使用 Workers 和 R2 时无需另外维护一台服务器。
 
@@ -24,3 +24,7 @@ rclone cat davflare:davflare-check.txt
 ## 识别常见错误
 
 `401` 时核对凭据，`404` 时确认功能开关和路径。`413` 表示请求体过大，单个文件达到 100 MB 时请改用网页版分片上传。若收到 `507`，检查存储容量和未完成的上传。
+
+## 核对回读结果
+
+上面的命令适用于 POSIX Shell。`rclone cat` 应输出 `Davflare WebDAV test`。能列出文件但正文不符时，先核对远端目录，暂停写入。[客户端实测表](https://github.com/fanchenggang/Davflare/blob/main/docs/webdav-clients.zh-CN.md)记录了 rclone 1.75.2 在本地实例读写中文文件名和 1 MiB 二进制文件的结果。挂载网络盘需要另行验证。

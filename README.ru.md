@@ -8,6 +8,8 @@
 
 [Официальный сайт](https://davflare.com/ru/) · [Демонстрация](https://davflare.com/ru/demo/) · [Инструкция](https://davflare.com/ru/deploy/) · [Скачать](https://github.com/fanchenggang/Davflare/releases/latest)
 
+**Руководства**　[Запуск на R2](https://davflare.com/ru/guides/deploy-cloudflare-workers/) · [Подключение rclone](https://davflare.com/ru/guides/webdav-server/) · [Синхронизация Obsidian](https://davflare.com/ru/guides/obsidian-remotely-save/) · [Закладки Chrome и Edge](https://davflare.com/ru/guides/webdav-bookmark-sync/) · [Ошибки WebDAV](https://davflare.com/ru/guides/webdav-errors/)
+
 ## Быстрый старт
 
 Установите Git и Node.js 24 и выполняйте команды в корне проекта. Данные хранятся в выбранном вами закрытом хранилище. Хранение и запросы могут быть платными.

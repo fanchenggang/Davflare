@@ -1,4 +1,4 @@
-# Set up a WebDAV server and connect rclone
+# Configure rclone for WebDAV and verify file transfers
 
 Enable WebDAV on Davflare and test a round trip with rclone. A Workers and R2 deployment needs no separate WebDAV machine.
 
@@ -24,3 +24,7 @@ rclone cat davflare:davflare-check.txt
 ## Interpret errors
 
 For `401`, check credentials. For `404`, check the WebDAV switch and path. A `413` means the request is too large. Use chunked uploads in the web app for files of 100 MB or more. For `507`, inspect the storage limit and pending uploads.
+
+## Check the downloaded contents
+
+In a POSIX shell, `rclone cat` should print `Davflare WebDAV test`. If the name appears but the text differs, check the remote path before writing again. The [client tests](https://github.com/fanchenggang/Davflare/blob/main/docs/webdav-clients.md) covered Chinese filenames and a 1 MiB binary with rclone 1.75.2 on a local instance. The desktop mount is a separate step.

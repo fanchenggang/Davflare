@@ -5,8 +5,9 @@
     "demoIntro": "登録なしで、ブラウザーからファイルのプレビュー、フォルダーの共有、削除したファイルの復元を試せます。",
     "deployTitle": "Cloudflare R2 または Docker と S3 でデプロイ",
     "deployIntro": "Cloudflare Workers と R2、または自分のサーバーで Docker と S3 互換ストレージを利用できます。",
-    "title": "Cloudflare R2 と S3 に対応したセルフホスト型ドライブ",
-    "intro": "ファイルとブックマークの横断検索、WebDAV による Obsidian の同期、フォルダーのアルバム公開に対応。Cloudflare R2 または Docker と S3 で運用できます。",
+    "heading": "自分で運用するクラウドとブックマーク管理",
+    "title": "Cloudflare R2・S3 対応の自前のクラウドとブックマーク管理",
+    "intro": "Cloudflare R2 または Docker と S3 で運用。ファイルとブックマークの横断検索、WebDAV での Obsidian 同期、アルバム共有を登録なしのデモで体験できます。",
     "tryDemo": "デモを試す",
     "selfHost": "自分で運用する",
     "extension": "ブラウザー拡張機能",
@@ -19,7 +20,7 @@
     "readGuide": "ガイドを読む",
     "allFeatures": "すべての機能",
     "license": "オープンソース · MIT ライセンス",
-    "hero": "自分だけの|クラウドを。",
+    "hero": "自分だけのクラウドを。",
     "sandbox": "登録不要。デモのファイルはこのタブ内にのみ保存されます。",
     "workflow": "使い方を試す",
     "collection": "選んだ項目だけを共有",
@@ -148,7 +149,7 @@
   },
   "topics": {
     "cloudflare-r2-drive": {
-      "seo": "Cloudflare R2 ドライブ · 機能",
+      "seo": "Cloudflare R2 でファイルを保存・共有",
       "title": "Cloudflare R2 ドライブ",
       "intro": "非公開バケットから期限やパスコード付きで共有。プレビューや ZIP ダウンロードもできます。",
       "steps": [
@@ -168,7 +169,7 @@
       ]
     },
     "obsidian-sync": {
-      "seo": "Obsidian の同期 · 機能",
+      "seo": "WebDAV で Obsidian を同期してノートを公開",
       "title": "Obsidian の同期",
       "intro": "Remotely Save で WebDAV に保管庫を同期し、選んだノートだけを公開します。",
       "steps": [
@@ -188,7 +189,7 @@
       ]
     },
     "webdav": {
-      "seo": "WebDAV 接続 · 機能",
+      "seo": "R2・S3 対応の自前の WebDAV サーバー",
       "title": "WebDAV 接続",
       "intro": "rclone やファイルマネージャーから HTTPS で R2 や S3 のファイルを操作できます。",
       "steps": [
@@ -208,7 +209,7 @@
       ]
     },
     "bookmark-manager": {
-      "seo": "ブラウザーのブックマーク · 機能",
+      "seo": "ブラウザーのブックマークを WebDAV で同期",
       "title": "ブラウザーのブックマーク",
       "intro": "Chrome で保存、タグ付け、検索を行い、Davflare または WebDAV で同期します。",
       "steps": [
@@ -228,7 +229,7 @@
       ]
     },
     "image-hosting": {
-      "seo": "Markdown 画像 · 機能",
+      "seo": "Cloudflare R2 と PicGo で画像を公開",
       "title": "Markdown 画像",
       "intro": "自分のドメインで画像を公開。貼り付けや PicGo でアップロードし、URL をコピーできます。",
       "steps": [
@@ -248,7 +249,7 @@
       ]
     },
     "mcp": {
-      "seo": "MCP と AI アシスタント · 機能",
+      "seo": "MCP で Claude や Cursor からファイルを管理",
       "title": "MCP と AI アシスタント",
       "intro": "Claude や Cursor を MCP で接続し、ファイル名を検索。移動の前に整理案を確認できます。",
       "steps": [

@@ -19,3 +19,7 @@ Enable image hosting in Settings. Paste a screenshot suitable for publication an
 ## Diagnose broken links
 
 Uploads go to `/api/images` on the drive. Public URLs look like `https://images.example.com/i/{id}`. For upload errors, check the key and image hosting switch. For a public 404, verify that the image domain reaches the same Worker and matches `SITES_HOST`.
+
+## Check a Markdown preview
+
+Paste the returned image link into a new note and preview it on a second device. A local file path works only on the sender. If the URL works privately but the preview fails, check the editor’s remote image policy.

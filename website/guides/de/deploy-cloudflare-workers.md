@@ -25,3 +25,7 @@ Prüfe unter `/#/setup` Lese- und Schreibzugriffe sowie WebDAV. Teile einen Test
 ## Fehler bei der Einrichtung
 
 Bei Speicherfehlern prüfe den Namen der Bindung und den tatsächlichen Bucket. Hat der Assistent die Secrets übersprungen, trage beide in den Worker-Einstellungen ein und veröffentliche erneut. Sichere bestehende Pages-Projekte vor der [Migration](https://github.com/fanchenggang/Davflare/blob/main/docs/deploy.md).
+
+## Vor dem Import
+
+Lade eine kleine Textdatei hoch, benenne sie um und vergleiche nach dem Download den Inhalt. Teste die widerrufene Freigabe in einem neuen privaten Fenster. Ist sie erreichbar, prüfe den Link. Beachte vor dem Import die [R2-Limits](../r2-storage-costs/).

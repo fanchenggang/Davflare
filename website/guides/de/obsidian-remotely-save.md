@@ -1,4 +1,4 @@
-# Obsidian mit WebDAV und Remotely Save synchronisieren
+# Obsidian auf PC und Handy mit Remotely Save und WebDAV abgleichen
 
 Sichere deine Notizen. Prüfe die Übertragung zwischen Rechner und Telefon mit einer Notiz und einem Bild.
 
@@ -19,3 +19,7 @@ Synchronisiere `sync-test.md` mit Bild vollständig. Erstelle am zweiten Gerät 
 ## Notizen fehlen
 
 Vergleiche die tatsächlichen Zielordner. Bei `413` müssen Dateien kleiner als 100 MB sein. Überspringe größere Anhänge und sichere sie separat. Auch Löschungen können synchronisiert werden.
+
+## Die Notiz kommt ohne Bild an
+
+Lies im Quellmodus den Anhangspfad ab. Vergleiche ihn im Weblaufwerk einschließlich Großschreibung. Fehlt das Bild dort, prüfe Größe und Filter am Sender. Ist es vorhanden, prüfe Vault und Anhangsordner am Ziel und starte einen einzelnen Abgleich.

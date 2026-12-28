@@ -1,4 +1,4 @@
-# Publish selected Obsidian notes as a knowledge base
+# A self-hosted alternative to Obsidian Publish for selected notes
 
 Turn synced Markdown notes into a public site with navigation, backlinks and images while keeping the rest of your vault private.
 
@@ -17,3 +17,7 @@ Select the Markdown notes to publish, choose the documentation site option, ente
 ## Check and update the site
 
 Open the public URL in a private window. Follow the index to the first note, navigate to the second and inspect the backlinks and images. Sync updates the files in the drive. Publish again when you want those changes to appear on the site.
+
+## Verify the publication boundary
+
+Leave a sample note outside the selection. Change one sentence in a public note, sync and compare the drive copy with the public page. Republish and verify the new sentence appears while the excluded note stays out of the index.

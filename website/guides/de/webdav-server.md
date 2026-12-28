@@ -1,4 +1,4 @@
-# WebDAV und rclone einrichten
+# rclone für WebDAV einrichten und Übertragungen prüfen
 
 Prüfe mit rclone, ob sich Dateien über Davflare senden und wieder lesen lassen.
 
@@ -24,3 +24,7 @@ rclone cat davflare:davflare-check.txt
 ## Fehler beheben
 
 Prüfe bei `401` den Zugang, bei `404` den Pfad und die WebDAV-Funktion. Nutze bei `413` für Dateien ab 100 MB den mehrteiligen Webupload. Prüfe bei `507` Limit und offene Uploads.
+
+## Dateiinhalt vergleichen
+
+In einer POSIX-Shell sollte `rclone cat` den Text `Davflare WebDAV test` ausgeben. Prüfe bei Abweichungen vor dem nächsten Schreiben den Pfad. Der [lokale Test](https://github.com/fanchenggang/Davflare/blob/main/docs/webdav-clients.md) mit rclone 1.75.2 umfasste chinesische Dateinamen und eine Binärdatei von 1 MiB. Prüfe das Einhängen separat.

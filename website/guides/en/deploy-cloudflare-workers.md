@@ -24,3 +24,7 @@ Share a folder with a passcode and expiry date. Open the link in a private windo
 ## Diagnose a failed check
 
 For sign-in problems, check the secrets in the deployed environment. For storage failures, check both binding and bucket names before writing data. Back up existing Pages deployments before following the [migration steps](https://github.com/fanchenggang/Davflare/blob/main/docs/deploy.md).
+
+## Before adding real data
+
+Upload a small text file, rename it, then download it and compare the text. Reopen the revoked share in a fresh private window. If it still opens, check which link you revoked. Review [R2 usage and limits](../r2-storage-costs/) before importing your library.

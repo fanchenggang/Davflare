@@ -41,6 +41,8 @@ If Davflare helps you find files or organize your library, give it a **Star** on
 
 </details>
 
+**Practical guides**　[Deploy on R2](https://davflare.com/guides/deploy-cloudflare-workers/) · [Connect rclone](https://davflare.com/guides/webdav-server/) · [Sync Obsidian](https://davflare.com/guides/obsidian-remotely-save/) · [Chrome and Edge bookmarks](https://davflare.com/guides/webdav-bookmark-sync/) · [WebDAV errors](https://davflare.com/guides/webdav-errors/)
+
 ## Drive
 
 - **Manage files** — Drag in files and folders, upload large files in chunks, search by filename and filter by type, size or date. Preview images, audio, video, PDFs and text in the browser.

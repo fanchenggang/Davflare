@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGuide } from "./guides.mjs";
+import { guideSlugs, parseGuide } from "./guides.mjs";
 import { readFileSync } from "node:fs";
 import { ids, locales, sitePath } from "../shared/i18n/resolve.mjs";
 import { dictionary } from "./locale.mjs";
@@ -24,10 +24,16 @@ test("catalog checks reject duplicate keys, missing translations, copied prose a
 });
 
 for (const id of ids) {
-  test(id + " README links to a usable deployment guide", () => {
+  test(id + " README links to localized tutorials and a usable deployment guide", () => {
     const filename = id === "en" ? "README.md" : "README." + locales[id].tag + ".md";
-    const file = "website/guides/" + id + "/deploy-cloudflare-workers.md";
     const readme = readFileSync(filename, "utf8");
+    const publicGuides = [...readme.matchAll(/\]\(https:\/\/davflare\.com(\/[^)]*?guides\/[^/)]*\/)\)/g)]
+      .map(match => match[1]);
+    const known = guideSlugs.map(slug => sitePath(id, slug + "/"));
+    for (const path of publicGuides) assert.ok(known.includes(path), filename + " → " + path);
+    for (const guide of ["deploy-cloudflare-workers", "obsidian-remotely-save", "webdav-server", "webdav-bookmark-sync", "webdav-errors"])
+      assert.ok(publicGuides.includes(sitePath(id, "guides/" + guide + "/")), filename + " missing " + guide);
+    const file = "website/guides/" + id + "/deploy-cloudflare-workers.md";
     assert.ok(readme.includes("](" + file + ")"), filename);
     const guide = parseGuide(readFileSync(file, "utf8"), file);
     assert.ok(guide.toc.length >= 3, file);

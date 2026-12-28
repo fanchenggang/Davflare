@@ -96,6 +96,14 @@ for (const [url, doc] of pages) {
   assert.equal(doc.documentElement.lang, locales[lang].tag);
   assert.equal(doc.querySelectorAll("h1").length, 1, url);
   assert.ok(get("h1").textContent.trim(), url);
+  const copy = dictionary(lang);
+  if (!suffix) {
+    assert.equal(get("h1").textContent, copy.site.heading);
+    assert.equal(get(".hero p").textContent, copy.site.intro);
+    assert.equal(get('.related a[href$="/guides/webdav-server/"]').href, home + "guides/webdav-server/");
+  }
+  const feature = copy.topics[suffix.slice(0, -1)];
+  if (feature) assert.equal(get("h1").textContent, feature.seo);
   assert.equal(get('link[rel="canonical"]').href, url);
   assert.equal(doc.querySelectorAll("link[hreflang]").length, languages.length + 1);
   assert.equal(get('link[hreflang="x-default"]').href, root + suffix);
@@ -115,6 +123,9 @@ for (const [url, doc] of pages) {
   const description = get('meta[name="description"]').content;
   assert.ok(doc.title && !titles.has(doc.title), doc.title);
   assert.ok(description && !descriptions.has(description), description);
+  assert.equal(get('meta[property="og:description"]').content, description);
+  assert.doesNotMatch(doc.title + description, /&(?:amp|lt|gt|quot|#39);/, url);
+  assert.equal(doc.querySelector('meta[name="robots" i][content*="noindex" i]'), null, url);
   titles.add(doc.title);
   descriptions.add(description);
   assert.equal(get('meta[property="og:title"]').content, doc.title);
@@ -139,6 +150,7 @@ for (const [url, doc] of pages) {
     );
     assert.deepEqual(links.sort(), urls.filter((u) => u.startsWith(guides) && u !== guides).sort());
   } else if (url.startsWith(guides)) {
+    assert.equal(doc.body.dataset.page, "guide:" + url.slice(guides.length, -1));
     assert.equal(page["@type"], "TechArticle");
     assert.equal(page.headline, get("h1").textContent);
     assert.equal(get(".support a").href, root + "sponsor/?lang=" + lang);

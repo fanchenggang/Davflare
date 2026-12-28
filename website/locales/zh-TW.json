@@ -5,8 +5,9 @@
     "demoIntro": "在瀏覽器預覽檔案、分享資料夾或還原誤刪的檔案，無須註冊。",
     "deployTitle": "透過 Cloudflare R2 或 Docker 和 S3 部署",
     "deployIntro": "選用 Cloudflare Workers 與 R2，或以 Docker 連接相容於 S3 的儲存空間。",
-    "title": "支援 Cloudflare R2 和 S3 的開源雲端硬碟",
-    "intro": "在同一處搜尋檔案與書籤、用 WebDAV 同步 Obsidian 筆記，還能將資料夾發布成相簿。可用 Cloudflare R2 自架，或以 Docker 搭配 S3。",
+    "heading": "開源自架雲端硬碟與書籤管理工具",
+    "title": "自架雲端硬碟與書籤管理，支援 Cloudflare R2 和 S3",
+    "intro": "用 Cloudflare R2 或 Docker 搭配 S3 架設個人雲端硬碟。一次搜尋檔案與書籤，透過 WebDAV 同步 Obsidian 筆記，分享相簿。免註冊即可試用。",
     "tryDemo": "線上體驗",
     "selfHost": "自行部署",
     "extension": "瀏覽器擴充功能",
@@ -19,7 +20,7 @@
     "readGuide": "閱讀指南",
     "allFeatures": "所有功能",
     "license": "開放原始碼 · MIT 授權",
-    "hero": "你的私有雲，|由你掌握。",
+    "hero": "你的私有雲，由你掌握。",
     "sandbox": "無須註冊，示範檔案僅存於此分頁。",
     "workflow": "體驗操作",
     "collection": "分享精選集合",
@@ -148,7 +149,7 @@
   },
   "topics": {
     "cloudflare-r2-drive": {
-      "seo": "Cloudflare R2 雲端硬碟 · 功能",
+      "seo": "用 Cloudflare R2 自架雲端硬碟與分享檔案",
       "title": "Cloudflare R2 雲端硬碟",
       "intro": "用 Workers 管理私有 R2 儲存貯體，設定分享期限與密碼，讓收件者預覽檔案或下載 ZIP。",
       "steps": [
@@ -168,7 +169,7 @@
       ]
     },
     "obsidian-sync": {
-      "seo": "Obsidian 同步 · 功能",
+      "seo": "透過 WebDAV 同步 Obsidian 與發布筆記",
       "title": "Obsidian 同步",
       "intro": "使用 Remotely Save 透過 WebDAV 同步筆記庫，選取部分筆記發布成網站。",
       "steps": [
@@ -188,7 +189,7 @@
       ]
     },
     "webdav": {
-      "seo": "WebDAV 連線 · 功能",
+      "seo": "用 R2 或 S3 自架 WebDAV 伺服器",
       "title": "WebDAV 連線",
       "intro": "以 HTTPS 連接 rclone、檔案管理員或同步工具，跨裝置存取 R2 或 S3。",
       "steps": [
@@ -208,7 +209,7 @@
       ]
     },
     "bookmark-manager": {
-      "seo": "瀏覽器書籤 · 功能",
+      "seo": "自架書籤管理與 WebDAV 跨瀏覽器同步",
       "title": "瀏覽器書籤",
       "intro": "在 Chrome 儲存、標記與搜尋書籤，透過 Davflare 或獨立 WebDAV 同步。",
       "steps": [
@@ -228,7 +229,7 @@
       ]
     },
     "image-hosting": {
-      "seo": "Markdown 圖片 · 功能",
+      "seo": "Cloudflare R2 圖床與 PicGo 上傳",
       "title": "Markdown 圖片",
       "intro": "以自己的網域代管圖片。貼上螢幕截圖或用 PicGo 上傳，複製公開網址。",
       "steps": [
@@ -248,7 +249,7 @@
       ]
     },
     "mcp": {
-      "seo": "MCP 與 AI 助手 · 功能",
+      "seo": "用 Claude 和 Cursor 透過 MCP 管理檔案",
       "title": "MCP 與 AI 助手",
       "intro": "用 MCP 連接 Claude 或 Cursor，搜尋檔名並在移動前檢視建議。",
       "steps": [

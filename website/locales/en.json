@@ -5,8 +5,9 @@
     "demoIntro": "Preview files, share a folder and restore a deleted file in your browser. No account required.",
     "deployTitle": "Deploy with Cloudflare R2 or Docker and S3",
     "deployIntro": "Choose Cloudflare Workers with R2 or Docker with S3-compatible storage.",
-    "title": "Self-hosted cloud drive for Cloudflare R2 and S3",
-    "intro": "Search files and bookmarks together, sync Obsidian with WebDAV and turn a folder into a gallery. Self-host on Cloudflare R2 or Docker with S3.",
+    "heading": "Self-hosted cloud drive & bookmark manager",
+    "title": "Self-hosted drive and bookmark manager for R2 and S3",
+    "intro": "Run Davflare on Cloudflare R2 or Docker with S3. Search files and bookmarks together, sync Obsidian over WebDAV and share a gallery. Try it without an account.",
     "tryDemo": "Try live demo",
     "selfHost": "Deploy your own",
     "extension": "Browser extension",
@@ -19,7 +20,7 @@
     "readGuide": "Read the guide",
     "allFeatures": "All features",
     "license": "OPEN SOURCE  ·  MIT LICENSE",
-    "hero": "Your personal|cloud.",
+    "hero": "Your personal cloud.",
     "sandbox": "No sign-up. Demo files stay in your browser.",
     "workflow": "Try a workflow",
     "collection": "Share a curated collection",
@@ -189,7 +190,7 @@
       ]
     },
     "webdav": {
-      "seo": "Self-hosted WebDAV server for file sync and rclone",
+      "seo": "Self-hosted WebDAV server for R2 and S3",
       "title": "WebDAV",
       "intro": "Connect rclone, a desktop file manager or a sync app to Davflare over HTTPS. Access files stored on R2 or S3 from multiple devices.",
       "steps": [

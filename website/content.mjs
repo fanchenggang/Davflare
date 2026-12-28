@@ -26,6 +26,38 @@ export const topics = [
   }
 ];
 
+export const categories = [
+  {
+    id: "deploy",
+    entries: [
+      ["deploy-cloudflare-workers", "cloudflare-r2-drive", "cloud"],
+      ["docker-s3", "cloudflare-r2-drive", "layers"],
+      ["docker-minio", "cloudflare-r2-drive", "storage"],
+      ["r2-storage-costs", "cloudflare-r2-drive", "storage"],
+    ],
+  },
+  {
+    id: "sync",
+    entries: [
+      ["obsidian-remotely-save", "obsidian-sync", "book"],
+      ["webdav-bookmark-sync", "bookmark-manager", "bookmark"],
+      ["webdav-server", "webdav", "sync"],
+      ["webdav-errors", "webdav", "terminal"],
+      ["webdav-mount", "webdav", "sync"],
+      ["legado-webdav", "webdav", "book"],
+      ["hamhome-import", "bookmark-manager", "import"],
+    ],
+  },
+  {
+    id: "publish",
+    entries: [
+      ["publish-obsidian", "obsidian-sync", "book"],
+      ["picgo-r2", "image-hosting", "image"],
+      ["mcp-file-management", "mcp", "terminal"],
+    ],
+  },
+];
+
 const paths = {
   storage: "M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0Zm0 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0",
   import: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",

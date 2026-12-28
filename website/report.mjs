@@ -13,6 +13,14 @@ export function report(rows, stars, until = utc(Date.now())) {
       subset
         .filter((row) => row.event === event && (!language || row.language === language))
         .reduce((total, row) => total + row.hits, 0);
+    const guides = {};
+    for (const { page, event, hits } of subset) {
+      if (!page?.startsWith("guide:")) continue;
+      const row = guides[page] ??= { views: 0, deployClicks: 0, githubClicks: 0 };
+      if (event === "page_view") row.views += hits;
+      if (event === "deploy_click") row.deployClicks += hits;
+      if (event === "github_click") row.githubClicks += hits;
+    }
     const net =
       Number.isInteger(stars[start]) && Number.isInteger(stars[end])
         ? stars[end] - stars[start]
@@ -21,6 +29,7 @@ export function report(rows, stars, until = utc(Date.now())) {
       from: start,
       through: shift(end, -1),
       daysWithCounts: covered,
+      guides,
       netStars: net,
       pageViews: covered ? sum("page_view") : null,
       starts: covered ? sum("demo_start") : null,
@@ -51,9 +60,10 @@ if (
   const [, , file, snapshots, end] = process.argv;
   const read = (path) => JSON.parse(readFileSync(path, "utf8"));
   const periods = report(read(file), snapshots ? read(snapshots) : {}, end);
-  console.table(periods.map(({ languages, ...totals }) => totals));
-  for (const { from, through, languages } of periods) {
+  console.table(periods.map(({ languages, guides, ...totals }) => totals));
+  for (const { from, through, languages, guides } of periods) {
     console.log(from, "–", through);
     console.table(languages);
+    if (Object.keys(guides).length) console.table(guides);
   }
 }

@@ -1,6 +1,11 @@
 // Public website only. The singleton stores daily totals, never individual events.
 import { ids } from "../shared/i18n/resolve.mjs";
-const pages = new Set(["home", "demo", "deploy", "guide", "feature"]);
+import { categories } from "./content.mjs";
+// Keep old clients and the guide index valid. Article IDs come only from the static catalog.
+const pages = new Set([
+  "home", "demo", "deploy", "guide", "feature",
+  ...categories.flatMap(({ entries }) => entries.map(([id]) => "guide:" + id)),
+]);
 const events = new Set([
   "page_view",
   "demo_start",

@@ -46,20 +46,20 @@ function render(lang, slug) {
     (topic && [topic.title, topic.intro, ...topic.steps]) ||
     {
       guides: [
-        t("guidesTitle"),
+        site.guidesTitle,
         library.intro,
       ],
       demo: [
-        t("demoTitle"),
-        t("demoIntro"),
+        site.demoTitle,
+        site.demoIntro,
       ],
       deploy: [
-        t("deployTitle"),
-        t("deployIntro"),
+        site.deployTitle,
+        site.deployIntro,
       ],
       "": [
-        t("title"),
-        t("intro"),
+        site.title,
+        site.intro,
       ],
     }[slug];
 
@@ -92,8 +92,8 @@ function render(lang, slug) {
     return `<main>
     <section class="hero">
       <div class="copy">
-        <small>${topic ? `<a href="${home}#features">← ${t("allFeatures")}</a>` : t("license")}</small>
-        <h1>${topic ? escape(title) : t("hero").replace("|", "<br><em>") + "</em>"}</h1>
+        <small>${topic ? `<a href="${home}#features">← ${t("allFeatures")}</a>` : t("hero")}</small>
+        <h1>${topic ? escape(topic.seo) : t("heading")}</h1>
         <p>${escape(intro)}</p><div class="row">${buttons}</div>
         ${topic ? "" : `<div class="hint">${t("sandbox")}</div>`}
       </div>
@@ -116,7 +116,7 @@ function render(lang, slug) {
     ${library.related(library.guides.filter((g) => g.topic === slug))}`
         : `<section id="features"><h2>${t("featuresTitle")}</h2>
       <div class="grid">${topics.map((item) => `<a href="${home}${item.slug}/"><div class="feature-icon">${icon(item.icon)}${icon("arrow")}</div><h3>${escape(item.title)}</h3><p>${escape(item.intro)}</p></a>`).join("")}</div></section>
-    ${library.related(["cloudflare-r2-drive", "obsidian-sync", "bookmark-manager"].map(library.forTopic), t("start"))}
+    ${library.related(["cloudflare-r2-drive", "webdav", "obsidian-sync", "bookmark-manager"].map(library.forTopic), t("start"))}
     <section class="support-wall" id="sponsors">
       <div><h2>${t("support")}</h2>
       <p>${t("supportText")}</p>
@@ -137,7 +137,7 @@ function render(lang, slug) {
 
   function install() {
     return `<main class="install">
-      <h1>${title}</h1>
+      <h1>${escape(title)}</h1>
       <p>${escape(intro)}</p>
       <div class="options">
         <section>${icon("cloud")}<h2>Cloudflare Workers + R2</h2>
@@ -174,10 +174,11 @@ npm run deploy -- --dry-run</code></pre></div>
  <div class="row"><span id="instruction"></span><button id="sample" class="primary"></button></div>
  <div id="complete" hidden role="status">${t("complete")} <a href="${deploy}">${t("deploy")} ↗</a> · <a href="${repo}">${t("star")} ↗</a> · <a href="${sponsor}">${t("support")} ↗</a></div>
  </section>
- <div class="bar"><h1 id="heading">${title}</h1><div class="row"><button id="theme">${t("theme")}</button><button id="reset">${t("reset")}</button><button class="primary" id="upload">${t("upload")} ↑</button></div></div>
+ <div class="bar"><h1 id="heading">${escape(title)}</h1><div class="row"><button id="theme">${t("theme")}</button><button id="reset">${t("reset")}</button><button class="primary" id="upload">${t("upload")} ↑</button></div></div>
  <input hidden type="file" multiple id="picker"><div class="bar"><nav id="tabs"></nav><input type="search" id="search" aria-label="${t("search")}" placeholder="${t("placeholder")}"></div>
  <div id="files"></div><p role="status" id="status"></p><dialog><form method="dialog"><button>✕ ${t("close")}</button></form><section id="preview"></section></dialog>
  </main><script id="demo-copy" type="application/json">${JSON.stringify(demoCopy).replaceAll("<", "\\u003c")}</script><script src="${base}demo.js" defer></script>`;
+  const pageId = guide ? "guide:" + guide.id : topic ? "feature" : slug === "guides" ? "guide" : slug || "home";
   const url = origin + prefix;
   urls.push(url);
   const html = `<!doctype html><html lang="${locales[lang].tag}"><head>
@@ -187,7 +188,7 @@ npm run deploy -- --dry-run</code></pre></div>
   <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}style.css">
   <script src="${base}events.js" defer></script>
   <script src="${base}site.js" defer></script></head>
-  <body data-locale="${lang}" data-page="${slug==="demo"?"demo":slug==="deploy"?"deploy":slug.startsWith("guides")?"guide":slug?"feature":"home"}"><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
+  <body data-locale="${lang}" data-page="${pageId}"><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
   <nav><a class="wide" href="${home}#features">${t("features")}</a><a class="guide-nav" href="${hub}"${slug === "guides" ? ' aria-current="page"' : ""}>${t("guides")}</a>
   <a data-sponsor href="${sponsor}" rel="noreferrer">${t("sponsorNav")}</a>
   <a href="${deploy}">${t("deploy")}</a>
@@ -195,7 +196,7 @@ npm run deploy -- --dry-run</code></pre></div>
   <div>${languages.map(id => `<a lang="${locales[id].tag}" hreflang="${locales[id].tag}" href="${base}${sitePath(id, suffix).slice(1)}"${lang === id ? ' aria-current="page"' : ''}>${locales[id].name}</a>`).join("")}</div></details>
   <a class="github" href="${repo}">GitHub ${icon("external")}</a></nav></header>
   ${guide ? library.article(guide) : slug === "guides" ? library.index() : slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
-  <footer><span>Davflare · MIT<br>${t("privacy")}</span><a href="${sponsor}" rel="noreferrer">${t("sponsor")} ↗</a><nav>${extension}<a href="${hub}">${t("guides")}</a><a href="${repo}">GitHub</a></nav></footer>
+  <footer><span>${t("license")}<br>${t("privacy")}</span><a href="${sponsor}" rel="noreferrer">${t("sponsor")} ↗</a><nav>${extension}<a href="${hub}">${t("guides")}</a><a href="${repo}">GitHub</a></nav></footer>
   </body></html>`;
   mkdirSync(dest + prefix, { recursive: true });
   writeFileSync(dest + prefix + "index.html", html);

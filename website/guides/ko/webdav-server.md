@@ -1,4 +1,4 @@
-# WebDAV 서버와 rclone 설정
+# rclone WebDAV 연결과 파일 전송 확인
 
 Davflare에서 WebDAV를 켜고 rclone으로 송수신을 확인합니다.
 
@@ -24,3 +24,7 @@ rclone cat davflare:davflare-check.txt
 ## 오류 해결
 
 `401` 은 인증 정보, `404` 는 경로와 설정을 확인합니다. `413` 이면 100 MB 이상 파일을 웹에서 분할 업로드합니다. `507` 은 용량과 대기 중인 전송을 확인합니다.
+
+## 읽어 온 내용 비교
+
+위 명령은 POSIX 셸용입니다. `rclone cat`의 출력은 `Davflare WebDAV test`입니다. 이름만 같고 내용이 다르면 쓰기를 멈추고 경로를 확인하세요. [호환성 기록](https://github.com/fanchenggang/Davflare/blob/main/docs/webdav-clients.md)에서는 로컬 서버와 rclone 1.75.2로 중국어 파일명과 1 MiB 바이너리를 확인했습니다. 마운트는 따로 확인해야 합니다.

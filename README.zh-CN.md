@@ -37,6 +37,8 @@
 
 </details>
 
+**上手教程**　[R2 部署](https://davflare.com/zh/guides/deploy-cloudflare-workers/) · [rclone 连接](https://davflare.com/zh/guides/webdav-server/) · [Obsidian 同步](https://davflare.com/zh/guides/obsidian-remotely-save/) · [Chrome 与 Edge 书签](https://davflare.com/zh/guides/webdav-bookmark-sync/) · [WebDAV 排错](https://davflare.com/zh/guides/webdav-errors/)
+
 ## 网盘
 
 - **文件管理**　拖放上传文件和文件夹，支持大文件分片上传。按文件名全盘搜索，按类型、大小和日期筛选，在线预览图片、音视频、PDF 和文本。

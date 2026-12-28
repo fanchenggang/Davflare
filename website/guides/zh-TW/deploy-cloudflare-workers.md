@@ -25,3 +25,7 @@
 ## 檢查部署設定
 
 儲存測試失敗時，請確認繫結名稱及實際儲存貯體。若精靈跳過密鑰，在 Worker 的設定中加入兩個值再重新部署。現有 Pages 站點請先備份再[移轉](https://github.com/fanchenggang/Davflare/blob/main/docs/deploy.zh-CN.md)。
+
+## 匯入資料前
+
+上傳小型文字檔，更名後下載並比對內容。另開無痕視窗測試已撤銷的分享。若仍可開啟，請核對連結。大量匯入前查看 [R2 用量與容量上限](../r2-storage-costs/)。

@@ -1,4 +1,4 @@
-# Sync Obsidian with WebDAV and Remotely Save
+# Sync Obsidian between desktop and phone with Remotely Save
 
 Share a vault between a computer and a phone. Back up your notes first, then verify both directions with a test note and an image.
 
@@ -27,3 +27,7 @@ Create an empty vault with the same name. Install and configure the plugin as ab
 ## Connected but missing notes
 
 Compare the actual remote directories on both devices. Confirm any directory override in the plugin. For a `413` response, check attachment sizes. Davflare WebDAV uploads must be under 100 MB per file. Skip oversized attachments in the plugin and back them up separately. Keep an independent backup because deletions can propagate.
+
+## A note arrives without its image
+
+Open the note in source mode and find the attachment path. Look for that exact filename in the web drive, including case. If absent, check size and exclusion filters on the sender. If present, check the receiving vault before running another sync.

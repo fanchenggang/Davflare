@@ -8,6 +8,8 @@ Cloudflare Workers와 R2에 Davflare를 배포하고 WebDAV로 파일을 동기�
 
 [공식 사이트](https://davflare.com/ko/) · [데모](https://davflare.com/ko/demo/) · [배포 가이드](https://davflare.com/ko/deploy/) · [다운로드](https://github.com/fanchenggang/Davflare/releases/latest)
 
+**실전 가이드**　[R2 배포](https://davflare.com/ko/guides/deploy-cloudflare-workers/) · [rclone 연결](https://davflare.com/ko/guides/webdav-server/) · [Obsidian 동기화](https://davflare.com/ko/guides/obsidian-remotely-save/) · [Chrome과 Edge 북마크](https://davflare.com/ko/guides/webdav-bookmark-sync/) · [WebDAV 오류](https://davflare.com/ko/guides/webdav-errors/)
+
 ## 빠른 시작
 
 Git과 Node.js 24를 설치하고 프로젝트 루트에서 실행하세요. 직접 선택한 비공개 스토리지에 파일을 보관합니다. 저장 공간과 요청에는 비용이 발생할 수 있습니다.

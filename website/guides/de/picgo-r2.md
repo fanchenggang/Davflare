@@ -19,3 +19,7 @@ Erstelle einen eigenen API-Schlüssel. Entpacke den Quellcode und importiere `pi
 ## Defekte Links
 
 Uploads gehen an `/api/images` im Speicher. Prüfe bei Fehlern Schlüssel und Schalter. Öffentliche Links wie `https://images.example.com/i/{id}` benötigen bei 404 eine Prüfung der Domain, des Workers und von `SITES_HOST`.
+
+## Vorschau in Markdown
+
+Füge den Bildlink in eine neue Notiz ein und öffne sie auf einem zweiten Gerät. Lokale Pfade funktionieren nur am Ursprungsgerät. Funktioniert der Link im privaten Fenster, prüfe die Freigabe externer Bilder im Editor.

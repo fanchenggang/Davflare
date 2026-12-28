@@ -1,38 +1,10 @@
 import { readFileSync } from "node:fs";
 import MarkdownIt from "markdown-it";
-import { icon } from "./content.mjs";
-import { languages } from "./locale.mjs";
+import { categories, icon } from "./content.mjs";
+import { dictionary, languages } from "./locale.mjs";
 
 const md = new MarkdownIt();
 export const escape = md.utils.escapeHtml;
-
-const categories = [
-  {
-    id: "deploy",
-    entries: [
-      ["deploy-cloudflare-workers", "cloudflare-r2-drive", "cloud"],
-      ["docker-s3", "cloudflare-r2-drive", "layers"],
-      ["r2-storage-costs", "cloudflare-r2-drive", "storage"],
-    ],
-  },
-  {
-    id: "sync",
-    entries: [
-      ["obsidian-remotely-save", "obsidian-sync", "book"],
-      ["webdav-bookmark-sync", "bookmark-manager", "bookmark"],
-      ["webdav-server", "webdav", "sync"],
-      ["hamhome-import", "bookmark-manager", "import"],
-    ],
-  },
-  {
-    id: "publish",
-    entries: [
-      ["publish-obsidian", "obsidian-sync", "book"],
-      ["picgo-r2", "image-hosting", "image"],
-      ["mcp-file-management", "mcp", "terminal"],
-    ],
-  },
-];
 
 function readGuide(lang, id) {
   const path = `website/guides/${lang}/${id}.md`;
@@ -59,7 +31,7 @@ export function parseGuide(markdown, path) {
 export function guidePages(lang, home, t, topics) {
   const hub = home + "guides/";
   const name = t("guideCenter");
-  const intro = t("guideIntro");
+  const intro = dictionary(lang).site.guideIntro;
   const guides = catalog[lang];
   const href = (g) => hub + g.id + "/";
   const forTopic = (slug) => guides.find((g) => g.topic === slug);
@@ -72,7 +44,7 @@ export function guidePages(lang, home, t, topics) {
 
   function index() {
     return `<main class="handbook">${breadcrumb()}
-      <div class="guide-title"><h1>${t("handbook")}</h1><p>${intro}</p></div>
+      <div class="guide-title"><h1>${t("handbook")}</h1><p>${escape(intro)}</p></div>
       <div class="guide-layout">
         <nav class="contents" aria-label="${t("subjects")}"><strong>${t("browse")}</strong>
         ${categories.map((c) => `<a href="#${c.id}">${t(c.id + "Category")}</a>`).join("")}</nav>
