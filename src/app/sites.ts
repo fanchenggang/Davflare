@@ -1,6 +1,7 @@
 import { authFetch } from "./auth";
 import { translate } from "./strings";
-import type { Lang } from "./strings";
+import type { LocaleId as Lang } from "../../shared/i18n/resolve.mjs";
+import { getLocale } from "./strings";
 import pLimit from "p-limit";
 import {
   ALBUM_MAX_BYTES,
@@ -789,7 +790,7 @@ export function estimateDocsPublishBytes(
 ): number {
   const encoder = new TextEncoder();
   const site = renderDocsSite(md, {
-    lang: "zh",
+    lang: getLocale(),
     title: translate("siteDocsHeading"),
     docs,
     pageNames: docs.map(desiredPageName),
@@ -843,7 +844,7 @@ export async function publishDocsSite(
   }
   const reason = docsPublishBlockReason(prepared);
   if (reason) throw new Error(reason);
-  const lang = options?.lang === "zh" ? "zh" : "en";
+  const lang = options?.lang ?? getLocale();
   const title = (options?.title || "").trim() || translate("siteDocsHeading");
   options?.onProgress?.({ phase: "plan" });
   const planResponse = await postSites({

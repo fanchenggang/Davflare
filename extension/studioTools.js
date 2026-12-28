@@ -1,6 +1,6 @@
 "use strict";
 var StudioTools = (() => {
-  const tr = (zh, en) => (lang === "zh" ? zh : en);
+  const tr = (zh, en) => (lang === "zh" ? zh : (globalThis.DavflareI18n?.text ?? String)(en));
   function el(parent, type, text, props = {}) {
     const node = Object.assign(document.createElement(type), props);
     if (text) node.textContent = text;

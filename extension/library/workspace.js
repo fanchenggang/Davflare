@@ -155,36 +155,38 @@ function storageMode(url) {
   if (url === DavflareLocal.url) return "local";
   return url?.startsWith("webdav+") ? "webdav" : "davflare";
 }
-function applyStorageMode() {
+function applyStorageMode(preserveStatus = false) {
   const mode = $("storageMode").value;
   const zh = lang === "zh";
   const trial = mode === "local";
-  $("storageMode").options[0].text = zh ? "Davflare（推荐）" : "Davflare (recommended)";
-  $("storageMode").options[1].text = zh ? "独立 WebDAV" : "Standalone WebDAV";
-  $("storageMode").options[2].text = zh ? "本地体验（仅此浏览器）" : "Local trial (this browser only)";
+  $("storageMode").options[0].text = zh ? "Davflare（推荐）" : (globalThis.DavflareI18n?.text ?? String)("Davflare (recommended)");
+  $("storageMode").options[1].text = zh ? "独立 WebDAV" : (globalThis.DavflareI18n?.text ?? String)("Standalone WebDAV");
+  $("storageMode").options[2].text = zh ? "本地体验（仅此浏览器）" : (globalThis.DavflareI18n?.text ?? String)("Local trial (this browser only)");
   $("remoteSettings").hidden = $("testConn").hidden = trial;
-  $("settingsSave").textContent = trial ? (zh ? "进入本地体验" : "Start local trial") : t.save;
+  $("settingsSave").textContent = trial ? (zh ? "进入本地体验" : (globalThis.DavflareI18n?.text ?? String)("Start local trial")) : t.save;
   $("dataNotice").textContent = trial
-    ? (zh ? "卸载扩展或清除扩展数据会删除本地书签，请定期导出 JSON 备份。" : "Removing the extension or clearing its data deletes local bookmarks. Export a JSON backup regularly.")
+    ? (zh ? "卸载扩展或清除扩展数据会删除本地书签，请定期导出 JSON 备份。" : (globalThis.DavflareI18n?.text ?? String)("Removing the extension or clearing its data deletes local bookmarks. Export a JSON backup regularly."))
     : (zh ? "书签和保存的网页内容会同步到你指定的服务器，登录凭据加密保存在本机。远程地址须使用 HTTPS。"
-          : "Bookmarks and saved page content sync to your server. Credentials are encrypted on this device. Remote servers require HTTPS.");
-  $("privacyPolicy").textContent = zh ? "隐私政策" : "Privacy policy";
-  $("storageModeLabel").textContent = zh ? "书签存储方式" : "Library storage";
-  setSettingsStatus("");
-  setProbeStatus("");
+          : (globalThis.DavflareI18n?.text ?? String)("Bookmarks and saved page content sync to your server. Credentials are encrypted on this device. Remote servers require HTTPS."));
+  $("privacyPolicy").textContent = zh ? "隐私政策" : (globalThis.DavflareI18n?.text ?? String)("Privacy policy");
+  $("storageModeLabel").textContent = zh ? "书签存储方式" : (globalThis.DavflareI18n?.text ?? String)("Library storage");
+  if (preserveStatus !== true) {
+    setSettingsStatus("");
+    setProbeStatus("");
+  }
   if (trial) {
     $("storageModeHint").textContent = zh
       ? "无需服务器，仅保存在当前浏览器，不跨设备同步。连接服务器后，可在「导入」中复制本地书签。"
-      : "No server needed. Bookmarks stay in this browser. After connecting a server, use Import to copy local bookmarks.";
+      : (globalThis.DavflareI18n?.text ?? String)("No server needed. Bookmarks stay in this browser. After connecting a server, use Import to copy local bookmarks.");
     return;
   }
   $("davHint").hidden = mode !== "davflare";
   $("modeDrive").closest("fieldset").hidden = mode !== "davflare";
-  $("urlLabel").textContent = mode === "webdav" ? "WebDAV URL" : (zh ? "实例地址" : "Instance URL");
+  $("urlLabel").textContent = mode === "webdav" ? "WebDAV URL" : (zh ? "实例地址" : (globalThis.DavflareI18n?.text ?? String)("Instance URL"));
   $("urlHint").hidden = mode === "webdav";
   $("pathHint").hidden = mode !== "davflare";
-  $("storageModeHint").textContent = mode === "webdav" ? (zh ? "填写完整 WebDAV 根地址。需要 Basic 认证和条件写入支持。" : "Full WebDAV root URL. Requires Basic auth and conditional writes.")
-    : (zh ? "使用自建网盘与多设备同步。" : "Sync with your own drive.");
+  $("storageModeHint").textContent = mode === "webdav" ? (zh ? "填写完整 WebDAV 根地址。需要 Basic 认证和条件写入支持。" : (globalThis.DavflareI18n?.text ?? String)("Full WebDAV root URL. Requires Basic auth and conditional writes."))
+    : (zh ? "使用自建网盘与多设备同步。" : (globalThis.DavflareI18n?.text ?? String)("Sync with your own drive."));
 }
 function storageUrl() {
   const mode = $("storageMode").value;
@@ -195,13 +197,14 @@ function storageUrl() {
   return mode === "webdav" ? "webdav+" + url : url;
 }
 function driveControls(url) {
+  state.storageUrl = url;
   const trial = url === DavflareLocal.url;
-  $("syncLabel").textContent = trial ? (lang === "zh" ? "本地体验" : "Local trial")
+  $("syncLabel").textContent = trial ? (lang === "zh" ? "本地体验" : (globalThis.DavflareI18n?.text ?? String)("Local trial"))
     : storageMode(url) === "webdav" ? "WebDAV" : "Davflare";
-  $("storageBookmarksLabel").textContent = trial ? (lang === "zh" ? "书签（JSON）" : "Bookmarks (JSON)") : t.storageBookmarks;
+  $("storageBookmarksLabel").textContent = trial ? (lang === "zh" ? "书签（JSON）" : (globalThis.DavflareI18n?.text ?? String)("Bookmarks (JSON)")) : t.storageBookmarks;
   $("importHamHomeBtn").hidden = $("exportHamHomeBtn").closest("fieldset").hidden = trial;
   $("storageNote").textContent = trial
-    ? (lang === "zh" ? "当前浏览器中的本地数据估算值，含网页快照。" : "Estimated local data in this browser, including snapshots.")
+    ? (lang === "zh" ? "当前浏览器中的本地数据估算值，含网页快照。" : (globalThis.DavflareI18n?.text ?? String)("Estimated local data in this browser, including snapshots."))
     : t.storageNote;
   const standalone = storageMode(url) !== "davflare";
   for (const id of ["switchDrive", "driveBtn", "publishNavBtn", "batchPublishNav"]) $(id).hidden = standalone;
@@ -266,7 +269,7 @@ async function saveSettings(event) {
     if (globalThis.driveLibrary) {
       const path = $("bookmarkPath").value.trim().replace(/^\/+|\/+$/g, "");
       if (path.split("/").some(part => !part || part === "." || part === ".." || part.includes("\\"))) {
-        setSettingsStatus(lang === "zh" ? "目录无效" : "Invalid path", "err");
+        setSettingsStatus(lang === "zh" ? "目录无效" : (globalThis.DavflareI18n?.text ?? String)("Invalid path"), "err");
         return;
       }
       if (path === driveLibrary.settings.bookmarkPath) return switchView("bookmarks");
@@ -309,7 +312,7 @@ async function saveRemoteSettings() {
   try {
     await DavflareCredentials.save(normalized, account);
   } catch {
-    setSettingsStatus(lang === "zh" ? "凭据保存失败，请检查浏览器存储权限。" : "Could not save credentials. Check browser storage.", "err");
+    setSettingsStatus(lang === "zh" ? "凭据保存失败，请检查浏览器存储权限。" : (globalThis.DavflareI18n?.text ?? String)("Could not save credentials. Check browser storage."), "err");
     return;
   }
   await chrome.storage.sync.set({
@@ -375,10 +378,10 @@ function setupDriveLibrary() {
   $("modeLabel").closest("fieldset").hidden = true;
   $("davUser").closest("fieldset").hidden = true;
   $("privacyPolicy").hidden = true;
-  $("dataNotice").textContent = (lang === "zh" ? "使用当前网盘账号 · " : "Current drive account · ") +
+  $("dataNotice").textContent = (lang === "zh" ? "使用当前网盘账号 · " : (globalThis.DavflareI18n?.text ?? String)("Current drive account · ")) +
     driveLibrary.config.username;
   $("settingsSave").textContent = t.save;
-  $("switchDrive").lastChild.textContent = lang === "zh" ? "返回网盘" : "Back to drive";
+  $("switchDrive").lastChild.textContent = lang === "zh" ? "返回网盘" : (globalThis.DavflareI18n?.text ?? String)("Back to drive");
   $("driveBtn").textContent = $("switchDrive").textContent;
   $("snapSection").hidden = true;
   driveLibrary.requestClose = () => leaveDriveLibrary(driveLibrary.close);
@@ -394,10 +397,10 @@ function setupDriveLibrary() {
 }
 
 function leaveDriveLibrary(action) {
-  if (writingLibrary) return flashStatus(lang === "zh" ? "正在同步，请稍候" : "Sync in progress. Please wait.");
+  if (writingLibrary) return flashStatus(lang === "zh" ? "正在同步，请稍候" : (globalThis.DavflareI18n?.text ?? String)("Sync in progress. Please wait."));
   if (state.pending && state.pendingVolatile && !confirm(lang === "zh"
     ? "待同步的更改未能保存在本机，离开后无法重试。仍要离开吗？"
-    : "This pending copy could not be stored. Leave and lose the retry option?")) return;
+    : (globalThis.DavflareI18n?.text ?? String)("This pending copy could not be stored. Leave and lose the retry option?"))) return;
   action();
 }
 
@@ -408,7 +411,7 @@ function previewDriveSnapshot(html, title) {
   dialog.className = "driveSnapshot";
   const close = document.createElement("button");
   close.className = "ghost";
-  close.textContent = lang === "zh" ? "关闭预览" : "Close preview";
+  close.textContent = lang === "zh" ? "关闭预览" : (globalThis.DavflareI18n?.text ?? String)("Close preview");
   close.onclick = () => dialog.close();
   const frame = document.createElement("iframe");
   frame.title = title || t.snapLegend;

@@ -39,7 +39,7 @@ import { NotifyFn } from "./app/notify";
 import { Route } from "./app/route";
 import { libraryPath } from "./app/bookmarkPreference";
 import type { Entry } from "./useBookmarkSync";
-import { getLang, strings } from "./app/strings";
+import { getLocale, strings } from "./app/strings";
 import { MOTION, warmShadow } from "./app/theme";
 import { openFile, searchFiles } from "./app/transfer";
 import { FileItem } from "./app/types";
@@ -105,7 +105,7 @@ function CommandPalette({
   const [fileError, setFileError] = useState(false);
   const [cursor, setCursor] = useState<string>();
   const [after, setAfter] = useState<string>();
-  const zh = getLang() === "zh";
+  const locale = getLocale();
   const folder = bookmarkUser ? libraryPath(bookmarkUser) : "";
   useEffect(() => {
     setBooks([]);
@@ -207,9 +207,9 @@ function CommandPalette({
         return true;
       })
       .map((command) => ({ command, label: strings[command.labelKey] }))
-      .concat(collections.map(item=>({command:{id:"collection-"+item.id,icon:<LayersOutlined/>,labelKey:"",handler:()=>onNavigate({kind:"collections",id:item.id})},label:(zh?"集合 · ":"Collection · ")+item.title})))
+      .concat(collections.map(item=>({command:{id:"collection-"+item.id,icon:<LayersOutlined/>,labelKey:"",handler:()=>onNavigate({kind:"collections",id:item.id})},label:(strings.commandPaletteCollection)+item.title})))
       .filter((item) => !keyword || item.label.toLowerCase().includes(keyword));
-  }, [collections,zh,onNavigate,commands, flags.sites, flags.imageHost, flags.mcp, flags.apiKey, query]);
+  }, [collections,locale,onNavigate,commands, flags.sites, flags.imageHost, flags.mcp, flags.apiKey, query]);
 
   const fileItems = useMemo(() => (query.trim() ? results : []), [query, results]);
 
@@ -390,9 +390,7 @@ function CommandPalette({
           onKeyDown={handleInputKeyDown}
           placeholder={
             bookmarkUser
-              ? zh
-                ? "搜索文件、书签和命令"
-                : "Search files, bookmarks and actions"
+              ? strings.commandPaletteSearchFilesBookmarksAndActions
               : strings.commandPalettePlaceholder
           }
           sx={{ flex: 1, minWidth: 0, fontSize: "1rem" }}
@@ -403,32 +401,32 @@ function CommandPalette({
       <Box ref={scrollRef} sx={{ maxHeight: 320, overflowY: "auto", py: 0.5 }}>
         {bookmarkUser && query.trim() && bookState === "failed" && (
           <Button onClick={() => setBookRetry((n) => n + 1)}>
-            {zh ? "书签不可用，重试" : "Bookmarks unavailable · Retry"}
+            {strings.commandPaletteBookmarksUnavailableRetry}
           </Button>
         )}
         {bookmarkUser &&
           bookState === "pending" &&
-          renderSectionHeader(zh ? "书签使用本地待同步版本" : "Showing local pending bookmarks")}
+          renderSectionHeader(strings.commandPaletteShowingLocalPendingBookmarks)}
         {!!bookmarkUser &&
           !!query.trim() &&
           bookState === "busy" &&
-          renderSectionHeader(zh ? "正在读取书签…" : "Loading bookmarks…")}
+          renderSectionHeader(strings.commandPaletteLoadingBookmarks)}
         {!!bookmarkUser &&
           !!query.trim() &&
           bookState === "ready" &&
           !bookItems.length &&
           fileItems.length > 0 &&
-          renderSectionHeader(zh ? "没有匹配的书签" : "No matching bookmarks")}
+          renderSectionHeader(strings.commandPaletteNoMatchingBookmarks)}
         {!!query.trim() &&
           !searching &&
           !fileError &&
           !cursor &&
           !fileItems.length &&
           bookItems.length > 0 &&
-          renderSectionHeader(zh ? "没有匹配的文件" : "No matching files")}
+          renderSectionHeader(strings.commandPaletteNoMatchingFiles)}
         {fileError && (
           <Button onClick={() => setFileRetry((n) => n + 1)}>
-            {zh ? "重试文件搜索" : "Retry file search"}
+            {strings.commandPaletteRetryFileSearch}
           </Button>
         )}
         {flatItems.length === 0 ? (
@@ -438,9 +436,7 @@ function CommandPalette({
               : cursor || fileError
                 ? ""
                 : bookmarkUser
-                  ? zh
-                    ? "没有匹配的结果"
-                    : "No matches"
+                  ? strings.commandPaletteNoMatches
                   : strings.commandNoResults}
           </Typography>
         ) : (
@@ -465,7 +461,7 @@ function CommandPalette({
                 />
               </ListItemButton>
             ))}
-            {bookItems.length > 0 && renderSectionHeader(zh ? "书签" : "Bookmarks")}
+            {bookItems.length > 0 && renderSectionHeader(strings.collectionsBookmarks2)}
             {bookItems.map((entry, i) => (
               <ListItemButton
                 key={"bm:" + entry.id}
@@ -511,7 +507,7 @@ function CommandPalette({
         )}
         {cursor && !fileError && (
           <Button disabled={searching} onClick={() => setAfter(cursor)}>
-            {zh ? "继续搜索文件" : "Search more files"}
+            {strings.commandPaletteSearchMoreFiles}
           </Button>
         )}
       </Box>

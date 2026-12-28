@@ -22,7 +22,7 @@ import {
   type SetupResult,
 } from "./app/setup";
 import { NotifyFn } from "./app/notify";
-import { getLang, strings, useLang } from "./app/strings";
+import { getLang, getLocale, strings, translate, useLang } from "./app/strings";
 import { errorMessage } from "./app/utils";
 
 function statusChip(status: SetupCheck["status"]) {
@@ -58,11 +58,19 @@ function statusChip(status: SetupCheck["status"]) {
 
 function checkTitle(check: SetupCheck): string {
   const lang = getLang();
+  if (getLocale() !== lang) {
+    if (check.id === "r2") return strings.probeR2;
+    if (check.id === "flags") return strings.settingsTitle;
+  }
   return check.title[lang] || check.title.en;
 }
 
 function checkMessage(check: SetupCheck): string {
   const lang = getLang();
+  if (getLocale() !== lang && check.hint?.startsWith("probe")) {
+    const text = translate(check.hint, { detail: check.detail ?? "" });
+    if (text !== check.hint) return text;
+  }
   return check.message[lang] || check.message.en;
 }
 
@@ -164,8 +172,8 @@ function SetupView({ onNotify }: { onNotify: NotifyFn }) {
                     `WebDAV ${check.flags.webdav ? "ON" : "OFF"}`,
                     `MCP ${check.flags.mcp ? "ON" : "OFF"}`,
                     `API Key ${check.flags.apiKey ? "ON" : "OFF"}`,
-                    `Sites ${check.flags.sites ? "ON" : "OFF"}`,
-                    `Image Host ${check.flags.imageHost ? "ON" : "OFF"}`,
+                    `${strings.flagSites} ${check.flags.sites ? "ON" : "OFF"}`,
+                    `${strings.flagImageHost} ${check.flags.imageHost ? "ON" : "OFF"}`,
                   ].join(" · ")}
                 </Typography>
               )}
@@ -229,7 +237,7 @@ function SetupView({ onNotify }: { onNotify: NotifyFn }) {
             <Alert severity="warning">
               {data.checks.some(c => c.id === "sitesHost" && c.status === "red") &&
                data.checks.every(c => c.id === "sitesHost" || c.status !== "red")
-                ? (getLang()==="zh" ? "网盘可用。公开站点与图床仍需配置独立域名。" : "Drive ready. Configure a separate host for public sites and images.")
+                ? (strings.setupViewDriveReadyConfigureASeparateHost)
                 : strings.setupNotReady}
             </Alert>
           )}

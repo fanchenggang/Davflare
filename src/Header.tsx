@@ -30,7 +30,8 @@ import {
 } from "@mui/icons-material";
 
 import { useFeatures } from "./app/features";
-import { getLang, Lang, setLang, APP_NAME, strings } from "./app/strings";
+import { getLocale, preview, seven, embeddedDrive, setLang, APP_NAME, strings } from "./app/strings";
+import { ids, locales, type LocaleId } from "../shared/i18n/resolve.mjs";
 import { ThemeModePreference } from "./app/prefs";
 import { Z_INDEX, warmShadow } from "./app/theme";
 import { useTransferQueue } from "./app/transferQueue";
@@ -158,7 +159,7 @@ function Header({
           startAdornment={
             <InputAdornment position="start">
               <IconButton
-                aria-label={getLang() === "zh" ? "全局搜索" : "Search everywhere"}
+                aria-label={strings.headerSearchEverywhere}
                 size="small"
                 onClick={onGlobalSearch}
               >
@@ -203,6 +204,8 @@ function Header({
         />
       )}
 
+      {preview && <a href={`/qa/popup.html?lang=${getLocale()}`} data-preview="plugin"
+        style={{fontSize: 13, color: "inherit"}}>{strings.plugin}</a>}
       <Tooltip title={strings.transfers}>
         <IconButton aria-label={strings.transfers} onClick={onOpenTransfers}>
           <Badge badgeContent={activeTasks} color="primary">
@@ -222,14 +225,14 @@ function Header({
       </Tooltip>
       <Menu anchorEl={langAnchor} open={Boolean(langAnchor)} onClose={() => setLangAnchor(null)}>
         {(
-          [
+          seven ? ids.map((id): [LocaleId, string] => [id, locales[id].name]) : [
             ["zh", strings.langZh],
             ["en", strings.langEn],
-          ] as Array<[Lang, string]>
+          ] as Array<[LocaleId, string]>
         ).map(([value, label]) => (
           <MenuItem
             key={value}
-            selected={getLang() === value}
+            selected={getLocale() === value}
             onClick={() => {
               setLang(value);
               setLangAnchor(null);
@@ -238,6 +241,10 @@ function Header({
             {label}
           </MenuItem>
         ))}
+        {seven && !embeddedDrive && <MenuItem onClick={() => {
+          void setLang("auto");
+          setLangAnchor(null);
+        }}>{strings.followBrowser}</MenuItem>}
       </Menu>
 
       <Tooltip title={strings.theme}>

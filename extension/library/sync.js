@@ -61,9 +61,9 @@ const { refresh, persist } = (() => {
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       };
       const useRemote = document.createElement("button");
-      useRemote.textContent = lang === "zh" ? "使用远端版本" : "Use remote copy";
+      useRemote.textContent = lang === "zh" ? "使用远端版本" : (globalThis.DavflareI18n?.text ?? String)("Use remote copy");
       useRemote.onclick = async () => {
-        if (!confirm(lang==="zh"?"放弃本机待同步版本？":"Discard the pending local version?")) return;
+        if (!confirm(lang==="zh"?"放弃本机待同步版本？":(globalThis.DavflareI18n?.text ?? String)("Discard the pending local version?"))) return;
         const {cfg, client}=await makeClient();
         if (scope !== LibraryTools.scope(cfg) || state.scope !== scope) return;
         const latest=await (client.readForRecovery || client.getBookmarks)();
@@ -247,7 +247,7 @@ const { refresh, persist } = (() => {
         writingLibrary = false;
         await refresh();
         showBanner(made.client.localFirst
-          ? (lang === "zh" ? "本机书签已更新，请核对后重试。" : "Local bookmarks changed. Review and retry.")
+          ? (lang === "zh" ? "本机书签已更新，请核对后重试。" : (globalThis.DavflareI18n?.text ?? String)("Local bookmarks changed. Review and retry."))
           : t.errConflict);
         return false;
       }

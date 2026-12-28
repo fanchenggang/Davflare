@@ -40,7 +40,7 @@ import {
 } from "./app/apikeys";
 import { useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
-import { strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { ApiKeyInfo } from "./app/types";
 import { errorMessage } from "./app/utils";
 
@@ -49,7 +49,7 @@ function formatExpiry(expiresAt: string | null) {
   const date = new Date(expiresAt);
   if (Number.isNaN(date.getTime())) return strings.apiNever;
   const expired = date.getTime() <= Date.now();
-  return `${expired ? translate("expiredPrefix") : ""}${date.toLocaleString()}`;
+  return `${expired ? translate("expiredPrefix") : ""}${date.toLocaleString(getLocale())}`;
 }
 
 function formatLastUsed(lastUsedAt?: string | null) {
@@ -57,7 +57,7 @@ function formatLastUsed(lastUsedAt?: string | null) {
   const date = new Date(lastUsedAt);
   return Number.isNaN(date.getTime())
     ? strings.apiNeverUsed
-    : date.toLocaleString();
+    : date.toLocaleString(getLocale());
 }
 
 function ApiKeysPanel({

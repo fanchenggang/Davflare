@@ -22,7 +22,7 @@ function filteredItemsOrdered() {
       return !target||target.scope!==state.scope||target.refs.has(JSON.stringify([target.path,item.id]));
     }),
     state.sort,
-    lang === "zh" ? "zh" : "en"
+    lang
   );
 }
 

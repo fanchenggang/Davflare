@@ -1,5 +1,5 @@
 import { isTextPreviewable } from "./preview";
-import { translate } from "./strings";
+import { getLocale, translate } from "./strings";
 import { FileItem } from "./types";
 
 export function humanReadableSize(size: number) {
@@ -31,7 +31,7 @@ export function formatEta(seconds: number) {
 
 export function formatDateTime(value: string | Date) {
   const date = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(getLocale());
 }
 
 // 24 小时内显示相对时间（N 分钟前），更早显示日期；「刚刚」门槛 60 秒
@@ -40,7 +40,7 @@ export function formatRelativeDateTime(value: string | Date) {
   if (Number.isNaN(date.getTime())) return "";
   const diffMs = Date.now() - date.getTime();
   if (diffMs < 0 || diffMs > 24 * 60 * 60 * 1000) {
-    return date.toLocaleDateString();
+    return date.toLocaleDateString(getLocale());
   }
   const seconds = Math.floor(diffMs / 1000);
   if (seconds < 60) return translate("justNow");

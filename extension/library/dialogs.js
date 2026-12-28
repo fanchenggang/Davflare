@@ -23,7 +23,7 @@ const { confirmThen, clearPendingConfirm, openWsNameDialog, submitWsName, fillSi
     $("wsNameError").textContent = "";
     $("wsNameInput").value = workspace
       ? workspace.name
-      : new Date().toLocaleString(lang === "zh" ? "zh-CN" : "en-US", {
+      : new Date().toLocaleString(lang === "zh" ? "zh-CN" : lang === "en" ? "en-US" : lang, {
           month: "2-digit",
           day: "2-digit",
           hour: "2-digit",
@@ -278,7 +278,7 @@ const { confirmThen, clearPendingConfirm, openWsNameDialog, submitWsName, fillSi
       var rows = [
         { name: "save-current-page", label: t.shortcutSavePage },
         { name: "toggle-edge-panel", label: t.shortcutEdgePanel },
-        { name:"search-library",label:lang==="zh"?"快速搜索书签":"Search bookmarks" },
+        { name:"search-library",label:lang==="zh"?"快速搜索书签":(globalThis.DavflareI18n?.text ?? String)("Search bookmarks") },
       ];
       list.textContent = "";
       var missing = false;

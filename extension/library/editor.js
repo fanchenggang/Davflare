@@ -83,7 +83,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
     fillFolderDatalist();
     $("detailFolder").value=item.folder;
     $("reading").value=item.reading||"";
-    $("tagTitleLabel").textContent=lang==="zh"?"标题":"Title";
+    $("tagTitleLabel").textContent=lang==="zh"?"标题":(globalThis.DavflareI18n?.text ?? String)("Title");
     if (globalThis.driveLibrary) $("snapSection").hidden = true;
     $("tagDialog").showModal();
     $("tagTitleInput").focus();
@@ -93,7 +93,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
   function readTags(input, error) {
     const tags = $(input).value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
     if (!Bookmarks.invalidTags(tags)) return tags;
-    $(error).textContent = lang === "zh" ? "最多 32 个标签，每个最多 64 个字符。" : "Use up to 32 tags of at most 64 characters each.";
+    $(error).textContent = lang === "zh" ? "最多 32 个标签，每个最多 64 个字符。" : (globalThis.DavflareI18n?.text ?? String)("Use up to 32 tags of at most 64 characters each.");
     $(error).classList.remove("hidden");
     $(error).scrollIntoView({ block: "nearest" });
     $(input).focus();
@@ -107,7 +107,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
     const old = tagDialogBookmark;
     merge.hidden = !latest || latest.deleted || latest.url !== old.url;
     if (merge.hidden) return;
-    merge.textContent = lang === "zh" ? "合并远端更改并检查" : "Merge remote changes and review";
+    merge.textContent = lang === "zh" ? "合并远端更改并检查" : (globalThis.DavflareI18n?.text ?? String)("Merge remote changes and review");
     $("tagError").textContent = [t.errConflict, latest.title, latest.folder, latest.reading,
       latest.tags.join(", "), latest.note].filter(Boolean).join(" · ");
     merge.onclick = () => {
@@ -143,7 +143,7 @@ const { saveLibraryDialog, openAddDialog, openMoveDialog, copyBookmarkLink, open
     if (!item || JSON.stringify(item) !== JSON.stringify(tagDialogBookmark)) {
       $("tagError").textContent = lang === "zh"
         ? "原书签已更改或移除。请复制要保留的内容，取消后重新打开。"
-        : "Bookmark changed or removed. Copy your edits, cancel and reopen.";
+        : (globalThis.DavflareI18n?.text ?? String)("Bookmark changed or removed. Copy your edits, cancel and reopen.");
 
       offerMerge(item);
       $("tagError").classList.remove("hidden");

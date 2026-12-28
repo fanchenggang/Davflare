@@ -1,3 +1,4 @@
+import { locales } from "../shared/i18n/resolve.mjs";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -22,7 +23,7 @@ import {
   siteUrl,
   suggestSiteSlug,
 } from "./app/sites";
-import { getLang, strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { FileItem } from "./app/types";
 import { useSiteSlugGuard } from "./useSiteSlugGuard";
 import { errorMessage, humanReadableSize } from "./app/utils";
@@ -85,7 +86,7 @@ function PublishAlbumDialog({
       const result = await publishAlbumSite(
         trimmed,
         images.map((file) => file.key),
-        { lang: getLang(), title: strings.siteAlbumHeading }
+        { lang: getLocale(), title: strings.siteAlbumHeading }
       );
       setCopiedCount(result.copied);
       setPublishedSlug(result.slug);
@@ -118,6 +119,7 @@ function PublishAlbumDialog({
   return (
     <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="xs">
       <DialogTitle>{strings.publishAlbumTitle}</DialogTitle>
+      <div style={{ paddingInline: 24, fontSize: 13 }}>{strings.publicationLanguage} · {locales[getLocale()].name}</div>
       {success ? (
         <>
           <DialogContent>

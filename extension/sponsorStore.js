@@ -1,4 +1,5 @@
 import { storageName, verifySponsor } from "./sponsorVerify.js";
+import { sponsorLocale } from "./sponsorCopy.js";
 
 const extension = location.protocol === "chrome-extension:";
 export async function activeBadge() {
@@ -43,11 +44,11 @@ export function subscribeBadge(update) {
     window.removeEventListener("davflare-sponsor", update);
   };
 }
-export function sponsorLink(zh, center = false) {
+export function sponsorLink(language, center = false) {
   return (
     "https://davflare.com/sponsor/" +
     (center ? "center" : "") +
     "?lang=" +
-    (zh ? "zh" : "en")
+    sponsorLocale(language)
   );
 }

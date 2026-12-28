@@ -27,7 +27,7 @@ import {
   restoreTrash,
 } from "./app/trash";
 import { NotifyFn } from "./app/notify";
-import { strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { TrashItem } from "./app/types";
 import { errorMessage, humanReadableSize } from "./app/utils";
 
@@ -204,7 +204,7 @@ function TrashView({
                   primaryTypographyProps={{ fontWeight: 600 }}
                   secondary={translate("itemLine", {
                     path: item.originalKey,
-                    time: new Date(item.deletedAt).toLocaleString(),
+                    time: new Date(item.deletedAt).toLocaleString(getLocale()),
                     size: humanReadableSize(item.size),
                   })}
                 />

@@ -23,5 +23,8 @@ binding = "MOUNT_WORKER_EXAMPLE"
 service = "davflare-readonly-example"
 EOF
 export MOUNTS_KEY="$(openssl rand -base64 32)"
+if [[ "$target" == pages && "${OS:-}" == Windows_NT ]]; then
+  runtime+=(--service MOUNT_WORKER_EXAMPLE=davflare-readonly-example)
+fi
 start_app
 node scripts/mounts-e2e.mjs

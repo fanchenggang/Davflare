@@ -1,3 +1,4 @@
+import { strings } from "./app/strings";
 import { useState, useRef, useEffect } from "react";
 import {
   Alert,
@@ -12,14 +13,12 @@ import {
   FormControlLabel,
   Typography,
 } from "@mui/material";
-import { getLang } from "./app/strings";
 import { authFetch, getCredentials } from "./app/auth";
 import { encodeKey } from "./app/utils";
 import { copyPaste } from "./app/transfer";
 
 type Item = { id: string; label: string };
 export type Suggestion = Item & { folder: string };
-const t = (en: string, zh: string) => (getLang() === "zh" ? zh : en);
 export function modelURL(raw: string) {
   const url = new URL(raw);
   if (
@@ -150,10 +149,7 @@ export default function OrganizeDialog({
       setRows(validateFolders(JSON.parse(json.choices[0].message.content).items, items));
     } catch {
       setError(
-        t(
-          "Check the model, service URL, CORS and response format.",
-          "请检查模型、服务地址、跨域授权和返回格式。",
-        ),
+        strings.organizeDialogCheckTheModelServiceURLCORS,
       );
     } finally {
       clearTimeout(timer);
@@ -169,29 +165,23 @@ export default function OrganizeDialog({
         return;
       }
       setError(
-        t(
-          "Could not move these files. Check for name collisions. Other moves were kept.",
-          "以下文件未移动，请检查重名。其余移动已保留。",
-        ) + failed.join(", "),
+        strings.organizeDialogCouldNotMoveTheseFilesCheck + failed.join(", "),
       );
       setRows(rows.filter((r) => failed.includes(r.id)));
       setChecked([]);
     } catch {
-      setError(t("Could not apply changes.", "应用失败。"));
+      setError(strings.organizeDialogCouldNotApplyChanges);
     } finally {
       setSaving(false);
     }
   }
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={saving ? undefined : onClose}>
-      <DialogTitle>{t("AI organizer", "AI 整理")}</DialogTitle>
+      <DialogTitle>{strings.organizeDialogAIOrganizer}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} mt={1}>
           <Alert severity="info">
-            {t(
-              "Only the labels below go to your chosen model. Provider fees may apply. Your key stays in this dialog.",
-              "仅将下列名称发送至指定模型，服务可能收费。密钥只在本次窗口使用。",
-            )}
+            {strings.organizeDialogOnlyTheLabelsBelowGoTo}
           </Alert>
           <Typography
             variant="body2"
@@ -200,13 +190,13 @@ export default function OrganizeDialog({
             {items.map((i) => i.label).join(" · ")}
           </Typography>
           <TextField
-            label={t("OpenAI-compatible base URL", "兼容 OpenAI 的服务地址")}
+            label={strings.organizeDialogOpenAICompatibleBaseURL}
             value={base}
             placeholder="https://…/v1"
             onChange={(e) => setBase(e.target.value)}
           />
           <TextField
-            label={t("Model", "模型")}
+            label={strings.organizeDialogModel}
             value={model}
             onChange={(e) => setModel(e.target.value)}
           />
@@ -225,11 +215,8 @@ export default function OrganizeDialog({
           {rows.length > 0 && (
             <Typography>
               {files
-                ? t(
-                    "Move into subfolders beside each file. Existing files are never overwritten.",
-                    "移动至文件所在目录的子文件夹，遇到重名会跳过。",
-                  )
-                : t("Move checked bookmarks to these folders.", "将勾选的书签移动到以下分类。")}
+                ? strings.organizeDialogMoveIntoSubfoldersBesideEachFile
+                : strings.organizeDialogMoveCheckedBookmarksToTheseFolders}
             </Typography>
           )}
           {rows.map((row) => (
@@ -254,15 +241,15 @@ export default function OrganizeDialog({
       </DialogContent>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>
-          {t("Close", "关闭")}
+          {strings.siteAlbumClose}
         </Button>
         {!rows.length ? (
           <Button disabled={!model.trim() || !base || busy || !items.length} onClick={suggest}>
-            {busy ? "…" : t("Send names for suggestions", "发送名称并建议分类")}
+            {busy ? "…" : strings.organizeDialogSendNamesForSuggestions}
           </Button>
         ) : (
           <Button variant="contained" disabled={saving || !checked.length} onClick={apply}>
-            {t("Apply", "应用")} ({checked.length})
+            {strings.organizeDialogApply} ({checked.length})
           </Button>
         )}
       </DialogActions>

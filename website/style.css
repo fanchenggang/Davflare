@@ -46,6 +46,42 @@ header {
   padding: 18px 0;
   border-bottom: 1px solid var(--edge);
 }
+header nav { flex-wrap: wrap; }
+header .languages {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.languages summary {
+  cursor: pointer;
+  font-size: inherit;
+  display: list-item;
+  min-height: 40px;
+  line-height: 40px;
+  padding: 0 6px;
+}
+.languages > div {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #0002;
+}
+.languages a { display: flex; padding: 7px 12px; border-radius: 7px; }
+.languages a[aria-current] { background: var(--tint); color: var(--accent); }
+main, footer { overflow-wrap: anywhere; }
+main .switcher, .bar nav, footer nav { flex-wrap: wrap; }
+@media (max-width: 760px) {
+  header nav { width: 100%; justify-content: space-between; }
+  header .languages { margin-inline-start: auto; }
+  header .github { display: none; }
+}
 footer {
   border-top: 1px solid var(--edge);
   margin-top: 72px;

@@ -1,7 +1,7 @@
 import React from "react";
 import { Button, Slide, Toolbar, Typography } from "@mui/material";
 
-import { getLang, strings, translate } from "./app/strings";
+import { strings, translate } from "./app/strings";
 import { Z_INDEX, warmShadow } from "./app/theme";
 import {
   LayersOutlined,
@@ -155,7 +155,7 @@ function MultiSelectToolbar({
           disabled={count === 0}
           onClick={onMove}
         />
-        {onCollect && <ActionButton icon={<LayersOutlined/>} label={getLang()==="zh"?"加入集合":"Add to collection"} onClick={onCollect}/>}
+        {onCollect && <ActionButton icon={<LayersOutlined/>} label={strings.collectionControlsAddToCollection} onClick={onCollect}/>}
         {onOrganize && <Button color="inherit" size="small" onClick={onOrganize}>{strings.aiOrganize}</Button>}
         <ActionButton
           icon={<DownloadIcon />}

@@ -145,7 +145,7 @@ async function handleGet({
     });
     return new Response(pageSource, {
       status: 200,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
+      headers: { "Content-Type": "text/html; charset=utf-8", Vary: "Accept-Language", "Cache-Control": "private, no-store" },
     });
   }
 

@@ -1,0 +1,23 @@
+{
+  "standardName": {
+    "message": "Davflare"
+  },
+  "extensionName": {
+    "message": "Davflare · Закладки в новой вкладке"
+  },
+  "standardDescription": {
+    "message": "Синхронизируйте закладки через Davflare или WebDAV либо храните их в браузере."
+  },
+  "extensionDescription": {
+    "message": "Новая вкладка с поиском по закладкам. Синхронизация через Davflare или WebDAV и локальное хранение в браузере."
+  },
+  "savePage": {
+    "message": "Сохранить страницу в Davflare"
+  },
+  "togglePanel": {
+    "message": "Показать или скрыть панель Davflare"
+  },
+  "searchLibrary": {
+    "message": "Искать закладки Davflare"
+  }
+}

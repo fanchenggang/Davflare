@@ -1,3 +1,4 @@
+import { strings } from "./app/strings";
 import { useRef } from "react";
 import { Box, Dialog, Stack, Typography } from "@mui/material";
 import {
@@ -8,7 +9,6 @@ import {
 } from "@mui/icons-material";
 import { sunset } from "../shared/collectionArt.mjs";
 import type { Member } from "../shared/collections";
-import { label as t } from "./app/collections";
 import { Thumbnail, Action } from "./CollectionControls";
 
 export const galleryGrid = {
@@ -73,9 +73,9 @@ export function Cover({
       >
         {detail && <LockOutlined sx={{ fontSize: 16 }} />}
         {detail
-          ? t("私密集合", "Private collection")
-          : t("精选资料", "COLLECTION")}{" "}
-        · {count} {t("项", "items")}
+          ? strings.collectionGalleryPrivateCollection
+          : strings.collectionGalleryCOLLECTION}{" "}
+        · {count} {strings.folderItems}
       </Stack>
       <Typography
         component="h1"
@@ -119,7 +119,7 @@ export function Viewer({
       open
       fullWidth
       maxWidth="lg"
-      aria-label={t("浏览图片", "Photo viewer")}
+      aria-label={strings.collectionGalleryPhotoViewer}
       onClose={() => select("")}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") step(-1);
@@ -153,20 +153,20 @@ export function Viewer({
         {images.length > 1 && (
           <>
             <Action
-              label={t("上一张", "Previous image")}
+              label={strings.collectionGalleryPreviousImage}
               icon={<ChevronLeft />}
               click={() => step(-1)}
             />
             {at + 1} / {images.length}
             <Action
-              label={t("下一张", "Next image")}
+              label={strings.collectionGalleryNextImage}
               icon={<ChevronRight />}
               click={() => step(1)}
             />
           </>
         )}
         <Action
-          label={t("关闭", "Close")}
+          label={strings.siteAlbumClose}
           icon={<Close />}
           click={() => select("")}
         />

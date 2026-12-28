@@ -27,7 +27,8 @@ import StorageSummary from "./StorageSummary";
 import { useFeatures } from "./app/features";
 import { Route } from "./app/route";
 import { FolderShortcut, useFolderShortcuts } from "./app/shortcuts";
-import { getLang, strings } from "./app/strings";
+import { getLocale, preview, strings } from "./app/strings";
+import { sponsorPath } from "../shared/i18n/resolve.mjs";
 
 export default function WorkspaceNavigation({
   route,
@@ -52,13 +53,13 @@ export default function WorkspaceNavigation({
     icon: JSX.Element;
   };
   const workspace: Link[] = [
-    { kind: "home", label: getLang() === "zh" ? "工作台" : "Home", icon: <HomeOutlined /> },
+    { kind: "home", label: preview ? strings.driveHome : strings.workspaceNavigationHome, icon: <HomeOutlined /> },
     { kind: "folder", label: strings.files, icon: <FolderOutlined /> },
     { kind: "shares", label: strings.shares, icon: <ShareOutlined /> },
     { kind: "trash", label: strings.trash, icon: <DeleteOutline /> },
   ];
-  workspace.splice(2,0,{kind:"collections",label:getLang()==="zh"?"主题集合":"Collections",icon:<LayersOutlined/>});
-  if(onBookmarks)workspace.splice(2,0,{kind:"bookmarks",label:getLang()==="zh"?"书签库":"Bookmarks",icon:<BookmarksOutlined/>});
+  workspace.splice(2, 0, { kind: "collections", label: preview ? strings.driveCollections : strings.collectionControlsCollections, icon: <LayersOutlined/> });
+  if (onBookmarks) workspace.splice(2, 0, { kind: "bookmarks", label: preview ? strings.driveBookmarks : strings.settingsViewBookmarks, icon: <BookmarksOutlined/> });
   if (config?.mountsEnabled) workspace.push({ kind: "mounts", label: strings.externalStorage, icon: <Language /> });
   const apps: Link[] = [];
   if (flags.sites)
@@ -198,7 +199,7 @@ export default function WorkspaceNavigation({
         </ListItemIcon>
         <ListItemText primary={strings.settings} primaryTypographyProps={{ fontSize: 14 }} />
       </ListItemButton>
-      <SponsorButton />
+      {preview ? <ListItemButton component="a" href={sponsorPath(getLocale())}>{strings.sponsor}</ListItemButton> : <SponsorButton />}
       {storageUser && route.kind !== "settings" && (
         <StorageSummary
           key={storageUser}

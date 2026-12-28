@@ -593,7 +593,10 @@ describe("share expiry / revocation / guards", () => {
     const bucket = new InMemoryBucket();
     const response = await callShareGet(bucket, "ghost");
     expect(response.status).toBe(404);
-    expect(await response.text()).toContain("不存在");
+    expect(await response.text()).toBe("Share not found or revoked");
+    const localized = await callShareGet(bucket, "ghost", "", { "Accept-Language": "zh-CN, en;q=0.4" });
+    expect(localized.status).toBe(404);
+    expect(await localized.text()).toContain("不存在");
   });
 
   test("metadata pointing at internal keys is rejected defensively", async () => {

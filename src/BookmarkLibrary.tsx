@@ -1,8 +1,8 @@
 import { Dialog } from "@mui/material";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import libraryHtml from "virtual:davflare-library";
 import { authFetch, getCredentials } from "./app/auth";
-import { useLang } from "./app/strings";
+import { getLocale, strings, useLang } from "./app/strings";
 import type { ThemeModePreference } from "./app/prefs";
 import SponsorButton from "./SponsorButton";
 import { libraryConfig, libraryCache } from "./useBookmarkSync";
@@ -128,18 +128,28 @@ export default function BookmarkLibrary(props: Props) {
   const current = useRef(props);
   current.current = props;
   const host = useRef<ReturnType<typeof driveLibraryHost>>();
+  const embedded = useRef<HTMLIFrameElement | null>(null);
+  useEffect(() => {
+    if (!host.current) return;
+    host.current.lang = lang;
+    const child = embedded.current?.contentWindow as (Window & {
+      DavflareI18n?: { setHostLocale?: (id: string) => void };
+    }) | null;
+    child?.DavflareI18n?.setHostLocale?.(lang);
+  }, [lang]);
   const attach = useCallback(
     (frame: HTMLIFrameElement | null) => {
       host.current?.disconnect();
+      embedded.current = frame;
       if (!frame) return;
-      host.current = driveLibraryHost(current.current, path, lang, setPath);
+      host.current = driveLibraryHost(current.current, path, getLocale(), setPath);
       host.current.preload();
       Object.assign(frame, { davflareLibrary: host.current });
       frame.srcdoc = libraryHtml;
     },
-    [path, lang],
+    [path],
   );
-  const title = lang === "zh" ? "书签库" : "Bookmarks";
+  const title = strings.settingsViewBookmarks;
   return (
     <Dialog
       fullScreen

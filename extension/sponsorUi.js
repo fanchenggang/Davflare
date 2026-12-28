@@ -2,29 +2,40 @@ import { instanceBadge } from "./sponsorInstance.js";
 import { activeBadge, saveBadge, removeBadge, subscribeBadge, sponsorLink } from "./sponsorStore.js";
 
 const extension = location.protocol === "chrome-extension:";
-const zh = (extension ? navigator.language : document.documentElement.lang).startsWith("zh");
-const t = (cn, en) => (zh ? cn : en);
+import { sponsorLocale, sponsorText } from "./sponsorCopy.js";
+const locale = () => sponsorLocale(document.documentElement.lang || navigator.language);
+let t = sponsorText(locale());
 const buttons = document.querySelectorAll("[data-sponsor]");
 const dialog = document.createElement("dialog");
 dialog.className = "sponsor-dialog";
 dialog.setAttribute("aria-labelledby", "sponsor-title");
 dialog.innerHTML = `<div class="sp-box">
   <span class="sp-medal" aria-hidden="true" hidden></span>
-  <span class="sp-rank" hidden>${t("Davflare 赞助者", "Davflare Sponsor")}</span>
-  <div class="sp-heading"><strong class="sp-title" id="sponsor-title"></strong><button type="button" aria-label="${t("关闭", "Close")}" class="sp-close">×</button></div>
-  <p class="sp-intro">${t("帮助维护同步、书签和备份恢复。全部功能永久免费。选择金额和渠道，填写邮箱提交申请。作者会邮件发送收款信息，核实到账后发送永久 Sponsor Key。", "Support sync, bookmarks and recovery. All features stay free. Choose an amount and transfer method, then enter your email for instructions. Once your transfer is confirmed, the author will email a permanent Sponsor Key.")}</p>
-  <p class="sp-message" hidden>${t("你的赞助让我能继续用心打磨 Davflare。", "Your sponsorship gives me more time to improve Davflare.")}</p>
-  <div class="sp-swatch"><b>✦ ${t("暮光配色预览","Dusk preview")}</b> <span>${t("赞助专属外观","Sponsor appearance")}</span></div>
-  <div class="sp-links"><a class="sp-apply" href="${sponsorLink(zh)}" target="_blank" rel="noreferrer">${t("申请赞助", "Sponsor the author")} ↗</a>
-  <a class="sp-support" href="${sponsorLink(zh, true)}" target="_blank" rel="noreferrer">${t("赞助者服务", "Sponsor support")} <span aria-hidden="true">↗</span></a></div>
+  <span class="sp-rank" hidden><span data-sp="sponsor"></span></span>
+  <div class="sp-heading"><strong class="sp-title" id="sponsor-title"></strong><button type="button" aria-label="" class="sp-close">×</button></div>
+  <p class="sp-intro"><span data-sp="intro"></span></p>
+  <p class="sp-message" hidden><span data-sp="thankYou"></span></p>
+  <div class="sp-swatch"><b>✦ <span data-sp="duskPreview"></span></b> <span><span data-sp="appearance"></span></span></div>
+  <div class="sp-links"><a class="sp-apply" href="${sponsorLink(locale())}" target="_blank" rel="noreferrer"><span data-sp="apply"></span> ↗</a>
+  <a class="sp-support" href="${sponsorLink(locale(), true)}" target="_blank" rel="noreferrer"><span data-sp="support"></span> <span aria-hidden="true">↗</span></a></div>
   <p class="sp-scope"></p>
   <button class="sp-theme" type="button" hidden></button>
-  <details class="sp-key"><summary>${t("已有 Sponsor Key？", "Already have a Sponsor Key?")}</summary>
+  <details class="sp-key"><summary><span data-sp="already"></span></summary>
   <textarea aria-label="Sponsor Key" placeholder="Sponsor Key · DFSP1.…" rows="3" spellcheck="false" autocomplete="off"></textarea></details>
   <div role="status"></div>
-  <div class="sp-footer"><div class="sp-scope sp-details" hidden><span class="sp-state"></span><span class="sp-origin"></span><span class="sp-cached" hidden>${t("暂时无法同步，显示缓存状态。", "Sync unavailable. Showing cached status.")}</span></div>
+  <div class="sp-footer"><div class="sp-scope sp-details" hidden><span class="sp-state"></span><span class="sp-origin"></span><span class="sp-cached" hidden><span data-sp="cached"></span></span></div>
     <button type="button" class="sp-submit"></button>
   </div></div>`;
+function translateDialog() {
+  const id = locale();
+  t = sponsorText(id);
+  for (const item of dialog.querySelectorAll("[data-sp]")) item.textContent = t(item.dataset.sp);
+  dialog.querySelector(".sp-close").setAttribute("aria-label", t("close"));
+  const [apply, support] = dialog.querySelectorAll(".sp-links a");
+  apply.href = sponsorLink(id);
+  support.href = sponsorLink(id, true);
+}
+translateDialog();
 document.body.append(dialog);
 const field = dialog.querySelector("textarea"),
   action = dialog.querySelector(".sp-submit"),
@@ -41,8 +52,8 @@ function showTheme() {
   document.documentElement.classList.toggle("sponsor-dusk", dusk);
   themeButton.hidden = !active;
   themeButton.textContent = dusk
-    ? t("恢复默认配色", "Restore default colors")
-    : t("✦ 使用暮光纪念配色", "✦ Use Dusk colors");
+    ? t("restore")
+    : t("colors");
   themeButton.setAttribute("aria-pressed", String(dusk));
   dialog.classList.toggle("has-badge", active);
   dialog.querySelector(".sp-key").hidden = active;
@@ -55,7 +66,7 @@ themeButton.onclick = () => {
     );
     showTheme();
   } catch {
-    statusLine.textContent = t("本地存储不可用", "Local storage unavailable");
+    statusLine.textContent = t("storage");
   }
 };
 window.addEventListener("storage", (e) => {
@@ -75,7 +86,7 @@ function render(state) {
   }
   active = state.active;
   offline = state.offline;
-  const label = active ? "❤️ Sponsor ✓" : t("❤️ 赞助作者", "❤️ Sponsor");
+  const label = active ? t("button") + " ✓" : t("button");
   for (const b of buttons) {
     b.textContent = label;
     b.classList.toggle("is-sponsor", active);
@@ -83,7 +94,7 @@ function render(state) {
   const box = dialog.firstElementChild;
   box.className = active ? "sp-thanks" : "sp-box";
   box.querySelector(".sp-title").textContent = active
-    ? t("感谢你的支持", "Thank you for your support")
+    ? t("thanks")
     : label;
   for (const item of box.querySelectorAll(".sp-medal,.sp-rank,.sp-message,.sp-details"))
     item.hidden = !active;
@@ -91,8 +102,8 @@ function render(state) {
   const stateLabel = box.querySelector(".sp-state");
   stateLabel.hidden = offline;
   stateLabel.textContent = client
-    ? t("网盘徽章已激活", "Active on this drive")
-    : t("本地徽章已激活", "Active in this browser");
+    ? t("driveActive")
+    : t("localActive");
   const origin = box.querySelector(".sp-origin");
   origin.hidden = !client || offline;
   origin.textContent = client ? new URL(driveOrigin).host : "";
@@ -105,27 +116,19 @@ function render(state) {
   field.disabled = offline;
   if (!active)
     scope.textContent = offline
-      ? t(
-          "暂时无法同步，仅显示缓存。请检查登录、网盘版本和站点权限。",
-          "Sync unavailable. Showing cached status. Check sign-in, drive version and site access.",
-        )
+      ? t("cannotSync")
       : client
-        ? t(
-            "仅在信任的网盘激活。密钥将保存在 " + driveOrigin + "，所有连接的客户端共享徽章。",
-            "Activate only on a trusted drive. " +
-              driveOrigin +
-              " will store the key and share the badge with all connected clients.",
-          )
-        : t("徽章仅保存在当前浏览器。", "This badge stays in this browser.");
+        ? t("trusted").replace("{origin}",driveOrigin)
+        : t("localScope");
   action.textContent = offline
-    ? t("重试同步", "Retry sync")
+    ? t("retry")
     : client
       ? active
-        ? t("移除网盘徽章", "Remove drive badge")
-        : t("激活网盘徽章", "Activate drive badge")
+        ? t("removeDrive")
+        : t("activateDrive")
       : active
-        ? t("移除本地徽章", "Remove local badge")
-        : t("离线激活", "Activate offline");
+        ? t("removeLocal")
+        : t("activateOffline");
 }
 
 // Resolve the destination again on account changes. Never submit a draft typed
@@ -189,16 +192,13 @@ action.onclick = async () => {
       if (
         active &&
         !confirm(
-          t(
-            "从所有连接此网盘的客户端移除徽章？",
-            "Remove the badge for all clients on this drive?",
-          ),
+          t("confirmDrive"),
         )
       )
         return;
       await client.change(active ? null : field.value);
     } else if (active) {
-      if (!confirm(t("从本机移除赞助徽章？", "Remove the sponsor badge from this device?"))) return;
+      if (!confirm(t("confirmLocal"))) return;
       await removeBadge();
     } else if (!(await saveBadge(field.value))) throw Error("400");
     if (current !== generation) return;
@@ -212,13 +212,10 @@ action.onclick = async () => {
     if (current !== generation) return;
     statusLine.textContent =
       error.message === "400"
-        ? t("密钥无效或当前浏览器不支持验证。", "Invalid key or unsupported browser.")
+        ? t("badKey")
         : client
-          ? t(
-              "网盘未能保存更改，请检查连接和登录状态。",
-              "Could not save changes. Check your connection and sign-in.",
-            )
-          : t("本地存储不可用。", "Local storage unavailable.");
+          ? t("connection")
+          : t("storageError");
   } finally {
     if (current === generation) action.disabled = false;
   }
@@ -233,3 +230,14 @@ if (extension) {
   });
 }
 void connect();
+
+// Display changes must not reconnect the drive or discard a partially entered key.
+new MutationObserver(() => {
+  const previous = t;
+  translateDialog();
+  if (statusLine.textContent) {
+    for (const key of ["storage", "storageError", "badKey", "connection"])
+      if (statusLine.textContent === previous(key)) statusLine.textContent = t(key);
+  }
+  render({ active, offline });
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });

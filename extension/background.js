@@ -1,6 +1,6 @@
 "use strict";
 
-importScripts("collectionClient.js");
+importScripts("i18n.js", "collectionClient.js");
 importScripts("url.js", "bookmarks.js", "dav.js", "quickSave.js", "edgePerms.js");
 
 var MENU_SAVE = "davflare-save-page";
@@ -78,29 +78,32 @@ var ERROR_COPY = {
 };
 
 function pickLang() {
-  return (navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en";
+  return globalThis.DavflareI18n?.language() || ((navigator.language || "en").startsWith("zh") ? "zh" : "en");
 }
 
 function t() {
-  return MESSAGES[pickLang()];
+  return globalThis.DavflareI18n?.copy("worker", MESSAGES) || MESSAGES[pickLang()];
 }
 
 function errorText(kind, detail) {
   var known = ERROR_COPY[kind];
   var base;
   if (known) {
-    base = known[pickLang()];
+    const lang = pickLang();
+    const key = "err" + kind[0].toUpperCase() + kind.slice(1);
+    base = known[lang] || (kind === "unexpected" ? DavflareI18n.text(known.en) :
+      DavflareI18n.copy("popup", {})[key]) || known.en;
   } else if (kind && String(kind).indexOf("http") === 0) {
     var code = String(kind).slice(4);
     base =
       pickLang() === "zh"
         ? "实例返回了未预期的响应（HTTP " + code + "）。"
-        : "Unexpected response from the instance (HTTP " + code + ").";
+        : (globalThis.DavflareI18n?.text ?? String)("Unexpected response from the instance (HTTP {code}).").replace("{code}", code);
   } else {
     base =
       pickLang() === "zh"
         ? "实例返回了未预期的响应。"
-        : "Unexpected response from the instance.";
+        : (globalThis.DavflareI18n?.text ?? String)("Unexpected response from the instance.");
   }
   // #75: append throw/message detail on unexpected so QA is not blind.
   if (kind === "unexpected" && detail) {
@@ -247,10 +250,10 @@ async function performSave(title, url, extra) {
 /** Human-readable one-liner for a performSave result (both feedback paths). */
 function describeResult(result) {
   var copy = t();
-  if (result.kind === "localStorage") return localStorageError(navigator.language);
+  if (result.kind === "localStorage") return localStorageError(pickLang());
   if (result.ok) {
-    if(result.status==="updated")return navigator.language.startsWith("zh")?"已更新书签":"Bookmark updated";
-    if(result.status==="queued")return navigator.language.startsWith("zh")?"已保存到本机，待联网同步":"Queued for sync";
+    if(result.status==="updated")return pickLang() === "zh"?"已更新书签":(globalThis.DavflareI18n?.text ?? String)("Bookmark updated");
+    if(result.status==="queued")return pickLang() === "zh"?"已保存到本机，待联网同步":(globalThis.DavflareI18n?.text ?? String)("Queued for sync");
     if (result.status === "exists") return copy.saveExists;
     if (result.status === "restored") return copy.saveRestored; // trash revive (#130)
     return copy.saveOk;
@@ -397,7 +400,7 @@ function omniDescription(item) {
 chrome.omnibox.onInputStarted.addListener(function () {
   chrome.omnibox.setDefaultSuggestion({
     description:
-      pickLang() === "zh" ? "搜索 Davflare 书签…" : "Search Davflare bookmarks…",
+      pickLang() === "zh" ? "搜索 Davflare 书签…" : (globalThis.DavflareI18n?.text ?? String)("Search Davflare bookmarks…"),
   });
 });
 
@@ -499,17 +502,25 @@ chrome.contextMenus.onClicked.addListener(function (info, tab) {
 // Startup and installation can overlap. Two removeAll callbacks would
 // otherwise both register the same menu IDs after the second removal.
 var rebuildingMenus = false;
+globalThis.DavflareI18n?.subscribe(() => {
+  if (rebuildingMenus || !chrome.contextMenus.update) return;
+  for (const [id, title] of [
+    [MENU_SAVE, "Save page to Davflare"], [MENU_SAVE_LINK, "Save link to Davflare"],
+    ["davflare-clip-text", "Clip selection to Davflare"], ["davflare-clip-image", "Clip image to Davflare"],
+    [MENU_MODE, "Switch default home view"],
+  ]) chrome.contextMenus.update(id, { title: DavflareI18n.text(title) }, () => void chrome.runtime.lastError);
+});
 function ensureContextMenus() {
   if (rebuildingMenus) return;
   rebuildingMenus = true;
-  var zh = pickLang() === "zh";
   chrome.contextMenus.removeAll(function () {
+    var zh = pickLang() === "zh";
     rebuildingMenus = false;
     void chrome.runtime.lastError;
     chrome.contextMenus.create(
       {
         id: MENU_SAVE,
-        title: zh ? "收藏此页到 Davflare" : "Save page to Davflare",
+        title: zh ? "收藏此页到 Davflare" : (globalThis.DavflareI18n?.text ?? String)("Save page to Davflare"),
         contexts: ["page"],
       },
       function () {
@@ -519,7 +530,7 @@ function ensureContextMenus() {
     chrome.contextMenus.create(
       {
         id: MENU_SAVE_LINK,
-        title: zh ? "收藏链接到 Davflare" : "Save link to Davflare",
+        title: zh ? "收藏链接到 Davflare" : (globalThis.DavflareI18n?.text ?? String)("Save link to Davflare"),
         contexts: ["link"],
       },
       function () {
@@ -528,16 +539,16 @@ function ensureContextMenus() {
     );
     chrome.contextMenus.create({
       id: "davflare-clip-text", contexts: ["selection"],
-      title: zh ? "剪藏选中文字到 Davflare" : "Clip selection to Davflare",
+      title: zh ? "剪藏选中文字到 Davflare" : (globalThis.DavflareI18n?.text ?? String)("Clip selection to Davflare"),
     });
     chrome.contextMenus.create({
       id: "davflare-clip-image", contexts: ["image"],
-      title: zh ? "剪藏图片到 Davflare" : "Clip image to Davflare",
+      title: zh ? "剪藏图片到 Davflare" : (globalThis.DavflareI18n?.text ?? String)("Clip image to Davflare"),
     });
     chrome.contextMenus.create(
       {
         id: MENU_MODE,
-        title: zh ? "切换插件主页默认视图" : "Switch default home view",
+        title: zh ? "切换插件主页默认视图" : (globalThis.DavflareI18n?.text ?? String)("Switch default home view"),
         contexts: ["action"],
       },
       function () {
@@ -629,7 +640,7 @@ async function syncEdgeRegistration(origins) {
       {
         id: EDGE_SCRIPT_ID,
         matches: origins.slice(),
-        js: ["edgePanel.js"],
+        js: ["i18n.js", "edgePanel.js"],
         runAt: "document_idle",
         persistAcrossSessions: true,
       },
@@ -691,7 +702,7 @@ async function enableEdgePanelNow(pageUrl, tabId) {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tabId },
-        files: ["edgePanel.js"],
+        files: ["i18n.js", "edgePanel.js"],
       });
     } catch (err) {
       /* restricted page or navigation raced the inject — panel appears next load */
@@ -853,7 +864,7 @@ async function toggleEdgePanel() {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ["edgePanel.js"],
+        files: ["i18n.js", "edgePanel.js"],
       });
       await chrome.tabs.sendMessage(tab.id, { type: "davflare-edge-toggle" });
     } catch (err2) {
@@ -934,9 +945,9 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
             if(!sender?.tab||msg.scope!==LibraryTools.scope(cfg))throw Error("scope");
             const entry=(await readBookmarksCache(cfg))?.model?.bookmarks.find(b=>!b.deleted&&Bookmarks.urlKey(b.url)===Bookmarks.urlKey(msg.url));
             await DavflareCollections.attach(cfg,msg.collectionId,entry?.id);
-            return sendResponse({ok:true,status:"saved",message:pickLang()==="zh"?"已加入集合":"Saved to collection"});
+            return sendResponse({ok:true,status:"saved",message:pickLang()==="zh"?"已加入集合":(globalThis.DavflareI18n?.text ?? String)("Saved to collection")});
           }catch{
-            return sendResponse({ok:false,retryCollection:true,message:pickLang()==="zh"?"书签已保存，请重试加入集合":"Bookmark saved. Retry adding to collection."});
+            return sendResponse({ok:false,retryCollection:true,message:pickLang()==="zh"?"书签已保存，请重试加入集合":(globalThis.DavflareI18n?.text ?? String)("Bookmark saved. Retry adding to collection.")});
           }
         }
         // The panel renders `message`; badge/notification stay silent so the

@@ -42,7 +42,7 @@ import {
   readResponseTextCapped,
   TEXT_PREVIEW_MAX_BYTES,
 } from "./app/preview";
-import { getLang, strings, translate } from "./app/strings";
+import { strings, translate } from "./app/strings";
 import { MOTION, Z_INDEX, warmShadow } from "./app/theme";
 import { FileItem } from "./app/types";
 import { downloadFile } from "./app/transfer";
@@ -586,7 +586,7 @@ function PreviewDialog({
           <Box sx={{ p: 4, m: "auto", textAlign: "center", overflowWrap: "anywhere" }}>
             <Typography role="alert">{loadError}</Typography>
             <Button onClick={() => retry((n) => n + 1)}>
-              {getLang() === "zh" ? "重新加载预览" : "Retry preview"}
+              {strings.previewDialogRetryPreview}
             </Button>
           </Box>
         ) : tooLarge ? (

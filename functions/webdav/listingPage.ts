@@ -2,7 +2,8 @@
 // （#f4f1ec 底 / #f38020 品牌橙，prefers-color-scheme 亮暗双套）。
 // renderListingPage 只做渲染与转义；条目数据与排序由 protocol.ts 提供，便于单测。
 
-export type ListingLang = "zh" | "en";
+import { visitor, locales, visitorLanguage, type LocaleId } from "../_locale";
+export type ListingLang = LocaleId;
 
 export type ListingEntry = {
   name: string;
@@ -14,21 +15,7 @@ export type ListingEntry = {
   contentType: string;
 };
 
-const PAGE_TEXT: Record<ListingLang, { root: string; empty: string }> = {
-  zh: { root: "根目录", empty: "此文件夹为空" },
-  en: { root: "Root", empty: "This folder is empty" },
-};
-
-// Accept-Language 首段命中 zh 视为中文，与分享落地页的判定口径一致
-export function acceptListingLang(request: Request): ListingLang {
-  return (request.headers.get("Accept-Language") || "")
-    .split(",")[0]
-    .trim()
-    .toLowerCase()
-    .startsWith("zh")
-    ? "zh"
-    : "en";
-}
+export const acceptListingLang = visitorLanguage;
 
 function escapeHtml(value: string): string {
   return value
@@ -179,7 +166,7 @@ export function renderListingPage(options: {
   path: string;
   entries: ListingEntry[];
 }): string {
-  const t = PAGE_TEXT[options.lang];
+  const t = visitor[options.lang];
   const rows = options.entries
     .map((entry) => {
       const kind = iconKind(entry);
@@ -196,7 +183,7 @@ export function renderListingPage(options: {
 
   const title = options.path || t.root;
   return `<!DOCTYPE html>
-<html lang="${options.lang === "zh" ? "zh-CN" : "en"}">
+<html lang="${locales[options.lang].tag}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -209,11 +196,11 @@ export function renderListingPage(options: {
 <main>
   <header class="brand">${BRAND_MARK}Davflare</header>
   <section class="card">
-    <nav class="crumbs" aria-label="Breadcrumb">${renderCrumbs(options.path, t.root)}</nav>
+    <nav class="crumbs" aria-label="${t.breadcrumb}">${renderCrumbs(options.path, t.root)}</nav>
     ${
       rows
         ? `<ul class="list">${rows}</ul>`
-        : `<p class="empty">${escapeHtml(t.empty)}</p>`
+        : `<p class="empty">${escapeHtml(t.emptyFolder)}</p>`
     }
   </section>
 </main>

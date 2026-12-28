@@ -1,10 +1,12 @@
 # Davflare
 
-[English](README.md) · **中文**　|　[部署指南](docs/deploy.zh-CN.md) · [教程中心](https://davflare.com/zh/guides/) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ 赞助作者](https://davflare.com/sponsor/?lang=zh)
+[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Русский](README.ru.md)
+
+[部署指南](docs/deploy.zh-CN.md) · [教程中心](https://davflare.com/zh/guides/) · [下载浏览器插件](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ 赞助作者](https://davflare.com/sponsor/?lang=zh)
 
 **在自己的云里管理文件、收藏和知识。** 打开个人工作台，按 `Ctrl / ⌘ + K` 同时搜索文件和书签。通过 WebDAV 同步笔记，把选中的内容发布成知识库或相册。支持 Cloudflare Workers + R2 和 Docker + S3 兼容存储。
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare) · [使用 Cloudflare 部署](website/guides/zh/deploy-cloudflare-workers.md)
 
 [**官网**](https://davflare.com/zh/) · [**在线体验**](https://davflare.com/zh/demo/) · [**Pages 向导**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**同步发布与 AI 整理**](docs/workflows.md) · [**存储插件**](adapters/README.md)
 

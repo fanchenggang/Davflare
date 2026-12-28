@@ -65,7 +65,7 @@
       sendFailed: "无法连接扩展，请重试。",
     },
   };
-  var t = COPY[(navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en"];
+  var t = globalThis.DavflareI18n?.copy("edge", COPY) || COPY[(navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en"];
 
 
   var CSS_TEXT =
@@ -233,7 +233,7 @@
 
   const quick = makeInput();
   quick.type = "search";
-  quick.placeholder = quick.ariaLabel = t===COPY.zh?"搜索书签库 · 回车打开":"Search bookmarks · Enter to open";
+  quick.placeholder = quick.ariaLabel = t===COPY.zh?"搜索书签库 · 回车打开":(globalThis.DavflareI18n?.text ?? String)("Search bookmarks · Enter to open");
   quick.maxLength = 256;
   quick.addEventListener("input",event=>event.stopPropagation());
   quick.addEventListener("keydown", event => {
@@ -262,13 +262,13 @@
   const laterLabel=document.createElement("label");
   laterLabel.className="fieldLabel";
   const later=document.createElement("input");later.type="checkbox";
-  laterLabel.append(later,t===COPY.zh?" 稍后阅读":" Read later");body.appendChild(laterLabel);
+  laterLabel.append(later,t===COPY.zh?" 稍后阅读":(globalThis.DavflareI18n?.text ?? String)(" Read later"));body.appendChild(laterLabel);
   var statusEl = document.createElement("p");
   statusEl.className = "status";
   statusEl.setAttribute("role", "status");
   const collections=document.createElement("select");
   collections.className="fieldInput";collections.hidden=true;
-  collections.ariaLabel=t===COPY.zh?"加入集合（可选）":"Collection (optional)";
+  collections.ariaLabel=t===COPY.zh?"加入集合（可选）":(globalThis.DavflareI18n?.text ?? String)("Collection (optional)");
   let retryCollection=false;
   panel.appendChild(collections);
   panel.appendChild(statusEl);
@@ -297,6 +297,28 @@
   panel.appendChild(foot);
 
   var editing=null, editScope="", dirty=false,lastUrl="";
+  const language = globalThis.DavflareI18n;
+  function relabel() {
+    t = language.copy("edge", COPY);
+    wrap.lang = language.locales[language.language()].tag;
+    handle.title = handle.ariaLabel = t.openPanel;
+    panel.setAttribute("aria-label", t.panelTitle);
+    titleEl.lastChild.textContent = t.panelTitle;
+    closeBtn.setAttribute("aria-label", t.close);
+    quick.placeholder = quick.ariaLabel = language.text("Search bookmarks · Enter to open");
+    for (const [input, label] of [[titleInput,t.titleLabel], [urlInput,t.urlLabel], [folderInput,t.folderLabel],
+      [tagsInput,t.tagsLabel], [noteArea,t.noteLabel]]) input.previousElementSibling.textContent = label;
+    folderInput.placeholder = t.folderPlaceholder;
+    laterLabel.lastChild.textContent = language.text(" Read later");
+    collections.ariaLabel = language.text("Collection (optional)");
+    sideGroup.firstChild.textContent = t.sideLabel;
+    leftBtn.textContent = t.sideLeft;
+    rightBtn.textContent = t.sideRight;
+    saveBtn.textContent = saveBtn.disabled ? t.saving : retryCollection ? language.text("Retry collection") :
+      editing ? language.text("Update bookmark") : t.save;
+  }
+  if (language) relabel();
+  const stopLanguage = language?.subscribe(relabel);
   panel.addEventListener("input",function(){dirty=true});
   var side = "right";
   var open = false;
@@ -358,8 +380,8 @@
     if(editing){
       titleInput.value=editing.title;folderInput.value=editing.folder;
       tagsInput.value=editing.tags.join(", ");noteArea.value=editing.note;
-      saveBtn.textContent=t===COPY.zh?"更新书签":"Update bookmark";
-      setStatus(t===COPY.zh?"已收藏，可直接修改":"Saved · edit here","ok");
+      saveBtn.textContent=t===COPY.zh?"更新书签":(globalThis.DavflareI18n?.text ?? String)("Update bookmark");
+      setStatus(t===COPY.zh?"已收藏，可直接修改":(globalThis.DavflareI18n?.text ?? String)("Saved · edit here"),"ok");
     }else if (meta && meta.trashed) {
       if(meta.trashed.title)titleInput.value=meta.trashed.title;
       if (!folderInput.value) folderInput.value = meta.trashed.folder || "";
@@ -478,7 +500,7 @@
           return;
         }
         retryCollection=!!reply.retryCollection;
-        if(retryCollection)saveBtn.textContent=t===COPY.zh?"重试加入集合":"Retry collection";
+        if(retryCollection)saveBtn.textContent=t===COPY.zh?"重试加入集合":(globalThis.DavflareI18n?.text ?? String)("Retry collection");
         if (reply.ok && reply.status !== "exists") {
           setStatus(reply.message, "ok");
           try {
@@ -553,6 +575,7 @@
       if (collapseTimer) clearTimeout(collapseTimer);
       themeMedia.removeEventListener("change", applyAppearance);
       chrome.storage.onChanged.removeListener(appearanceChanged);
+      stopLanguage?.();
       closePanel();
       if (host.parentNode) host.parentNode.removeChild(host);
       window.__davflareEdgePanelLoaded = false;

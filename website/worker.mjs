@@ -1,4 +1,5 @@
 // Public website only. The singleton stores daily totals, never individual events.
+import { ids } from "../shared/i18n/resolve.mjs";
 const pages = new Set(["home", "demo", "deploy", "guide", "feature"]);
 const events = new Set([
   "page_view",
@@ -75,7 +76,7 @@ export default {
       Object.keys(data).length !== 3 ||
       !pages.has(data.page) ||
       !events.has(data.event) ||
-      !["zh", "en"].includes(data.language) ||
+      !ids.includes(data.language) ||
       (data.event.startsWith("demo_") && data.page !== "demo")
     )
       return empty(400);

@@ -26,6 +26,8 @@ export interface SetupCheck {
   title: { zh: string; en: string };
   /** Fix hint when red/skipped; empty when green. */
   message: { zh: string; en: string };
+  hint?: string;
+  detail?: string | number;
   docs?: SetupDocsSlug;
   /** Present on the flags check. */
   flags?: FeatureFlags;
@@ -106,6 +108,7 @@ export async function probeR2(bucket: R2Bucket): Promise<SetupCheck> {
         id: "r2",
         status: "red",
         title: { zh: "R2 读写", en: "R2 read/write" },
+        hint: "probeMissing",
         message: {
           zh: "写入后读不到探测对象。检查当前部署是否绑定了 BUCKET，见 docs/deploy.zh-CN.md。",
           en: "Probe object missing after write. Check the BUCKET binding — see docs/deploy.md.",
@@ -120,6 +123,7 @@ export async function probeR2(bucket: R2Bucket): Promise<SetupCheck> {
         id: "r2",
         status: "red",
         title: { zh: "R2 读写", en: "R2 read/write" },
+        hint: "probeMismatch",
         message: {
           zh: "探测对象内容不正确。检查 R2 绑定，见 docs/deploy.zh-CN.md。",
           en: "Probe payload mismatch. Check the R2 binding — see docs/deploy.md.",
@@ -143,6 +147,7 @@ export async function probeR2(bucket: R2Bucket): Promise<SetupCheck> {
       id: "r2",
       status: "red",
       title: { zh: "R2 读写", en: "R2 read/write" },
+      hint: "probeR2Failed", detail: detail,
       message: {
         zh: `R2 探测失败（${detail}）。绑定 BUCKET 并确认读写权限，见 docs/deploy.zh-CN.md。`,
         en: `R2 probe failed (${detail}). Bind BUCKET with read/write — see docs/deploy.md.`,
@@ -163,6 +168,7 @@ export async function probeWebDav(
       id: "webdav",
       status: "skipped",
       title: { zh: "WebDAV PROPFIND", en: "WebDAV PROPFIND" },
+      hint: "probeCredentials",
       message: {
         zh: "未配置 WEBDAV_USERNAME / WEBDAV_PASSWORD，已跳过。见 docs/webdav.zh-CN.md。",
         en: "WEBDAV_USERNAME / WEBDAV_PASSWORD not set — skipped. See docs/webdav.md.",
@@ -206,6 +212,7 @@ export async function probeWebDav(
       id: "webdav",
       status: "red",
       title: { zh: "WebDAV PROPFIND", en: "WebDAV PROPFIND" },
+      hint: "probeDavStatus", detail: response.status,
       message: {
         zh: `PROPFIND 返回 HTTP ${response.status}。核对 WEBDAV_USERNAME / WEBDAV_PASSWORD，见 docs/webdav.zh-CN.md。`,
         en: `PROPFIND returned HTTP ${response.status}. Check WEBDAV_USERNAME / WEBDAV_PASSWORD — see docs/webdav.md.`,
@@ -218,6 +225,7 @@ export async function probeWebDav(
       id: "webdav",
       status: "red",
       title: { zh: "WebDAV PROPFIND", en: "WebDAV PROPFIND" },
+      hint: "probeDavFailed", detail: detail,
       message: {
         zh: `PROPFIND 探测失败（${detail}）。见 docs/webdav.zh-CN.md。`,
         en: `PROPFIND probe failed (${detail}). See docs/webdav.md.`,
@@ -251,6 +259,7 @@ export function probeSitesHost(
         id: "sitesHost",
         status: "skipped",
         title: { zh: "SITES_HOST", en: "SITES_HOST" },
+        hint: "probeOff",
         message: {
           zh: "站点/图床开关均关闭，未配置 SITES_HOST 可跳过。见 docs/sites.zh-CN.md。",
           en: "Sites and Image Host are off — SITES_HOST not required. See docs/sites.md.",
@@ -262,6 +271,7 @@ export function probeSitesHost(
       id: "sitesHost",
       status: "red",
       title: { zh: "SITES_HOST", en: "SITES_HOST" },
+      hint: "probeBind",
       message: {
         zh: "未设置 SITES_HOST。绑定自定义域并设置环境变量（只要主机名），见 docs/sites.zh-CN.md / docs/deploy.zh-CN.md。",
         en: "SITES_HOST is empty. Bind a custom domain and set the env (hostname only) — see docs/sites.md / docs/deploy.md.",
@@ -277,6 +287,7 @@ export function probeSitesHost(
       id: "sitesHost",
       status: "red",
       title: { zh: "SITES_HOST", en: "SITES_HOST" },
+      hint: "probeSameHost", detail: sitesHost,
       message: {
         zh: `SITES_HOST（${sitesHost}）与当前网盘主机相同。应使用独立主机（如 sites.example.com），见 docs/sites.zh-CN.md。`,
         en: `SITES_HOST (${sitesHost}) matches this drive host. Use a separate hostname (e.g. sites.example.com) — see docs/sites.md.`,
@@ -290,6 +301,7 @@ export function probeSitesHost(
       id: "sitesHost",
       status: "red",
       title: { zh: "SITES_HOST", en: "SITES_HOST" },
+      hint: "probeHostInvalid", detail: sitesHost,
       message: {
         zh: `SITES_HOST（${sitesHost}）看起来不是有效主机名。只要主机名、不要 https://，见 docs/sites.zh-CN.md。`,
         en: `SITES_HOST (${sitesHost}) does not look like a hostname. Hostname only, no https:// — see docs/sites.md.`,
@@ -302,6 +314,7 @@ export function probeSitesHost(
     id: "sitesHost",
     status: "green",
     title: { zh: "SITES_HOST", en: "SITES_HOST" },
+    hint: "probeHostOk", detail: sitesHost,
     message: {
       zh: `已配置为 ${sitesHost}（与网盘主机不同）。DNS/证书需在 Cloudflare 侧自行确认。`,
       en: `Configured as ${sitesHost} (distinct from drive host). Confirm DNS/certs in Cloudflare.`,
@@ -340,6 +353,7 @@ export async function probeMcp(
       id: "mcp",
       status: "red",
       title: { zh: "MCP tools/list", en: "MCP tools/list" },
+      hint: "probeEnable",
       message: {
         zh: "MCP 或 API Key 开关已关闭。在 #/settings 打开两者，见 docs/API.zh-CN.md。",
         en: "MCP or API Key switch is off. Enable both in #/settings — see docs/API.md.",
@@ -354,6 +368,7 @@ export async function probeMcp(
       id: "mcp",
       status: "skipped",
       title: { zh: "MCP tools/list", en: "MCP tools/list" },
+      hint: "probeNoKey",
       message: {
         zh: "尚无 API 密钥，已跳过（不会自动创建）。在 API 面板创建密钥后再测，见 docs/API.zh-CN.md。",
         en: "No API key yet — skipped (will not invent one). Create a key in the API panel, then re-check — see docs/API.md.",
@@ -388,6 +403,7 @@ export async function probeMcp(
         id: "mcp",
         status: "red",
         title: { zh: "MCP tools/list", en: "MCP tools/list" },
+        hint: "probeAuth", detail: auth.status,
         message: {
           zh: `API 密钥鉴权失败（HTTP ${auth.status}）。见 docs/API.zh-CN.md。`,
           en: `API key auth failed (HTTP ${auth.status}). See docs/API.md.`,
@@ -409,6 +425,7 @@ export async function probeMcp(
         id: "mcp",
         status: "red",
         title: { zh: "MCP tools/list", en: "MCP tools/list" },
+        hint: "probeNoResult",
         message: {
           zh: "tools/list 未返回结果。见 docs/API.zh-CN.md。",
           en: "tools/list returned no result. See docs/API.md.",
@@ -422,6 +439,7 @@ export async function probeMcp(
         id: "mcp",
         status: "red",
         title: { zh: "MCP tools/list", en: "MCP tools/list" },
+        hint: "probeEmpty",
         message: {
           zh: "tools/list 工具列表为空。见 docs/API.zh-CN.md。",
           en: "tools/list returned an empty tool list. See docs/API.md.",
@@ -433,6 +451,7 @@ export async function probeMcp(
       id: "mcp",
       status: "green",
       title: { zh: "MCP tools/list", en: "MCP tools/list" },
+      hint: "probeCount", detail: tools.length,
       message: {
         zh: `API 密钥可用，tools/list 返回 ${tools.length} 个工具。`,
         en: `API key works; tools/list returned ${tools.length} tools.`,
@@ -444,6 +463,7 @@ export async function probeMcp(
       id: "mcp",
       status: "red",
       title: { zh: "MCP tools/list", en: "MCP tools/list" },
+      hint: "probeMcpFailed", detail: detail,
       message: {
         zh: `MCP 探测失败（${detail}）。见 docs/API.zh-CN.md。`,
         en: `MCP probe failed (${detail}). See docs/API.md.`,

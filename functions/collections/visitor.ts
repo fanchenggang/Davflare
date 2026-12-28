@@ -1,3 +1,4 @@
+import { visitor, visitorLanguage, locales, type LocaleId } from "../_locale";
 import { sunset } from "../../shared/collectionArt.mjs";
 import type { Handler, Env } from "../../worker/http";
 import { contentDisposition } from "../api/_disposition";
@@ -50,10 +51,11 @@ function page(
   pub: Publication,
   rows: Member[],
   base: string,
-  zh: boolean,
+  lang: LocaleId,
   nonce: string,
 ) {
   const title = esc(pub.title);
+  const t = visitor[lang];
   const tile = (m: Member) => {
     const label = esc(m.title);
     if (m.kind === "bookmark" && m.url && safeUrl(m.url)) {
@@ -63,10 +65,10 @@ function page(
     const icon = m.image
       ? '<img loading="lazy" src="' + href + '" alt="">'
       : "<span>↓</span>";
-    return `<a ${m.image ? 'class="photo" ' : ""}href="${href}">${icon}<b>${label}</b>${m.image ? "" : zh ? "<small>下载文件</small>" : "<small>Download file</small>"}</a>`;
+    return `<a ${m.image ? 'class="photo" ' : ""}href="${href}">${icon}<b>${label}</b>${m.image ? "" : `<small>${t.downloadFile}</small>`}</a>`;
   };
   const images = rows.filter((x) => x.image).length;
-  return `<!doctype html><html lang="${zh ? "zh-CN" : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+  return `<!doctype html><html lang="${locales[lang].tag}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
  <style>
  :root{color-scheme:light dark;--muted:light-dark(#675e57,#c9beb8);--line:light-dark(#e8e4de,#383b41)}
  body{font:16px/1.55 system-ui,sans-serif;margin:auto;max-width:1120px;padding:clamp(16px,4vw,54px);background:light-dark(#faf9f6,#141619);color:light-dark(#252321,#f3f0ec);overflow-wrap:anywhere}
@@ -89,10 +91,10 @@ function page(
  .files span{grid-row:1/3;border-radius:12px;aspect-ratio:1;font-size:22px}.files b{padding:0}
  header.compact{padding:0 0 16px;color:inherit;background:none;border-radius:0;border-bottom:1px solid var(--line);margin-bottom:10px}
  header.compact:after{display:none}header.compact small{color:var(--muted)}header.compact h1{font:700 clamp(24px,4vw,36px)/1.25 system-ui;text-shadow:none}
- </style><header class="${images ? "scenic" : "compact"}">${images ? sunset : ""}<small>${zh ? "精选资料" : "COLLECTION"} · ${rows.length}</small><h1>${title}</h1></header>
- <main class="${images ? "gallery" : "files"}">${rows.map(tile).join("") || (zh ? "暂无可用内容" : "No items available")}</main>
- ${images ? `<dialog aria-label="${zh ? "浏览图片" : "Photo viewer"}"><img alt=""><nav><output aria-live="polite"></output><button id="prev" ${images < 2 ? "hidden" : ""} aria-label="${zh ? "上一张" : "Previous image"}">‹</button><button id="next" ${images < 2 ? "hidden" : ""} aria-label="${zh ? "下一张" : "Next image"}">›</button><a download aria-label="${zh ? "下载原图" : "Download original"}">↓</a><button id="close" aria-label="${zh ? "关闭" : "Close"}">×</button></nav></dialog><script nonce="${nonce}">${viewer}</script>` : ""}
- ${pub.attribution ? '<footer><a href="https://davflare.com/' + (zh ? "zh/" : "") + 'demo/?view=collection" rel="noreferrer">' + (zh ? "由 Davflare 构建" : "Made with Davflare") + " ↗</a></footer>" : ""}</html>`;
+ </style><header class="${images ? "scenic" : "compact"}">${images ? sunset : ""}<small>${t.collection} · ${rows.length}</small><h1>${title}</h1></header>
+ <main class="${images ? "gallery" : "files"}">${rows.map(tile).join("") || (t.noItems)}</main>
+ ${images ? `<dialog aria-label="${t.viewer}"><img alt=""><nav><output aria-live="polite"></output><button id="prev" ${images < 2 ? "hidden" : ""} aria-label="${t.previousImage}">‹</button><button id="next" ${images < 2 ? "hidden" : ""} aria-label="${t.nextImage}">›</button><a download aria-label="${t.original}">↓</a><button id="close" aria-label="${t.close}">×</button></nav></dialog><script nonce="${nonce}">${viewer}</script>` : ""}
+ ${pub.attribution ? '<footer><a href="https://davflare.com' + locales[lang].prefix + 'demo/?view=collection" rel="noreferrer">' + (t.attribution) + " ↗</a></footer>" : ""}</html>`;
 }
 export const showcase: Handler<Env> = async ({ request, env }) => {
   if (!["GET", "HEAD"].includes(request.method)) return missing();
@@ -123,7 +125,7 @@ export const showcase: Handler<Env> = async ({ request, env }) => {
             pub,
             rows,
             path,
-            /^zh/i.test(request.headers.get("Accept-Language") || ""),
+            visitorLanguage(request),
             nonce,
           ),
       {

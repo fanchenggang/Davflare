@@ -1,0 +1,23 @@
+{
+  "standardName": {
+    "message": "Davflare"
+  },
+  "extensionName": {
+    "message": "Davflare · 書籤新分頁"
+  },
+  "standardDescription": {
+    "message": "使用 Davflare 或獨立 WebDAV 同步書籤，也能在此瀏覽器使用本機書籤庫。"
+  },
+  "extensionDescription": {
+    "message": "用可搜尋的書籤庫取代新分頁。連接 Davflare 或 WebDAV 同步，也能只儲存在此瀏覽器。"
+  },
+  "savePage": {
+    "message": "收藏當前頁面到 Davflare"
+  },
+  "togglePanel": {
+    "message": "切換 Davflare 頁面內收藏面板"
+  },
+  "searchLibrary": {
+    "message": "搜尋 Davflare 書籤"
+  }
+}

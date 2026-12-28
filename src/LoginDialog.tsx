@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { strings, translate } from "./app/strings";
+import { strings, translate, seven, getLocale, setLang, useLang } from "./app/strings";
+import { ids, locales, type LocaleId } from "../shared/i18n/resolve.mjs";
 import {
   Alert,
   Checkbox,
@@ -18,6 +19,7 @@ import {
 import { authFetch, useAuth, utf8ToBase64 } from "./app/auth";
 
 function LoginDialog() {
+  useLang();
   const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -42,7 +44,7 @@ function LoginDialog() {
         },
       });
       if (!response.ok) {
-        setError(translate("wrongCredentials"));
+        setError("wrongCredentials");
       } else if (temporary) {
         const { nonce } = (await response.json()) as { nonce: string };
         if (!nonce) throw new Error();
@@ -51,7 +53,7 @@ function LoginDialog() {
         login({ username, password });
       }
     } catch {
-      setError(translate("networkError"));
+      setError("networkError");
     } finally {
       setSubmitting(false);
     }
@@ -84,6 +86,13 @@ function LoginDialog() {
               Davflare
             </Typography>
             <DialogContentText sx={{ maxWidth: 300 }}>{strings.loginHint}</DialogContentText>
+            {seven && (
+              <select aria-label={strings.language} value={getLocale()}
+                onChange={event => setLang(event.target.value as LocaleId)}
+                style={{font: "inherit", padding: "6px 10px", borderRadius: 8}}>
+                {ids.map(id => <option key={id} value={id}>{locales[id].name}</option>)}
+              </select>
+            )}
           </Box>
           <TextField
             autoFocus
@@ -115,7 +124,7 @@ function LoginDialog() {
           {!temporary && <Alert severity="warning">{strings.rememberWarning}</Alert>}
           {error && (
             <Alert severity="error" variant="outlined" sx={{ marginTop: 2 }}>
-              {error}
+              {translate(error)}
             </Alert>
           )}
         </DialogContent>

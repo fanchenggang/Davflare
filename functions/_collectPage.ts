@@ -2,31 +2,14 @@
  * 文件收集链接的匿名上传页（/collect/{token}）。
  * 风格沿用分享落地页（暖纸色卡片，默认浅色，跟随 prefers-color-scheme）。
  * 只有一段内联脚本负责分块上传（10 MiB/块），由 CSP nonce 放行；
- * 文案全部来自 stringsDictionary（zh/en），按 Accept-Language 选择。
+ * 文案全部来自 访客端词典，按 Accept-Language 选择。
  */
-import dictionary from "../src/app/stringsDictionary";
+import { locales, type LocaleId, visitorLanguage, publishedText } from "./_locale";
 import { COLLECT_PART_SIZE, CollectRecord, collectRemaining } from "./_collect";
 
-export type CollectLang = "zh" | "en";
-
-export function collectLang(request: Request): CollectLang {
-  return (request.headers.get("Accept-Language") || "").toLowerCase().includes("zh")
-    ? "zh"
-    : "en";
-}
-
-export function collectText(
-  lang: CollectLang,
-  key: string,
-  params?: Record<string, string | number>
-): string {
-  const entry = dictionary[key];
-  const text = entry ? entry[lang] : key;
-  if (!params) return text;
-  return text.replace(/\{(\w+)\}/g, (_m, name: string) =>
-    params[name] !== undefined ? String(params[name]) : `{${name}}`
-  );
-}
+export type CollectLang = LocaleId;
+export const collectLang = visitorLanguage;
+export const collectText = publishedText;
 
 export function escapeCollectHtml(value: string): string {
   return value
@@ -296,7 +279,7 @@ const ERROR_KEYS: Record<string, string> = {
 
 function pageShell(lang: CollectLang, title: string, body: string, nonce?: string, script?: string) {
   return `<!DOCTYPE html>
-<html lang="${lang === "zh" ? "zh-CN" : "en"}">
+<html lang="${locales[lang].tag}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />

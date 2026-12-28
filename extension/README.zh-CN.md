@@ -1,8 +1,8 @@
 # Davflare Chrome 扩展
 
-[English](README.md) | [中文](README.zh-CN.md)
+[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Русский](README.ru.md)
 
-← [README](../README.zh-CN.md)
+← [README](../README.zh-CN.md) · [官网](https://davflare.com/zh/) · [在线体验](https://davflare.com/zh/demo/) · [下载](https://github.com/fanchenggang/Davflare/releases/latest) · [赞助](https://davflare.com/sponsor/?lang=zh)
 
 Chrome Manifest V3 扩展。打开设置，选择书签存储方式。
 

@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { vi } from "vitest";
 import html from "../../../extension/popup.html?raw";
 import script from "../../../extension/popup.js?raw";
+import localeScript from "../../../extension/i18n.js?raw";
 
 const load = createRequire(import.meta.url);
 const page = { id: 42, title: "Article", url: "https://example.org/a?b=c#d" };
@@ -44,10 +45,18 @@ async function popup(enabled = false, result = {}, language = "en") {
       commands: { getAll: (done: (commands: object[]) => void) => done([{ name: "toggle-edge-panel", shortcut: "" }]) },
     },
   });
-  await w.eval(script);
+  await w.eval(localeScript + "\n" + script);
   await vi.waitFor(() => expect($("edgeToggleBtn").textContent).toBeTruthy());
   return { $, local, request, tabs, sendMessage, close };
 }
+
+test.each([["zh-Hant", "zh-TW", "標題"], ["ko-KR", "ko", "제목"], ["ru-RU", "ru", "Название"], ["ja-JP","ja","タイトル"], ["de-DE","de","Titel"], ["zh-CN","zh-CN","标题"], ["en-US","en","Title"]])(
+  "the classic bundle resolves the supported locale for %s", async (language, tag, title) => {
+    const { $ } = await popup(false, {}, language);
+    expect($("titleLabel").ownerDocument.documentElement.lang).toBe(tag);
+    expect($("titleLabel").textContent).toBe(title);
+  },
+);
 
 test("the grant request stays in the click gesture and denial clears the pending site", async () => {
   const { $, local, request, sendMessage } = await popup(false, {}, "zh");

@@ -1,10 +1,11 @@
+import { getLocale, strings } from "./app/strings";
 import { useState } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { ContentCopy } from "@mui/icons-material";
 import type { Entry, ExternalLink, Mount } from "../shared/mounts";
 import { mountJson, mountRequest } from "./app/mountApi";
 
-import { tr, linkUrl, message, useData, Load } from "./MountShared";
+import { linkUrl, message, useData, Load } from "./MountShared";
 function LinkCopy({ token }: { token: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -16,11 +17,11 @@ function LinkCopy({ token }: { token: string }) {
           await navigator.clipboard.writeText(linkUrl(token));
           setCopied(true);
         } catch {
-          window.prompt(tr("复制链接", "Copy link"), linkUrl(token));
+          window.prompt(strings.collectionsCopyLink, linkUrl(token));
         }
       }}
     >
-      {copied ? tr("已复制", "Copied") : tr("复制链接", "Copy link")}
+      {copied ? strings.collectionsCopied : strings.collectionsCopyLink}
     </Button>
   );
 }
@@ -33,7 +34,7 @@ export function ExternalShares({ mounts }: { mounts: Mount[] }) {
     <>
       {failed && <Alert severity="error">{failed}</Alert>}
       {!data.length && (
-        <Typography color="text.secondary">{tr("暂无外部分享", "No external links yet")}</Typography>
+        <Typography color="text.secondary">{strings.mountSharesNoExternalLinksYet}</Typography>
       )}
       {data.map((link) => {
         const mount = mounts.find((m) => m.id === link.mountId);
@@ -55,12 +56,12 @@ export function ExternalShares({ mounts }: { mounts: Mount[] }) {
               secondary={[
                 mount?.name,
                 link.path,
-                link.hasExtractCode && tr("有提取码", "Protected"),
+                link.hasExtractCode && strings.mountSharesProtected,
                 !active
-                  ? tr("已失效或停用", "Unavailable")
+                  ? strings.mountSharesUnavailable
                   : link.expiresAt
-                    ? new Date(link.expiresAt).toLocaleString()
-                    : tr("长期有效", "No expiry"),
+                    ? new Date(link.expiresAt).toLocaleString(getLocale())
+                    : strings.mountSharesNoExpiry,
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -70,7 +71,7 @@ export function ExternalShares({ mounts }: { mounts: Mount[] }) {
               <Button
                 color="error"
                 onClick={async () => {
-                  if (!confirm(tr("撤销此分享链接？", "Revoke this link?"))) return;
+                  if (!confirm(strings.mountSharesRevokeThisLink)) return;
                   try {
                     await mountRequest("shares/" + link.token, { method: "DELETE" });
                     refresh();
@@ -79,7 +80,7 @@ export function ExternalShares({ mounts }: { mounts: Mount[] }) {
                   }
                 }}
               >
-                {tr("撤销", "Revoke")}
+                {strings.revoke}
               </Button>
             </Stack>
           </Stack>
@@ -126,7 +127,7 @@ export function ShareEntry({
   return (
     <Dialog open onClose={() => !busy && close()} fullWidth maxWidth="xs">
       <DialogTitle sx={{ overflowWrap: "anywhere" }}>
-        {tr("分享", "Share")} · {file.name}
+        {strings.share} · {file.name}
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} pt={1}>
@@ -135,12 +136,12 @@ export function ShareEntry({
               <TextField
                 value={linkUrl(link.token)}
                 onFocus={(e) => e.target.select()}
-                label={tr("分享链接", "Share URL")}
+                label={strings.mountSharesShareURL}
                 slotProps={{ input: { readOnly: true } }}
               />
               {code && (
                 <Typography>
-                  {tr("提取码", "Access code")} · {code}
+                  {strings.mountSharesAccessCode} · {code}
                 </Typography>
               )}
               <LinkCopy token={link.token} />
@@ -149,28 +150,22 @@ export function ShareEntry({
             <>
               <Alert severity="info">
                 {file.isDir
-                  ? tr(
-                      "此目录及其子目录中现有和新增的文件都将可见。",
-                      "Existing and future files in this folder and its subfolders will be visible.",
-                    )
-                  : tr(
-                      "同一路径下替换的新文件也会通过此链接分享。",
-                      "Replacements at this path will be shared through the same link.",
-                    )}
+                  ? strings.mountSharesExistingAndFutureFilesInThis
+                  : strings.mountSharesReplacementsAtThisPathWillBe}
               </Alert>
               <TextField
                 select
-                label={tr("有效期", "Expiry")}
+                label={strings.mountSharesExpiry}
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
               >
-                <MenuItem value="0">{tr("长期有效", "No expiry")}</MenuItem>
-                <MenuItem value="24">{tr("1 天", "1 day")}</MenuItem>
-                <MenuItem value="168">{tr("7 天", "7 days")}</MenuItem>
-                <MenuItem value="720">{tr("30 天", "30 days")}</MenuItem>
+                <MenuItem value="0">{strings.mountSharesNoExpiry}</MenuItem>
+                <MenuItem value="24">{strings.collectExpiry1d}</MenuItem>
+                <MenuItem value="168">{strings.collectExpiry7d}</MenuItem>
+                <MenuItem value="720">{strings.apiExpiry30d}</MenuItem>
               </TextField>
               <TextField
-                label={tr("提取码（可选，4–32 位）", "Access code (optional, 4–32 characters)")}
+                label={strings.mountSharesAccessCodeOptional432Characters}
                 value={code}
                 onChange={(e) => setCode(e.target.value.trim())}
               />
@@ -181,7 +176,7 @@ export function ShareEntry({
       </DialogContent>
       <DialogActions>
         <Button disabled={busy} onClick={close}>
-          {link ? tr("完成", "Done") : tr("取消", "Cancel")}
+          {link ? strings.collectionControlsDone : strings.cancel}
         </Button>
         {!link && (
           <Button
@@ -189,7 +184,7 @@ export function ShareEntry({
             disabled={busy || (!!code && (code.length < 4 || code.length > 32))}
             onClick={create}
           >
-            {tr("创建链接", "Create link")}
+            {strings.mountSharesCreateLink}
           </Button>
         )}
       </DialogActions>

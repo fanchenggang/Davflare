@@ -2,7 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { vi } from "vitest";
 import SponsorButton from "../../SponsorButton";
 import { clearCredentials, setApiBase, setCredentials } from "../auth";
-import { setLang } from "../strings";
+import { getLocale, setLang } from "../strings";
+import { ids } from "../../../shared/i18n/resolve.mjs";
+import { sponsorText } from "../../../extension/sponsorCopy.js";
 
 afterEach(() => {
   cleanup();
@@ -10,6 +12,42 @@ afterEach(() => {
   clearCredentials();
   setApiBase("");
   localStorage.clear();
+});
+
+test("all seven sponsor links follow the open dialog without resubmitting a key", async () => {
+  await setLang("en");
+  setCredentials({ username: "owner", password: "", session: "tab-session" });
+  const writes: string[] = [];
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    if (init.method === "PUT" || init.method === "DELETE") writes.push(init.method);
+    return Response.json({ active: writes[writes.length - 1] === "PUT" });
+  });
+  vi.stubGlobal("confirm", () => true);
+  render(<SponsorButton />);
+  fireEvent.click(screen.getByRole("button"));
+  fireEvent.click(await screen.findByText(sponsorText("en")("already")));
+  const input = await screen.findByLabelText("Sponsor Key");
+  fireEvent.change(input, { target: { value: "draft-key" } });
+  for (const id of ids) {
+    await act(async () => { await setLang(id); });
+    expect(screen.getByLabelText("Sponsor Key")).toHaveValue("draft-key");
+    expect(screen.getByRole("dialog").querySelectorAll("a[href]")).toHaveLength(2);
+    for (const path of ["", "center"]) {
+      expect(screen.getByRole("dialog").querySelector(
+        'a[href="https://davflare.com/sponsor/' + path + '?lang=' + id + '"]',
+      )).toBeTruthy();
+    }
+  }
+  expect(writes).toEqual([]);
+  fireEvent.click(screen.getByText(sponsorText(getLocale())("activateDrive")));
+  await screen.findByText(sponsorText(getLocale())("driveActive"));
+  for (const id of ids) {
+    await act(async () => { await setLang(id); });
+    expect(screen.getByText(sponsorText(id)("driveActive"))).toBeVisible();
+  }
+  fireEvent.click(screen.getByText(sponsorText(getLocale())("removeDrive")));
+  await screen.findByLabelText("Sponsor Key");
+  expect(writes).toEqual(["PUT", "DELETE"]);
 });
 
 test("web owner shares a badge, confirms removal and clears the dialog on logout", async () => {

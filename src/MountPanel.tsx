@@ -6,7 +6,7 @@ import { mountMessage } from "./app/mountApi";
 import { strings } from "./app/strings";
 import type { Route } from "./app/route";
 
-import { Navigate, tr, useData, Load } from "./MountShared";
+import { Navigate, useData, Load } from "./MountShared";
 import Directory from "./MountDirectory";
 import MountEditor from "./MountEditor";
 import {ExternalShares} from "./MountShares";
@@ -35,16 +35,16 @@ export default function MountPanel({
     >
       <Stack direction="row" spacing={1} alignItems="center" mb={1}>
         <Typography variant="h6" sx={{ flex: 1 }}>
-          {mode === "links" ? tr("外部分享", "External shares") : strings.externalStorage}
+          {mode === "links" ? strings.mountPanelExternalShares : strings.externalStorage}
         </Typography>
         {settings && data && (
           <Button startIcon={<Add />} onClick={() => setEditor({})}>
-            {tr("添加存储", "Add storage")}
+            {strings.mountEditorAddStorage}
           </Button>
         )}
         {mode === "browse" && (
           <>
-            <Chip size="small" label={tr("只读", "Read only")} />
+            <Chip size="small" label={strings.mountPanelReadOnly} />
             <IconButton aria-label={strings.settingsTitle} onClick={() => navigate({ kind: "settings" })}>
               <SettingsOutlined />
             </IconButton>
@@ -67,7 +67,7 @@ export default function MountPanel({
         ) : (
           <Alert
             severity="warning"
-            action={<Button onClick={() => navigate({ kind: "mounts" })}>{tr("返回", "Back")}</Button>}
+            action={<Button onClick={() => navigate({ kind: "mounts" })}>{strings.mountDirectoryBack}</Button>}
           >
             {mountMessage("MOUNT_UNAVAILABLE")}
           </Alert>
@@ -91,17 +91,17 @@ export default function MountPanel({
                   primary={m.name}
                   secondary={(m.kind === "worker" ? m.binding : "WebDAV") + " · /" + m.root}
                 />
-                {!m.enabled && <Chip size="small" label={tr("已停用", "Disabled")} />}
+                {!m.enabled && <Chip size="small" label={strings.collectStatusDisabled} />}
                 {settings && <SettingsOutlined />}
               </ListItemButton>
             ))}
           </List>
           {!data.mounts.length && (
-            <Typography color="text.secondary">{tr("还没有挂载网盘", "No storage connected")}</Typography>
+            <Typography color="text.secondary">{strings.mountPanelNoStorageConnected}</Typography>
           )}
           {!settings && !data.mounts.length && (
             <Button onClick={() => navigate({ kind: "settings" })}>
-              {tr("前往设置", "Open settings")}
+              {strings.mountPanelOpenSettings}
             </Button>
           )}
           {editor && (

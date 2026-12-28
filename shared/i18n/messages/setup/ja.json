@@ -1,0 +1,21 @@
+{
+  "probeR2": "R2 の読み書き",
+  "probeMissing": "テスト用オブジェクトを読み込めません。BUCKET のバインドを確認してください。",
+  "probeMismatch": "データが一致しません。R2 のバインドを確認してください。",
+  "probeR2Failed": "R2 の確認に失敗しました（{detail}）。BUCKET の権限を確認してください。",
+  "probeCredentials": "WEBDAV_USERNAME と WEBDAV_PASSWORD を設定してください。",
+  "probeDavStatus": "PROPFIND は HTTP {detail} を返しました。WebDAV の認証情報を確認してください。",
+  "probeDavFailed": "PROPFIND に失敗しました（{detail}）。",
+  "probeOff": "サイトと画像ホスティングが無効なため SITES_HOST は不要です。",
+  "probeBind": "ドメインを割り当て、ホスト名を SITES_HOST に設定してください。",
+  "probeSameHost": "サイトには {detail} とは異なるホスト名を使ってください。",
+  "probeHostInvalid": "ホスト名のみを入力してください。現在の値は {detail} です。",
+  "probeHostOk": "設定済み（{detail}）。DNS と証明書を確認してください。",
+  "probeEnable": "設定で MCP と API キーを有効にしてください。",
+  "probeNoKey": "API キーを作成して再試行してください。",
+  "probeAuth": "API キーの認証に失敗しました（HTTP {detail}）。",
+  "probeNoResult": "tools/list が結果を返しませんでした。",
+  "probeEmpty": "tools/list が返した一覧は空です。",
+  "probeCount": "利用可能なツールは {detail} 件です。",
+  "probeMcpFailed": "MCP の確認に失敗しました（{detail}）。"
+}

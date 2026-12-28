@@ -92,7 +92,7 @@ describe("App Snackbar 队列", () => {
     await act(async () => {});
     act(() => mockNotify!("出错了", "error"));
     expect(screen.getByText("出错了")).toBeInTheDocument();
-    const closeBtn = screen.getByRole("button", { name: "Close" });
+    const closeBtn = screen.getByRole("button", { name: strings.close });
     fireEvent.click(closeBtn);
     // App 的 onClose 会 setSnackOpen(false)
     expect(closeBtn).toBeInTheDocument();

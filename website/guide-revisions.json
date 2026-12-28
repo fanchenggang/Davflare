@@ -1,0 +1,82 @@
+{
+  "deploy-cloudflare-workers.md": {
+    "zh": "d42035aa83bdaa86",
+    "zh-TW": "d42035aa83bdaa86",
+    "ja": "d42035aa83bdaa86",
+    "ko": "d42035aa83bdaa86",
+    "de": "d42035aa83bdaa86",
+    "ru": "d42035aa83bdaa86"
+  },
+  "docker-s3.md": {
+    "zh": "3d124858aff8b5cc",
+    "zh-TW": "3d124858aff8b5cc",
+    "ja": "3d124858aff8b5cc",
+    "ko": "3d124858aff8b5cc",
+    "de": "3d124858aff8b5cc",
+    "ru": "3d124858aff8b5cc"
+  },
+  "hamhome-import.md": {
+    "zh": "16305f1d551960cf",
+    "zh-TW": "16305f1d551960cf",
+    "ja": "16305f1d551960cf",
+    "ko": "16305f1d551960cf",
+    "de": "16305f1d551960cf",
+    "ru": "16305f1d551960cf"
+  },
+  "mcp-file-management.md": {
+    "zh": "b11e14c26583d422",
+    "zh-TW": "b11e14c26583d422",
+    "ja": "b11e14c26583d422",
+    "ko": "b11e14c26583d422",
+    "de": "b11e14c26583d422",
+    "ru": "b11e14c26583d422"
+  },
+  "obsidian-remotely-save.md": {
+    "zh": "c6726e738e33a326",
+    "zh-TW": "c6726e738e33a326",
+    "ja": "c6726e738e33a326",
+    "ko": "c6726e738e33a326",
+    "de": "c6726e738e33a326",
+    "ru": "c6726e738e33a326"
+  },
+  "picgo-r2.md": {
+    "zh": "9b39205549383088",
+    "zh-TW": "9b39205549383088",
+    "ja": "9b39205549383088",
+    "ko": "9b39205549383088",
+    "de": "9b39205549383088",
+    "ru": "9b39205549383088"
+  },
+  "publish-obsidian.md": {
+    "zh": "d5418bf1ba7b7609",
+    "zh-TW": "d5418bf1ba7b7609",
+    "ja": "d5418bf1ba7b7609",
+    "ko": "d5418bf1ba7b7609",
+    "de": "d5418bf1ba7b7609",
+    "ru": "d5418bf1ba7b7609"
+  },
+  "r2-storage-costs.md": {
+    "zh": "008ea0470f31ce5a",
+    "zh-TW": "008ea0470f31ce5a",
+    "ja": "008ea0470f31ce5a",
+    "ko": "008ea0470f31ce5a",
+    "de": "008ea0470f31ce5a",
+    "ru": "008ea0470f31ce5a"
+  },
+  "webdav-bookmark-sync.md": {
+    "zh": "88afd9b133a128b9",
+    "zh-TW": "88afd9b133a128b9",
+    "ja": "88afd9b133a128b9",
+    "ko": "88afd9b133a128b9",
+    "de": "88afd9b133a128b9",
+    "ru": "88afd9b133a128b9"
+  },
+  "webdav-server.md": {
+    "zh": "edbd167f4ce4504a",
+    "zh-TW": "edbd167f4ce4504a",
+    "ja": "edbd167f4ce4504a",
+    "ko": "edbd167f4ce4504a",
+    "de": "edbd167f4ce4504a",
+    "ru": "edbd167f4ce4504a"
+  }
+}

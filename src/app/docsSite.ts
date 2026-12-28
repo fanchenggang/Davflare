@@ -14,6 +14,7 @@ import {
   renderDocsPage,
   shortenFileName,
   type DocsNavItem,
+  pageLabel,
   type PageLang,
 } from "../../functions/sitePages";
 
@@ -600,7 +601,7 @@ export function renderDocsSite(
     const links = refs ? [...refs].map(i =>
       '<li><a href="' + escapeHtml(encodeURIComponent(nav[i].href)) + '">' + escapeHtml(nav[i].title) + '</a></li>').join("") : "";
     const bodyHtml = md.renderer.render(doc.tokens, md.options, env) +
-      (links ? "<hr><h2>" + (options.lang === "zh" ? "反向链接" : "Backlinks") + "</h2><ul>" + links + "</ul>" : "");
+      (links ? "<hr><h2>" + pageLabel(options.lang, "siteBacklinks") + "</h2><ul>" + links + "</ul>" : "");
     out.push({
       name: options.pageNames[index],
       html: style(renderDocsPage({
@@ -622,7 +623,7 @@ export function renderDocsSite(
     });
     const lines=edges.map(([a,b])=>`<line x1="${dots[a].x}" y1="${dots[a].y}" x2="${dots[b].x}" y2="${dots[b].y}" stroke="currentColor" opacity=".4"/>`).join("");
     const nodes=dots.map(({x,y},i)=>`<a href="${escapeHtml(encodeURIComponent(nav[i].href))}"><title>${escapeHtml(nav[i].title)}</title><circle cx="${x}" cy="${y}" r="7" fill="var(--brand)"/></a>`).join("");
-    const label=options.lang==="zh"?"笔记关系图":"Note graph";
+    const label=pageLabel(options.lang, "siteGraph");
     const graph=`<details open><summary>${label}</summary><svg aria-label="${label}" viewBox="0 0 320 320" width="100%" height="300">${lines}${nodes}</svg></details>`;
     index=index.replace("</main>",()=>graph+"</main>");
   }

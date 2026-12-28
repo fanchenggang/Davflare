@@ -1,10 +1,12 @@
 # Davflare
 
-**English** · [中文](README.zh-CN.md)　|　[Deploy](docs/deploy.md) · [Guides](https://davflare.com/guides/) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ Sponsor the author](https://davflare.com/sponsor/?lang=en)
+**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Русский](README.ru.md)
+
+[Deploy](docs/deploy.md) · [Guides](https://davflare.com/guides/) · [Download the browser extension](https://github.com/fanchenggang/Davflare/releases/latest) · [❤️ Sponsor the author](https://davflare.com/sponsor/?lang=en)
 
 **Manage files, bookmarks and knowledge in your own cloud.** Search files and links together with `Ctrl / ⌘ + K`. Sync notes over WebDAV and publish a selection as a knowledge base or photo album. Run Davflare on Cloudflare Workers and R2 or use Docker with S3-compatible storage.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare) · [Deploy with Cloudflare](website/guides/en/deploy-cloudflare-workers.md)
 
 [**Website**](https://davflare.com/) · [**Try the demo**](https://davflare.com/demo/) · [**Pages wizard**](docs/self-host.md#cloudflare-pages) · [**Docker**](docs/self-host.md#docker) · [**Obsidian & AI**](docs/workflows.md) · [**Adapters**](adapters/README.md)
 

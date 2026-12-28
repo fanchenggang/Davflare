@@ -1,0 +1,23 @@
+{
+  "standardName": {
+    "message": "Davflare"
+  },
+  "extensionName": {
+    "message": "Davflare · ブックマークの新しいタブ"
+  },
+  "standardDescription": {
+    "message": "Davflare や WebDAV でブックマークを同期。ブラウザー内だけでも使えます。"
+  },
+  "extensionDescription": {
+    "message": "新しいタブを検索できるブックマークに変更。Davflare や WebDAV で同期するか、ブラウザー内だけに保存できます。"
+  },
+  "savePage": {
+    "message": "現在のページを Davflare に保存"
+  },
+  "togglePanel": {
+    "message": "ページ内の Davflare 保存パネルを切り替え"
+  },
+  "searchLibrary": {
+    "message": "Davflare のブックマークを検索"
+  }
+}

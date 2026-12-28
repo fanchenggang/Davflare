@@ -91,7 +91,7 @@ const { loadTabRules, persistTabRules, renderTabRules, applyGroupsToCurrentWindo
     var labels =
       lang === "zh"
         ? { domain: "域: ", url: "url~ ", title: "标题~ ", regex: "re: " }
-        : { domain: "domains: ", url: "url~ ", title: "title~ ", regex: "re: " };
+        : { domain: t.ruleDomainLabel + ": ", url: "URL~ ", title: t.titleLabel + "~ ", regex: "re: " };
     var parts = [];
     if (rule.domain) parts.push(labels.domain + rule.domain);
     if (rule.urlIncludes) parts.push(labels.url + rule.urlIncludes);

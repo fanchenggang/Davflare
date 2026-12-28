@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useRef, useState } from "react";
 import { fetchPath } from "./app/transfer";
-import { getLang, strings, translate } from "./app/strings";
+import { strings, translate } from "./app/strings";
 import {
   Box,
   Button,
@@ -50,7 +50,6 @@ function ShareDialog({
   onNotify: NotifyFn;
 }) {
   const closeButton = useRef<HTMLButtonElement>(null);
-  const zh = getLang() === "zh";
   const [preview, toggle] = useState(false);
   const [limit, setLimit] = useState("");
   const [expiry, setExpiry] = useState<string>("never");
@@ -142,7 +141,7 @@ function ShareDialog({
           <TextField
             label={strings.limitDownloads}
             value={limit}
-            placeholder={zh ? "不限" : "Unlimited"}
+            placeholder={strings.shareDialogUnlimited}
             inputProps={{ inputMode: "numeric" }}
             onChange={(e) => {
               if (/^\d{0,7}$/.test(e.target.value) && Number(e.target.value) <= 1000000)
@@ -151,12 +150,8 @@ function ShareDialog({
           />
           <Button aria-expanded={preview} onClick={() => toggle(!preview)}>
             {preview
-              ? zh
-                ? "收起预览"
-                : "Hide preview"
-              : zh
-                ? "预览收件人视图"
-                : "Preview as recipient"}
+              ? strings.shareDialogHidePreview
+              : strings.shareDialogPreviewAsRecipient}
           </Button>
           {preview && file && (
             <RecipientPreview
@@ -305,7 +300,6 @@ function RecipientPreview({
   hours: string;
   limit: number;
 }) {
-  const zh = getLang() === "zh";
   const [rows, setRows] = useState<FileItem[] | null>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -340,19 +334,19 @@ function RecipientPreview({
         overflowWrap: "anywhere",
       }}
       role="region"
-      aria-label={zh ? "收件人视图" : "Recipient view"}
+      aria-label={strings.shareDialogRecipientView}
     >
       <Typography variant="caption" color="text.secondary">
-        {zh ? "模拟预览 · 未生成链接" : "Simulation · No link created"}
+        {strings.shareDialogSimulationNoLinkCreated}
       </Typography>
       <Typography variant="h6">
-        {locked ? (zh ? "需要提取码" : "Access code required") : file.name}
+        {locked ? (strings.shareDialogAccessCodeRequired) : file.name}
       </Typography>
       {!locked &&
         file.isDir &&
         (rows === null ? (
           <Button onClick={() => retry((n) => n + 1)}>
-            {zh ? "重新读取目录" : "Retry folder"}
+            {strings.shareDialogRetryFolder}
           </Button>
         ) : !rows ? (
           "…"
@@ -365,9 +359,7 @@ function RecipientPreview({
                     {f.isDir ? "/" : ""}
                   </Typography>
                 ))
-              : zh
-                ? "空文件夹"
-                : "Empty folder"}
+              : strings.mountDirectoryEmptyFolder}
           </Box>
         ))}
       {!locked &&
@@ -386,13 +378,13 @@ function RecipientPreview({
         ) : null)}
       {!locked && !file.isDir && (
         <Typography variant="body2">
-          {limit ? (zh ? "仅供下载" : "Download only") : file.contentType}
+          {limit ? (strings.shareDialogDownloadOnly) : file.contentType}
         </Typography>
       )}
       <Typography variant="caption">
         {hours === "never"
           ? strings.shareNeverExpires
-          : hours + (zh ? " 小时" : " h")}
+          : hours + (strings.shareDialogH)}
         {limit ? " · " + strings.limitDownloads + " " + limit : ""}
       </Typography>
     </Box>

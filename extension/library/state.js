@@ -73,9 +73,9 @@ var tagDialogBookmark = null;
 var pendingConfirm = null;
 var pendingConfirmCancel = null;
 
-var lang = globalThis.driveLibrary?.lang || (
+var lang = globalThis.DavflareI18n?.language() || globalThis.driveLibrary?.lang || (
   (navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
-var t = COPY[lang];
+var t = globalThis.DavflareI18n?.copy("library", COPY) || COPY[lang];
 
 var PINYIN =
   typeof PinyinIndex !== "undefined" && PinyinIndex && PinyinIndex.defaultTools
@@ -104,7 +104,7 @@ function errorText(kind) {
     var code = String(kind).slice(4);
     return lang === "zh"
       ? "实例返回了未预期的响应（HTTP " + code + "）。"
-      : "Unexpected response from the instance (HTTP " + code + ").";
+      : fmt((globalThis.DavflareI18n?.text ?? String)("Unexpected response from the instance (HTTP {code})."), {code});
   }
   return t.errOther;
 }

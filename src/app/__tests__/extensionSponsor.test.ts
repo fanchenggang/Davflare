@@ -69,6 +69,12 @@ test("sponsor dialog links to registration and support, rejects invalid input of
   const field = dialog.querySelector("textarea")!;
   const status = dialog.querySelector("[role=status]")!;
   field.value = "invalid";
+  document.documentElement.lang = "ko";
+  await waitFor(() => expect(dialog.querySelector("a")?.href).toContain("?lang=ko"));
+  expect(field.value).toBe("invalid");
+  expect(trigger.textContent).toContain("후원");
+  document.documentElement.lang = "zh-CN";
+  await waitFor(() => expect(dialog.querySelector("a")?.href).toContain("?lang=zh"));
   fireEvent.click(dialog.querySelector(".sp-submit")!);
   await waitFor(() => expect(status.textContent).toContain("密钥无效"));
   expect(localStorage.getItem(key)).toBeNull();

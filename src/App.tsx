@@ -47,6 +47,7 @@ import {
   ViewMode,
 } from "./app/prefs";
 import { useHashRoute } from "./app/route";
+import { deDE, jaJP, koKR, ruRU, zhCN, zhTW } from "@mui/material/locale";
 import { MOTION, Z_INDEX, createAppTheme } from "./app/theme";
 import { TransferQueueProvider, useTransferQueue } from "./app/transferQueue";
 
@@ -220,9 +221,7 @@ function AppContent({
         history.replaceState(history.state, "", "#workspace:");
         navigate({ kind: "home" });
         onNotify(
-          document.documentElement.lang.startsWith("zh")
-            ? "书签配置暂不可用，已打开工作台"
-            : "Bookmark settings unavailable. Opened your workspace.",
+          strings.appBookmarkSettingsUnavailableOpenedYourWorkspace,
           "info",
         );
       }, 6000);
@@ -238,9 +237,7 @@ function AppContent({
         onNotify(
           strings.settingsTitle +
             " · " +
-            (document.documentElement.lang.startsWith("zh")
-              ? "书签库未启用"
-              : "Bookmarks unavailable"),
+            (strings.appBookmarksUnavailable),
           "info",
         );
     }
@@ -505,7 +502,10 @@ function ThemedApp(props: AppProps) {
     window.addEventListener("davflare:appearance", sync);
     return () => window.removeEventListener("davflare:appearance", sync);
   }, []);
-  const theme = useMemo(() => createAppTheme(effectiveMode, dusk), [effectiveMode, dusk]);
+  const locale = useLang();
+  const theme = useMemo(() => createAppTheme(effectiveMode, dusk, {
+    en: undefined, zh: zhCN, "zh-TW": zhTW, ja: jaJP, ko: koKR, de: deDE, ru: ruRU,
+  }[locale]), [effectiveMode, dusk, locale]);
 
   return (
     <ThemeProvider theme={theme}>

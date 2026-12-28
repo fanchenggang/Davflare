@@ -6,7 +6,7 @@
 
 | 后台字段 | 内容 |
 | --- | --- |
-| 默认语言 | English，另添加简体中文 |
+| 默认语言 | English，另添加简体中文、繁體中文、日本語、한국어、Deutsch、Русский |
 | 类别 | Tools（工具，按后台可用分类选择） |
 | 主页 | https://davflare.com/ |
 | 支持 | https://github.com/fanchenggang/Davflare/issues |
@@ -14,6 +14,24 @@
 | 图标 | icon128.png |
 | 截图 | 每个语言目录按 01 至 04 上传，1280 × 800，示例数据 |
 | 远程代码 | No. Scripts and the embedded drive bundle ship in the ZIP. WebDAV, server and optional model responses are processed as data. |
+
+## 七语商店详情与截图
+
+[English](#english-store-description) · [简体中文](#中文商店详情) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [한국어](ko.md) · [Deutsch](de.md) · [Русский](ru.md)
+
+用 `npm run i18n:extension` 从 `scripts/i18n/extension-native.json` 与扩展词典生成浏览器消息。手动选择只改变扩展内界面。浏览器控制的名称、说明和命令使用 Chrome 本身的语言。标准包保留原新标签页，新标签页版与商店版会替换它。三种 ZIP 共用资源和权限。
+
+在仓库根目录执行下列命令。使用本机安装的 Playwright Chromium 或以 `CHROMIUM` 指定 Chrome for Testing，无需登录账号。每个 ZIP 用单独临时配置运行，使用示例网址和本机书签。连接表单中的演示地址不会提交。
+
+```sh
+bash scripts/package-extension.sh redesign-artifacts/i18n/d2 all
+node scripts/i18n/extension-browser.cjs
+node scripts/i18n/extension-edge.cjs
+```
+
+最后一项测试只在临时配置里授予回环站点权限，再恢复原始清单。它检查网页内面板、菜单注册、快捷键名称和内嵌网盘授权提示。系统原生菜单的显示和实际快捷键触发仍需手动确认。
+
+截图输出到 `redesign-artifacts/i18n/d2/screenshots/<Chrome 语言目录>/`，文件顺序为连接设置、本地体验、书签库、搜索结果。每张 1280 × 800。仅从商店包截图。浏览器回归与截图完成后仍须由维护者审核素材、隐私说明与权限声明，再行提交商店。
 
 ## 中文商店详情
 
@@ -99,5 +117,5 @@ Enter http://127.0.0.1:8788 as the Davflare instance and use the two values prin
 
 - [开发者注册](https://developer.chrome.com/docs/webstore/register)需要开发者邮箱和一次性注册费。发布前开启[两步验证](https://developer.chrome.com/docs/webstore/program-policies/two-step-verification)，并完成后台显示的账号或交易者身份要求。
 - 确认开发者联系信息、可见性、分发地区和数据声明。测试说明支持自建服务。若提供在线审核账号，仅在后台专用测试字段填写隔离的短期账号，不使用个人或生产账号。
-- 2.3.0 提交前，先将包含本地体验说明的隐私政策发布到专用分支。上传前确认[隐私政策](https://github.com/fanchenggang/Davflare/blob/extension-privacy/docs/extension-privacy.md)仍可匿名访问。保留 extension-privacy 分支。
+- 提交前，先将包含本地体验说明的隐私政策发布到专用分支。上传前确认[隐私政策](https://github.com/fanchenggang/Davflare/blob/extension-privacy/docs/extension-privacy.md)仍可匿名访问。保留 extension-privacy 分支。
 - [官方提交步骤](https://developer.chrome.com/docs/webstore/publish) · [图片要求](https://developer.chrome.com/docs/webstore/images) · [权限和隐私字段](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) · [审核说明](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions)

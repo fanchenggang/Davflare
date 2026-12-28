@@ -221,6 +221,7 @@ async function run(variant) {
     ? await withLoopbackGrant(join(scratch, "extension"), join(scratch, "profile"))
     : {
         context: await chromium.launchPersistentContext("", {
+          executablePath: process.env.CHROMIUM,
           locale: "en-US",
           viewport: { width: 1440, height: 900 },
         }),

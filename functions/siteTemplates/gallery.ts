@@ -1,3 +1,4 @@
+import { pageLang } from "./base";
 import { NAV_MAX_LINKS, ALBUM_MAX_IMAGES, PageLang, NavGroup, AlbumImage, pageLabel, escapeHtml, safeJson, isSafeNavHref, countNavLinks, docShell, ALBUM_MANIFEST_NAME } from "./base";
 
 export function renderNavPage(options: {
@@ -10,7 +11,7 @@ export function renderNavPage(options: {
   if (count > NAV_MAX_LINKS) {
     throw new Error(`bookmark limit exceeded: ${count} > ${NAV_MAX_LINKS}`);
   }
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const sections = options.groups
     .filter((group) => group.links.length > 0)
     .map((group) => {
@@ -47,7 +48,7 @@ export function renderAlbumPage(options: {
       `album image limit exceeded: ${options.images.length} > ${ALBUM_MAX_IMAGES}`
     );
   }
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const images = options.images.filter(
     (image) => image.name && image.name !== ALBUM_MANIFEST_NAME && image.src
   );

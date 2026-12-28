@@ -47,7 +47,7 @@ import { FolderShortcut } from "./app/shortcuts";
 import { useFeatures } from "./app/features";
 import { Density, FileTypeFilter, SortField, SortPref, ViewMode } from "./app/prefs";
 import { RecentEntry } from "./app/recent";
-import { strings, translate, getLang } from "./app/strings";
+import { strings, translate } from "./app/strings";
 import { warmShadow } from "./app/theme";
 
 export type ExplorerSection =
@@ -158,9 +158,8 @@ function ExplorerBar({
   const phone = useMediaQuery("(max-width:599.95px)");
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
   const closeFilters = () => setFilterAnchor(null);
-  const zh = getLang() === "zh";
   const sizes = {small: "< 1 MB", large: "≥ 10 MB"};
-  const age = (n: number) => zh ? "近 " + n + " 天" : "Last " + n + " days";
+  const age = (n: number) => translate("filterDays", { count: n });
   const filters = (
     <Box
       sx={{ p: 2, maxWidth: 400, mx: "auto", pb: "max(20px, env(safe-area-inset-bottom))" }}
@@ -201,10 +200,10 @@ function ExplorerBar({
           );
         })}
         {setDays && setSizeBand && <>
-          <Typography variant="caption" color="text.secondary" width="100%">{zh ? "更新时间" : "Updated"}</Typography>
+          <Typography variant="caption" color="text.secondary" width="100%">{strings.explorerBarUpdated}</Typography>
           {[1,7,30].map(n => <Chip key={n} label={age(n)} aria-pressed={days === n}
             color={days === n ? "primary" : "default"} onClick={() => setDays(days === n ? 0 : n)} />)}
-          <Typography variant="caption" color="text.secondary" width="100%">{zh ? "文件大小" : "File size"}</Typography>
+          <Typography variant="caption" color="text.secondary" width="100%">{strings.explorerBarFileSize}</Typography>
           {(["small","large"] as const).map(key => <Chip key={key} label={sizes[key]} aria-pressed={key === sizeBand}
             color={key === sizeBand ? "primary" : "default"} onClick={() => setSizeBand(key === sizeBand ? "" : key)} />)}
           <Box width="100%"/>
@@ -271,7 +270,7 @@ function ExplorerBar({
         {!showSections && !inFolder && onWorkspace && (
           <Button size="small" startIcon={<ArrowBack />} onClick={onWorkspace}
             sx={{ mr: "auto", minHeight: 40, color: "text.secondary" }}>
-            {zh ? "返回工作台" : "Back to workspace"}
+            {strings.explorerBarBackToWorkspace}
           </Button>
         )}
         {showSections && (

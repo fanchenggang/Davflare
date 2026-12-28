@@ -1,3 +1,4 @@
+import { strings } from "./app/strings";
 import { useState, useEffect } from "react";
 import { libraryPath } from "./app/bookmarkPreference";
 import { authFetch, getCredentials } from "./app/auth";
@@ -147,8 +148,7 @@ export async function readForSearch(user: string, path: string) {
 // The workspace preview and command palette are read-only consumers. All
 // edits and recovery actions live in the shared library.
 export function useBookmarkSync(user: string) {
-  const zh = useLang() === "zh";
-  const l = (a: string, b: string) => (zh ? a : b);
+  useLang();
   const [data, setData] = useState<Awaited<
     ReturnType<typeof readForSearch>
   > | null>();
@@ -175,12 +175,9 @@ export function useBookmarkSync(user: string) {
   }, [user, revision]);
   const error =
     data === null
-      ? l("书签加载失败", "Could not load bookmarks")
+      ? strings.useBookmarkSyncCouldNotLoadBookmarks
       : data?.pending
-        ? l(
-            "本机有待同步的书签，请打开书签库重试。",
-            "Pending changes. Open the library to retry.",
-          )
+        ? strings.useBookmarkSyncPendingChangesOpenTheLibraryTo
         : "";
-  return { entries: data?.entries, pending: data?.pending, error, l, reload };
+  return { entries: data?.entries, pending: data?.pending, error, reload };
 }

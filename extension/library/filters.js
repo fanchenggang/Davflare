@@ -280,7 +280,9 @@ const { loadPresets, loadFavorites, renderFavoritesNav, ensurePinnedFavoriteStar
       el.textContent =
         typeof n === "number" && n > 0 ? BookmarksView.formatBytes(n) : n === 0 ? "0 B" : dash;
     }
+    state.storagePath = summary?.path || "";
     if (!summary) {
+      if ($("storagePathHint")) $("storagePathHint").textContent = "";
       set("storageBookmarks");
       set("storageWorkspaces");
       set("storageTabRules");

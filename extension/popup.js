@@ -136,19 +136,19 @@ function $(id) {
 }
 
 function pickLang() {
-  return (navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en";
+  return DavflareI18n.language();
 }
 
 function errorText(kind) {
   if (kind === "localStorage") return localStorageError(state.lang);
-  if(kind==="invalidMetadata")return state.lang==="zh"?"书签 JSON 无法解析，请检查远端文件":"Check the remote bookmarks.json file.";
+  if(kind==="invalidMetadata")return state.lang==="zh"?"书签 JSON 无法解析，请检查远端文件":(globalThis.DavflareI18n?.text ?? String)("Check the remote bookmarks.json file.");
   var key = ERROR_KEY[kind];
   if (key) return state.t[key];
   if (kind && String(kind).indexOf("http") === 0) {
     var code = String(kind).slice(4);
     return state.lang === "zh"
       ? "实例返回了未预期的响应（HTTP " + code + "）。"
-      : "Unexpected response from the instance (HTTP " + code + ").";
+      : DavflareI18n.text("Unexpected response from the instance (HTTP {code}).").replace("{code}", code);
   }
   return state.t.errOther;
 }
@@ -313,13 +313,13 @@ async function applyLoadedModel(model, etag, options) {
   state.exists=!!state.existing;
   Capture.populate(model,state.existing,trashed);
   if(!state.ready && ($("saveTags").value || $("saveNote").value)) $("annotations").open=true;
-  $("captureMode").textContent = state.clip ? (state.lang === "zh" ? "网页剪藏" : "Web clip")
-    : state.exists ? (state.lang === "zh" ? "编辑收藏" : "Edit bookmark") : state.t.save;
+  $("captureMode").textContent = state.clip ? (state.lang === "zh" ? "网页剪藏" : (globalThis.DavflareI18n?.text ?? String)("Web clip"))
+    : state.exists ? (state.lang === "zh" ? "编辑收藏" : (globalThis.DavflareI18n?.text ?? String)("Edit bookmark")) : state.t.save;
   $("removeSave").disabled=false;$("undoSave").disabled=false;
   showForm();updateViewBtn();state.ready=true;
   setSaveEnabled(true,state.exists?Capture.update():state.t.save);
   if (state.clip?.image && !state.clip.cover) {
-    setStatus(state.lang === "zh" ? "无法读取缩略图，将保存图片网址与来源。" : "No preview available. Saving the image URL and source.");
+    setStatus(state.lang === "zh" ? "无法读取缩略图，将保存图片网址与来源。" : (globalThis.DavflareI18n?.text ?? String)("No preview available. Saving the image URL and source."));
   } else setStatus(state.exists?state.t.exists:state.trashed ? state.t.inTrash:"",state.exists?"ok":"");
 }
 
@@ -336,7 +336,7 @@ async function loadModel(opts) {
   if (!res.ok) {
     if(["network","timeout"].includes(res.kind)&&!state.model){
       await applyLoadedModel(Bookmarks.emptyModel(),null,options);
-      state.offline=true;setStatus(state.lang==="zh"?"离线 · 保存到本机等待同步":"Offline · queue locally");
+      state.offline=true;setStatus(state.lang==="zh"?"离线 · 保存到本机等待同步":(globalThis.DavflareI18n?.text ?? String)("Offline · queue locally"));
       return;
     }
     showNotice(errorText(res.kind), state.t.retry, function () {
@@ -405,7 +405,7 @@ async function saveCurrent(event, remove=false) {
   };
   const added=existing?null:Bookmarks.addBookmark(before,entry,{ overwriteTitle: true });
   if (added?.overflow) {
-    setStatus(state.lang==="zh"?"标签过多或过长，请减少标签。":"Too many tags or a tag is too long.", "err");
+    setStatus(state.lang==="zh"?"标签过多或过长，请减少标签。":(globalThis.DavflareI18n?.text ?? String)("Too many tags or a tag is too long."), "err");
     return;
   }
   const next=existing?LibraryTools.change(before,existing,entry,Bookmarks,remove):(added.added || added.merged)?added.model:null;
@@ -417,15 +417,15 @@ async function saveCurrent(event, remove=false) {
       const result=await chrome.runtime.sendMessage({type:"queue-bookmark",entry,scope:state.scope});
       if(!result?.ok){state.ready=true;setSaveEnabled(true,state.t.retry);setStatus(state.t.errOther,"err");return}
       if(result?.ok){
-        setStatus(state.lang==="zh"?"已存本机，联网后重试同步":"Queued locally for retry","ok");
-        state.ready=false;setSaveEnabled(false,state.lang==="zh"?"待同步":"Pending");
+        setStatus(state.lang==="zh"?"已存本机，联网后重试同步":(globalThis.DavflareI18n?.text ?? String)("Queued locally for retry"),"ok");
+        state.ready=false;setSaveEnabled(false,state.lang==="zh"?"待同步":(globalThis.DavflareI18n?.text ?? String)("Pending"));
       }
     }
     return;
   }
   state.exists=!remove;state.trashed=remove;
-  const label=existing&&!remove?(state.lang==="zh"?"已更新书签":"Bookmark updated"):remove?(state.lang==="zh"?"已移至回收站":"Trashed"):added?.restored?state.t.restored:state.t.saved;
-  setStatus(state.replica ? (state.lang==="zh"?"已存本机，待同步":"Saved locally · sync pending") : label,"ok");setSaveEnabled(false,label);updateViewBtn();
+  const label=existing&&!remove?(state.t.updated ?? (state.lang==="zh"?"已更新书签":(globalThis.DavflareI18n?.text ?? String)("Bookmark updated"))):remove?(state.lang==="zh"?"已移至回收站":(globalThis.DavflareI18n?.text ?? String)("Trashed")):added?.restored?state.t.restored:state.t.saved;
+  setStatus(state.replica ? (state.lang==="zh"?"已存本机，待同步":(globalThis.DavflareI18n?.text ?? String)("Saved locally · sync pending")) : label,"ok");setSaveEnabled(false,label);updateViewBtn();
   $("removeSave").hidden=true;$("undoSave").hidden=false;
   $("undoSave").onclick=async()=>{
     $("undoSave").disabled=true;
@@ -440,15 +440,15 @@ async function saveCurrent(event, remove=false) {
   if(destination&&!remove){
     const id=next.bookmarks.find(b=>!b.deleted&&Bookmarks.urlKey(b.url)===Bookmarks.urlKey(entry.url))?.id;
     const retry=$("retryCollection");
-    retry.textContent=state.lang==="zh"?"重试加入集合":"Retry collection";
+    retry.textContent=state.lang==="zh"?"重试加入集合":(globalThis.DavflareI18n?.text ?? String)("Retry collection");
     retry.onclick=async()=>{
       retry.disabled=true;$("undoSave").disabled=true;
       try{
         if(state.scope!==LibraryTools.scope(await loadConfig()))throw Error("scope");
         await DavflareCollections.attach(cfg,destination,id);
-        retry.hidden=true;setStatus(state.lang==="zh"?"已保存并加入集合":"Saved to collection","ok");
+        retry.hidden=true;setStatus(state.lang==="zh"?"已保存并加入集合":(globalThis.DavflareI18n?.text ?? String)("Saved to collection"),"ok");
       }catch{
-        setStatus(state.lang==="zh"?"书签已保存，加入集合失败":"Bookmark saved. Collection update failed.","err");
+        setStatus(state.lang==="zh"?"书签已保存，加入集合失败":(globalThis.DavflareI18n?.text ?? String)("Bookmark saved. Collection update failed."),"err");
         retry.hidden=false;
       }finally{retry.disabled=false;$("undoSave").disabled=false}
     };
@@ -484,13 +484,13 @@ async function writeChange(cfg,next){
       }
     }
     if (put.pending && put.stored) {
-      setStatus(state.lang==="zh"?"网页地址已保存。打开书签库重试同步标签和备注。":"HTML saved. Open the library to retry metadata sync.","err");
+      setStatus(state.lang==="zh"?"网页地址已保存。打开书签库重试同步标签和备注。":(globalThis.DavflareI18n?.text ?? String)("HTML saved. Open the library to retry metadata sync."),"err");
       setSaveEnabled(false,state.t.retry);
       $("viewBtn").classList.remove("hidden");
       return false;
     }
     if(put.ok)state.etag=put.etag;
-    setStatus(put.ok?(state.lang==="zh"?"标签同步失败，请重试":"Retry syncing metadata"):errorText(put.kind),"err");
+    setStatus(put.ok?(state.lang==="zh"?"标签同步失败，请重试":(globalThis.DavflareI18n?.text ?? String)("Retry syncing metadata")):errorText(put.kind),"err");
     state.ready=put.kind!=="conflict";$("removeSave").disabled=!state.ready;
     setSaveEnabled(state.ready,state.ready?state.t.retry:state.t.errConflict);
     if (!state.ready) {
@@ -663,28 +663,55 @@ function renderShortcutHint() {
 
 async function init() {
   applyTheme();
-  state.lang = pickLang();
-  state.t = COPY[state.lang];
-  var t = state.t;
+  await DavflareI18n.ready;
+  function localizePopup(updated) {
+    const previous = updated && state.t;
+    state.lang = pickLang();
+    document.documentElement.lang = DavflareI18n.locales[state.lang].tag;
+    state.t = DavflareI18n.copy("popup", COPY);
+    var t = state.t;
 
-  document.title = "Davflare";
-  $("titleLabel").textContent = t.titleLabel;
-  $("folderLabel").textContent = t.folderLabel;
-  $("saveFolder").placeholder = t.folderPlaceholder;
-  $("annotationsLabel").textContent = state.lang==="zh" ? "标签与备注" : "Tags and note";
-  $("tagsLabel").textContent = state.lang === "zh" ? "标签" : "Tags";
-  $("tagEntry").placeholder = state.lang === "zh" ? "输入后按回车" : "Add a tag";
-  $("saveNote").placeholder = state.lang === "zh" ? "记录值得回看的内容…" : "What is worth revisiting?";
-  $("noteLabel").textContent = t.noteLabel;
-  $("viewBtn").textContent = t.viewInLibrary;
-  $("homeBtn").textContent = t.home;
-  $("settingsBtn").textContent = t.settings;
+    document.title = "Davflare";
+    $("titleLabel").textContent = t.titleLabel;
+    $("folderLabel").textContent = t.folderLabel;
+    $("saveFolder").placeholder = t.folderPlaceholder;
+    $("annotationsLabel").textContent = state.lang==="zh" ? "标签与备注" : (globalThis.DavflareI18n?.text ?? String)("Tags and note");
+    $("tagsLabel").textContent = state.lang === "zh" ? "标签" : (globalThis.DavflareI18n?.text ?? String)("Tags");
+    $("tagEntry").placeholder = state.lang === "zh" ? "输入后按回车" : (globalThis.DavflareI18n?.text ?? String)("Add a tag");
+    $("saveNote").placeholder = state.lang === "zh" ? "记录值得回看的内容…" : (globalThis.DavflareI18n?.text ?? String)("What is worth revisiting?");
+    $("noteLabel").textContent = t.noteLabel;
+    $("viewBtn").textContent = t.viewInLibrary;
+    $("homeBtn").textContent = t.home;
+    $("settingsBtn").textContent = t.settings;
 
+    if (previous) {
+      const ui = DavflareI18n.text;
+      $("removeSave").textContent = ui("Move to trash");
+      $("laterLabel").textContent = ui("Read later");
+      $("extract").textContent = ui("Get page info");
+      $("extrasLabel").textContent = ui("Page tools & cover");
+      $("undoSave").textContent = ui("Undo");
+      $("edgeLabel").textContent = ui("Edge panel");
+      $("captureMode").textContent = state.clip ? ui("Web clip") : state.exists ? ui("Edit bookmark") : t.save;
+      for (const id of ["saveStatus","bodyNotice","noticeBtn","saveBtn"]) {
+        const key = Object.keys(previous).find(k => previous[k] === $(id).textContent);
+        if (key) $(id).textContent = t[key];
+      }
+      if (state.exists && !$("saveBtn").disabled) $("saveBtn").textContent = ui("Update bookmark");
+      $("folderToggle").title = $("folderToggle").ariaLabel = ui("Select or type a new folder");
+      renderShortcutHint();
+      renderEdgeShortcut();
+      renderEdgeSection();
+    }
+  }
+  localizePopup();
+  if (!globalThis.DavflarePreview) DavflareI18n.subscribe(localizePopup);
+  const t = state.t;
   const clipId = new URLSearchParams(location.search).get("clip");
   if (clipId) {
     state.clip = state.clip || await Clips.consume(clipId).catch(() => null);
     if (!state.clip) {
-      showNotice(state.lang === "zh" ? "剪藏已过期，请重新选择。" : "Clip expired. Select it again.");
+      showNotice(state.lang === "zh" ? "剪藏已过期，请重新选择。" : (globalThis.DavflareI18n?.text ?? String)("Clip expired. Select it again."));
       return;
     }
     state.tab = { title: state.clip.title, url: state.clip.url };
@@ -716,12 +743,13 @@ async function init() {
 
   if (cfg.instanceUrl === DavflareLocal.url) LAST_FOLDER_KEY = "trialLastFolder";
   await Capture.init(cfg);
+  if (globalThis.DavflarePreview) await DavflarePreview.popup(state, COPY);
   const collections=globalThis.DavflareCollections;
   if(collections?.supported(cfg)){
     collections.list(cfg).then(rows=>{
       if(!rows.length||state.scope!==LibraryTools.scope(cfg))return;
       const select=$("captureCollection");
-      select.ariaLabel=state.lang==="zh"?"加入集合（可选）":"Collection (optional)";
+      select.ariaLabel=state.lang==="zh"?"加入集合（可选）":(globalThis.DavflareI18n?.text ?? String)("Collection (optional)");
       select.replaceChildren(new Option(select.ariaLabel,""),...rows.map(r=>new Option(r.title,r.id)));
       select.hidden=false;
     }).catch(()=>{});
@@ -753,6 +781,7 @@ async function init() {
 
 $("saveForm").addEventListener("submit", saveCurrent);
 $("viewBtn").addEventListener("click", function () {
+  if (globalThis.DavflarePreview) return DavflarePreview.find(state.lang);
   openInLibraryWithQuery();
 });
 $("homeBtn").addEventListener("click", function () {

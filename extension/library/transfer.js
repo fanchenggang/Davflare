@@ -12,7 +12,7 @@ async function reviewBookmarkImport(next, stats, total, base = state.model, dest
     parent.append(el);
     return el;
   };
-  append(dialog,"h2",zh?"预览导入变更":"Preview import").id = "importReviewTitle";
+  append(dialog,"h2",zh?"预览导入变更":(globalThis.DavflareI18n?.text ?? String)("Preview import")).id = "importReviewTitle";
   if (destination) append(dialog,"p",destination);
   append(dialog,"p",fmt(t.importSummary, {total, ...stats}));
   const previous = new Map(base.bookmarks.map(b=>[b.id,b]));
@@ -31,7 +31,7 @@ async function reviewBookmarkImport(next, stats, total, base = state.model, dest
   const footer=append(dialog,"footer");
   const cancel=append(footer,"button",t.cancel);
   cancel.className="ghost";
-  const apply=append(footer,"button",zh?"确认导入":"Confirm import");
+  const apply=append(footer,"button",zh?"确认导入":(globalThis.DavflareI18n?.text ?? String)("Confirm import"));
   apply.className="primary";
   document.body.append(dialog);
   const confirmed=await new Promise(resolve=>{
@@ -439,7 +439,7 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     const trialButton = $("importTrialBtn");
     trialButton.hidden = true;
     if (!globalThis.driveLibrary && state.scope && state.scope !== LibraryTools.scope(DavflareLocal.config)) {
-      trialButton.textContent = lang === "zh" ? "从本地体验导入" : "Import from local trial";
+      trialButton.textContent = lang === "zh" ? "从本地体验导入" : (globalThis.DavflareI18n?.text ?? String)("Import from local trial");
       trialButton.onclick = () => runImport(importTrial);
       chrome.storage.local.get(["localTrial", "trialRevision"]).then(({ localTrial, trialRevision }) => {
         trialButton.hidden = localTrial || !trialRevision;
@@ -543,12 +543,12 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     }
     const n = additions.length;
     const zh = lang === "zh";
-    if (!n) return setImportStatus(zh ? "没有可新增的本地书签。" : "No new local bookmarks.", "ok");
+    if (!n) return setImportStatus(zh ? "没有可新增的本地书签。" : (globalThis.DavflareI18n?.text ?? String)("No new local bookmarks."), "ok");
     const destination = cfg.instanceUrl.replace(/^webdav\+/, "") + "/" +
       (storageMode(cfg.instanceUrl) === "davflare" ? "webdav/" : "") + cfg.basePath;
     const message = zh
       ? `将 ${n} 条本地书签（含文件夹、标签、备注和封面）复制到 ${destination}？本地副本会保留。跳过重复网址、回收站、快照和工作区。`
-      : `Copy ${n} local bookmarks with folders, tags, notes and covers to ${destination}? Local copies stay here. Duplicates, trash, snapshots and workspaces are skipped.`;
+      : fmt((globalThis.DavflareI18n?.text ?? String)("Copy {n} local bookmarks with folders, tags, notes and covers to {destination}? Local copies stay here. Duplicates, trash, snapshots and workspaces are skipped."), {n, destination});
     const next = Bookmarks.normalizeModel({
       bookmarks: current.bookmarks.concat(additions),
       folders: current.folders.concat(additions.map(item => item.folder).filter(Boolean)),
@@ -563,7 +563,7 @@ const { exportHtml, exportJson, chromeBookmarksAvailable, warmBookmarksPermissio
     const result = await Studio.commit(next, null);
     if (result === "partial") return setImportStatus(Studio.partial(), "err");
     if (result !== "saved") return setImportStatus($("banner").firstChild?.textContent || t.errOther, "err");
-    setImportStatus(zh ? `已复制 ${n} 条书签，本地副本已保留。` : `Copied ${n} bookmarks. Local copies retained.`, "ok");
+    setImportStatus(zh ? `已复制 ${n} 条书签，本地副本已保留。` : fmt((globalThis.DavflareI18n?.text ?? String)("Copied {n} bookmarks. Local copies retained."), {n}), "ok");
   }
 
   async function onImportFilePicked(event) {

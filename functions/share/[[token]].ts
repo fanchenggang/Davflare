@@ -1,3 +1,4 @@
+import { visitorLanguage as acceptLanguage, visitor as PAGE_TEXT, locales, type LocaleId as Lang } from "../_locale";
 import type { Handler } from "../../worker/http";
 import { isInlineSafeMedia } from "../_contentType";
 import { externalToken, getGrant } from "../_mounts/links";
@@ -12,7 +13,11 @@ import { withUtf8Charset } from "../_contentType";
 const SHARES_PREFIX = "_$flaredrive$/shares/";
 const SHARE_COOKIE = "fd_share_code";
 
-type Lang = "zh" | "en";
+function shareMessage(request: Request, key: keyof typeof PAGE_TEXT.en, status: number) {
+  return new Response(PAGE_TEXT[acceptLanguage(request)][key], {
+    status, headers: { "Cache-Control": "no-store", Vary: "Accept-Language" },
+  });
+}
 
 function inlineContentType(contentType: string) {
   return (
@@ -41,14 +46,6 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function acceptLanguage(request: Request): Lang {
-  return (request.headers.get("Accept-Language") || "")
-    .toLowerCase()
-    .includes("zh")
-    ? "zh"
-    : "en";
-}
-
 function tokenFromParams(params: Record<string, unknown>): string | null {
   const token = params.token;
   if (typeof token === "string") return token;
@@ -71,41 +68,6 @@ function actionHref(request: Request, token: string, extra: Record<string, strin
   const query = params.toString();
   return query ? `${sharePath(token)}?${query}` : sharePath(token);
 }
-
-const PAGE_TEXT = {
-  zh: {
-    title: "文件分享",
-    download: "下载",
-    preview: "在线预览",
-    copy: "复制全文",
-    copied: "已复制",
-    truncated: "内容较长，仅预览前一部分；完整内容请下载 .txt。",
-    sizeLabel: "大小",
-    sharedAtLabel: "分享时间",
-    folderBadge: "文件夹",
-    incorrectCode: "提取码不正确",
-    formTitle: "提取文件",
-    formHint: "请输入提取码后查看文件",
-    formPlaceholder: "提取码",
-    formSubmit: "提取",
-  },
-  en: {
-    title: "Shared file",
-    download: "Download",
-    preview: "Preview",
-    copy: "Copy all",
-    copied: "Copied",
-    truncated: "Preview shows the beginning only — download the .txt for the full text.",
-    sizeLabel: "Size",
-    sharedAtLabel: "Shared at",
-    folderBadge: "Folder",
-    incorrectCode: "Incorrect extract code",
-    formTitle: "Extract file",
-    formHint: "Enter the extract code to view the file",
-    formPlaceholder: "Extract code",
-    formSubmit: "Extract",
-  },
-};
 
 const PAGE_CSS = `
 :root { color-scheme: light dark; }
@@ -185,17 +147,17 @@ function htmlResponse(html: string, status = 200) {
 
 function typeLabel(contentType: string, lang: Lang): string {
   const t = contentType.toLowerCase();
-  const zh = lang === "zh";
-  if (t.startsWith("image/")) return zh ? "图片" : "Image";
-  if (t.startsWith("video/")) return zh ? "视频" : "Video";
-  if (t.startsWith("audio/")) return zh ? "音频" : "Audio";
-  if (t === "application/pdf") return zh ? "PDF 文档" : "PDF document";
-  if (t.startsWith("text/")) return zh ? "文本文件" : "Text file";
+  const labels = PAGE_TEXT[lang];
+  if (t.startsWith("image/")) return labels.image;
+  if (t.startsWith("video/")) return labels.video;
+  if (t.startsWith("audio/")) return labels.audio;
+  if (t === "application/pdf") return labels.pdf;
+  if (t.startsWith("text/")) return labels.text;
   if (t === "application/zip" || t === "application/gzip") {
-    return zh ? "压缩包" : "Archive";
+    return labels.archive;
   }
-  if (t === "application/json") return zh ? "JSON 文件" : "JSON file";
-  return zh ? "文件" : "File";
+  if (t === "application/json") return labels.json;
+  return labels.file;
 }
 
 // 与前端 inlineContentType 对齐的预览形态；embed = iframe（PDF/文本）
@@ -329,7 +291,7 @@ function renderLandingPage(options: LandingPage) {
   </script>`
     : `<a class="btn" href="${escapeHtml(options.downloadHref)}" download>${t.download}${options.isDir ? " ZIP" : ""}</a>`;
   const html = `<!DOCTYPE html>
-<html lang="${options.lang === "zh" ? "zh-CN" : "en"}">
+<html lang="${locales[options.lang].tag}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -360,7 +322,7 @@ function renderLandingPage(options: LandingPage) {
     ${previewMarkup}
     ${options.directory || ""}
     ${actions}
-    ${options.theme && !options.theme.hideAttribution ? '<footer style="margin-top:24px;font-size:13px"><a style="color:inherit" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://github.com/fanchenggang/Davflare">' + (options.lang === "zh" ? "用 Davflare 搭建自己的网盘 ↗" : "Host your own drive with Davflare ↗") + '</a></footer>' : ""}
+    ${options.theme && !options.theme.hideAttribution ? '<footer style="margin-top:24px;font-size:13px"><a style="color:inherit" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://github.com/fanchenggang/Davflare">' + t.host + '</a></footer>' : ""}
   </main>
 </body>
 </html>`;
@@ -373,7 +335,7 @@ function extractForm(error: string | undefined, action: string, lang: Lang) {
     ? `<p class="err">${escapeHtml(error)}</p>`
     : `<p>${t.formHint}</p>`;
   const html = `<!DOCTYPE html>
-<html lang="${lang === "zh" ? "zh-CN" : "en"}">
+<html lang="${locales[lang].tag}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -426,13 +388,13 @@ async function selectSharePath(bucket: R2Bucket, request: Request, metadata: Sha
   if (!relative) return;
   if (!metadata.isDir || relative.split("/").some((part) => !part || part === "." || part === "..") ||
       /[\\\u0000-\u001f]/.test(relative) || isInternalKey(relative)) {
-    return new Response("Invalid share path", { status: 400 });
+    return shareMessage(request, "invalidPath", 400);
   }
   const key = `${metadata.key!.replace(/\/$/, "")}/${relative}`;
   const object = await bucket.head(key);
   const isDir = isCollectionObject(object) || (object === null &&
     (await bucket.list({ prefix: `${key}/`, limit: 1 })).objects.length > 0);
-  if (object === null && !isDir) return new Response("File not found", { status: 404 });
+  if (object === null && !isDir) return shareMessage(request, "fileMissing", 404);
   metadata.key = key;
   metadata.isDir = isDir;
 }
@@ -441,7 +403,7 @@ function shareNavigation(request: Request, token: string): string {
   const relative = new URL(request.url).searchParams.get("path") || "";
   if (!relative) return "";
   const parent = relative.split("/").slice(0, -1).join("/");
-  return `<nav><a href="${escapeHtml(actionHref(request, token, { path: parent }))}">${acceptLanguage(request) === "zh" ? "返回上级目录" : "Back to folder"}</a></nav>`;
+  return `<nav><a href="${escapeHtml(actionHref(request, token, { path: parent }))}">${PAGE_TEXT[acceptLanguage(request)].back}</a></nav>`;
 }
 
 async function directoryEntries(bucket: R2Bucket, request: Request, token: string, key: string): Promise<string> {
@@ -460,9 +422,9 @@ async function directoryEntries(bucket: R2Bucket, request: Request, token: strin
     const href = actionHref(request, token, { path: relative ? `${relative}/${name}` : name });
     return `<li><a href="${escapeHtml(href)}">${escapeHtml(name)}${entry.directory ? "/" : ""}</a><small>${entry.directory ? "" : escapeHtml(formatSize(entry.size))}</small></li>`;
   });
-  const zh = acceptLanguage(request) === "zh";
-  const next = listing.truncated ? `<a href="${escapeHtml(actionHref(request, token, { cursor: listing.cursor }))}">${zh ? "下一页" : "Next page"}</a>` : "";
-  return `<ul class="entries">${rows.join("") || `<li>${zh ? "空文件夹" : "Empty folder"}</li>`}</ul>${next}`;
+  const labels = PAGE_TEXT[acceptLanguage(request)];
+  const next = listing.truncated ? `<a href="${escapeHtml(actionHref(request, token, { cursor: listing.cursor }))}">${labels.next}</a>` : "";
+  return `<ul class="entries">${rows.join("") || `<li>${labels.empty}</li>`}</ul>${next}`;
 }
 
 // 与 /api/download、WebDAV GET 相同的 Content-Range 计算（R2 range 语义）
@@ -570,9 +532,9 @@ async function externalShare(request: Request, env: ShareEnv, token: string): Pr
         return '<li><a href="' + escapeHtml(href) + '">' + escapeHtml(item.name) +
           (item.isDir ? "/" : "") + '</a><small>' + escapeHtml(size) + '</small></li>';
       });
-      directory = '<ul class="entries">' + (rows.join("") || (lang === "zh" ? "空文件夹" : "Empty folder")) + '</ul>';
+      directory = '<ul class="entries">' + (rows.join("") || (PAGE_TEXT[lang].empty)) + '</ul>';
       if (page.nextCursor) directory += '<a href="' + escapeHtml(actionHref(request, token,
-        { cursor: page.nextCursor })) + '">' + (lang === "zh" ? "下一页" : "Next page") + '</a>';
+        { cursor: page.nextCursor })) + '">' + (PAGE_TEXT[lang].next) + '</a>';
     } else if (isPlainText(file.contentType) && file.size !== null && file.size <= TEXT_PREVIEW_MAX_BYTES) {
       textBody = await boundedText(await content(source, path, file, request, false), TEXT_PREVIEW_MAX_BYTES);
     }
@@ -587,9 +549,9 @@ async function externalShare(request: Request, env: ShareEnv, token: string): Pr
   } catch (error) {
     const status = error instanceof MountError && [400, 404, 410, 416].includes(error.status) ? error.status : 503;
     if (head) return empty(status);
-    const zh = acceptLanguage(request) === "zh";
-    return new Response(status === 503 ? (zh ? "网盘暂不可用" : "Storage temporarily unavailable")
-      : (zh ? "分享内容不可用或已过期" : "Share unavailable or expired"),
+    const labels = PAGE_TEXT[acceptLanguage(request)];
+    return new Response(status === 503 ? (labels.unavailable)
+      : (labels.expired),
       { status, headers: { "Cache-Control": "no-store" } });
   }
 }
@@ -604,13 +566,13 @@ export const onRequestPost: Handler<ShareEnv> = async (context) => {
 
   const metadata = await loadMeta(env.BUCKET, token);
   if (metadata === null || !metadata.key) {
-    return new Response("分享链接不存在或已撤销", { status: 404 });
+    return shareMessage(request, "missing", 404);
   }
   if (
     metadata.expiresAt &&
     new Date(metadata.expiresAt).getTime() <= Date.now()
   ) {
-    return new Response("分享链接已过期", { status: 410 });
+    return shareMessage(request, "gone", 410);
   }
 
   const required = String(metadata.extractCode || "").trim();
@@ -644,12 +606,12 @@ export const onRequestGet: Handler<ShareEnv> = async (context) => {
 
   const metadata = await loadMeta(env.BUCKET, token);
   if (metadata === null) {
-    return new Response("分享链接不存在或已撤销", { status: 404 });
+    return shareMessage(request, "missing", 404);
   }
   if (!metadata.key) return new Response("Not found", { status: 404 });
 
   if (metadata.expiresAt && new Date(metadata.expiresAt).getTime() <= Date.now()) {
-    return new Response("分享链接已过期", { status: 410 });
+    return shareMessage(request, "gone", 410);
   }
 
   const gated = await gateExtractCode(request, metadata, actionHref(request, token, {}));
@@ -679,13 +641,13 @@ export const onRequestGet: Handler<ShareEnv> = async (context) => {
       return new Response(null, { status: 409 });
     const field = wantsDownload || wantsRaw ? "downloads" : "views";
     if (field === "downloads" && data.limit && Number(data.downloads) >= data.limit)
-      return new Response("Download limit reached", { status: 410 });
+      return shareMessage(request, "limit", 410);
     data[field] = String(Number(data[field]) + 1).padStart(15, "0");
     const saved = await env.BUCKET.put(key, JSON.stringify(data), {
       onlyIf: { etagMatches: latest.etag },
       httpMetadata: { contentType: "application/json" },
     });
-    if (!saved) return new Response("Retry later", { status: 409 });
+    if (!saved) return shareMessage(request, "retry", 409);
   }
   const name = metadata.key.split("/").pop() || "download";
   const downloadHref = actionHref(request, token, { download: "1" });
@@ -722,21 +684,21 @@ export const onRequestGet: Handler<ShareEnv> = async (context) => {
 
   if (!wantsDownload && !wantsRaw) {
     const head = await env.BUCKET.head(metadata.key);
-    if (head === null) return new Response("File not found", { status: 404 });
+    if (head === null) return shareMessage(request, "fileMissing", 404);
     const contentType = head.httpMetadata?.contentType || "application/octet-stream";
     let textBody: string | null = null;
     let textTruncated = false;
     if (!metadata.limit && isPlainText(contentType)) {
       if (head.size <= TEXT_PREVIEW_MAX_BYTES) {
         const full = await env.BUCKET.get(metadata.key);
-        if (full === null) return new Response("File not found", { status: 404 });
+        if (full === null) return shareMessage(request, "fileMissing", 404);
         textBody = await full.text();
       } else {
         const partial = await env.BUCKET.get(metadata.key, {
           range: { offset: 0, length: TEXT_PREVIEW_MAX_BYTES },
         });
         if (partial === null || !("text" in partial)) {
-          return new Response("File not found", { status: 404 });
+          return shareMessage(request, "fileMissing", 404);
         }
         textBody = await partial.text();
         textTruncated = true;
@@ -762,7 +724,7 @@ export const onRequestGet: Handler<ShareEnv> = async (context) => {
     range: request.headers,
   });
   if (object === null || !("body" in object)) {
-    return new Response("File not found", { status: 404 });
+    return shareMessage(request, "fileMissing", 404);
   }
 
   const headers = new Headers();

@@ -4,6 +4,14 @@
 
 ## Publish the product site
 
+### Seven-language review
+
+Run `npm run test:site:i18n` from the repository root. The review build writes 140 pages to `redesign-artifacts/i18n/site/` and checks locale navigation, SEO, path prefixes, guide anchors, clipboard failure and the four interactive demos in JSDOM. Serve that directory over loopback for browser review. The release build follows `released` and writes the same 140 pages to `dist-site/`. The five new README files link to their intended public URLs. Publish those links only after the corresponding website and sponsor routes are available.
+
+Translations are in `website/locales/`. Only the active language's demo dictionary is embedded. English and Simplified Chinese retain the shared bilingual PDF. The other five examples are in `website/samples/`. Regenerate samples with `python website/sample-pdf.py` on Windows with ReportLab and the listed fonts. Review the resulting PDFs visually before committing them.
+
+Run `node --test website/guides.test.mjs website/events.test.mjs` to check source revisions, README navigation, command samples, message coverage, event privacy and reporting. Every report window includes subtotals by language. A missing observation window returns null for each language.
+
 [English](https://davflare.com/) · [中文](https://davflare.com/zh/) · [Demo](https://davflare.com/zh/demo/)
 
 The Sponsor registration form is served by a separate Worker under `https://davflare.com/sponsor/`. Keep the page and center links under that path.
@@ -46,11 +54,13 @@ Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian pub
 - Show WebDAV bookmark sync and JSON export in a separate walkthrough.
 - Compare anonymous event totals with GitHub star snapshots and confirmed sponsorship totals every two weeks. Visitor identities and referral URLs are outside this report.
 
-## Bilingual guides and search
+## Localized guides and search
+
+The site imports the release list from `shared/i18n/locales.json`. After reviewing changes to this file or its resolver, run `node website/validate.mjs --snapshot` and include `website/locale-revisions.json` in the same change. CI checks the snapshot and its location puts the change under the website build watch path. The repository does not configure the dashboard itself. See the [locale workflow](../docs/i18n.md).
 
 Install dependencies with `npm ci` from the repository root. Run `npm run build:site` and then `node website/check.mjs`. The second command checks the built sitemap, titles, descriptions, canonical URLs, language pairs, structured data, links, anchors and assets. The separate lockfile in `website/` lets Workers Builds and the manual Pages workflow install only the Markdown renderer. Leave automatic dependency installation enabled for the website root.
 
-Add paired Markdown files under `website/guides/en/` and `website/guides/zh/` with the same filename. Start with one plain-text H1, a plain-text summary paragraph and H2 sections, separated by blank lines. Register the slug, feature and icon in `website/guides.mjs`. The first entry for each feature receives its main guide link. Each build generates both indexes, tables of contents, related links and sitemap entries. Keep assets and links relative so the Pages subpath preview works.
+Add Markdown files with matching filenames under each language in `website/guides/`. Start with one plain-text H1, a plain-text summary paragraph and H2 sections, separated by blank lines. Register the slug, feature and icon in `website/guides.mjs`. The first entry for each feature receives its main guide link. Each build generates all seven indexes, tables of contents, related links and sitemap entries. Keep assets and links relative so the Pages subpath preview works.
 
 ### Search console and domain settings
 

@@ -5,6 +5,12 @@ const VirtualRows = createVirtualRows({
   $, rowNode, finish: Studio.finishItems,
   canScroll: () => !dragMoveIds && appState.view === "bookmarks",
 });
+// The asynchronous preference read can finish between state.js and this
+// entry script, before the live listener has been registered.
+if (globalThis.DavflareI18n) {
+  lang = DavflareI18n.language();
+  t = DavflareI18n.copy("library", COPY);
+}
 applyCopy();
 fillSinceSelect();
 fillSortSelect();
@@ -20,6 +26,53 @@ if (!globalThis.driveLibrary) renderShortcuts();
 initTheme();
 Studio.init();
 wireEvents();
+
+function relabelLibrary() {
+  const i18n = globalThis.DavflareI18n;
+  const id = i18n.language();
+  const old = t;
+  lang = id;
+  t = i18n.copy("library", COPY);
+  document.documentElement.lang = i18n.locales[id].tag;
+  // Rebuild labels only. Initializing the library again would flush queued
+  // changes and load the saved settings over an in-progress form.
+  const theme = $("themePreference").value;
+  const since = $("sinceSelect").value;
+  const confirm = $("confirmOk").textContent;
+  applyCopy();
+  if ($("confirmDialog").open) $("confirmOk").textContent = confirm;
+  $("themePreference").value = theme;
+  $("sinceSelect").replaceChildren();
+  $("sortSelect").replaceChildren();
+  fillSinceSelect();
+  $("sinceSelect").value = since;
+  fillSortSelect();
+  Studio.init(true);
+  if (globalThis.driveLibrary) {
+    $("dataNotice").textContent = i18n.text("Current drive account · ") + driveLibrary.config.username;
+    $("switchDrive").lastChild.textContent = i18n.text("Back to drive");
+    $("driveBtn").textContent = $("switchDrive").textContent;
+  } else {
+    applyStorageMode(true);
+    renderShortcuts();
+  }
+  if (state.storageUrl !== undefined) driveControls(state.storageUrl);
+  if (state.storagePath) $("storagePathHint").textContent = fmt(t.storagePath, {p:state.storagePath});
+  for (const target of ["bannerSettings", "banner", "settingsStatus", "probeStatus", "storageStatus"]) {
+    const el = $(target);
+    if (!el || el.childElementCount) continue;
+    const key = Object.keys(old).find(key => old[key] === el.textContent);
+    if (key) el.textContent = t[key];
+  }
+  renderAll();
+}
+if (globalThis.DavflareI18n) {
+  const i18n = globalThis.DavflareI18n;
+  document.documentElement.lang = i18n.locales[lang].tag;
+  $("languageCard").hidden = !!globalThis.driveLibrary;
+  i18n.menu($("libraryLanguage"), $("languageLabel"));
+  i18n.subscribe(relabelLibrary);
+}
 window.addEventListener("resize", onMasonryResize);
 // 主页初始视图：显式 ?view= 优先；否则跟随「插件主页默认视图」设置
 // （resolveToolbarTarget 在未配置实例时指向 settings，保持先配置后使用）。

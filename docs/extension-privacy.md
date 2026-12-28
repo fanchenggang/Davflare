@@ -1,5 +1,7 @@
 # Davflare Chrome extension privacy policy · Davflare 扩展隐私政策
 
+[English](#english) · [简体中文](#中文) · [繁體中文](extension-privacy.zh-TW.md) · [日本語](extension-privacy.ja.md) · [한국어](extension-privacy.ko.md) · [Deutsch](extension-privacy.de.md) · [Русский](extension-privacy.ru.md)
+
 Updated 2026-12-27 · 更新于 2026 年 12 月 27 日
 Applies to the Davflare browser extension.
 适用于 Davflare 浏览器扩展。

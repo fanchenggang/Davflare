@@ -63,7 +63,7 @@ var Clips = (() => {
       failFeedback(
         pickLang() === "zh"
           ? "仅支持网页文字和 HTTP(S) 图片。"
-          : "Select web text or an HTTP(S) image.",
+          : (globalThis.DavflareI18n?.text ?? String)("Select web text or an HTTP(S) image."),
       );
       return;
     }

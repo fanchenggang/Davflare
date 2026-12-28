@@ -119,7 +119,7 @@ const palettes: Record<
   },
 };
 
-export function createAppTheme(mode: ThemeMode = "light", dusk = false): Theme {
+export function createAppTheme(mode: ThemeMode = "light", dusk = false, locale?: object): Theme {
   const p = palettes[mode];
   return createTheme({
     palette: {
@@ -313,7 +313,7 @@ export function createAppTheme(mode: ThemeMode = "light", dusk = false): Theme {
         },
       },
     },
-  });
+  }, locale ?? {});
 }
 
 export const appTheme = createAppTheme();

@@ -1,8 +1,8 @@
 # Davflare Chrome extension
 
-[English](README.md) | [中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Русский](README.ru.md)
 
-← [README](../README.md)
+← [README](../README.md) · [Website](https://davflare.com/) · [Demo](https://davflare.com/demo/) · [Download](https://github.com/fanchenggang/Davflare/releases/latest) · [Sponsor](https://davflare.com/sponsor/?lang=en)
 
 Choose library storage in Settings.
 
@@ -24,7 +24,7 @@ Run `npm run package:store` to create one new-tab extension. Installation opens 
 - WebDAV credentials (same values as your deployment’s `WEBDAV_USERNAME` / `WEBDAV_PASSWORD`) are encrypted locally and bound to the configured endpoint; they never sync to a Google account. Saving an instance URL asks for per-site host permission (optional permissions — nothing is pre-granted).
 - The standard package leaves your new tab unchanged. A separate opt-in build is described below.
 
-One zip on the GitHub Release: `davflare-extension.zip` (toolbar + in-shell settings + bookmark library + drive view).
+The standard package is `davflare-extension.zip` (toolbar, settings, bookmark library and drive view). Choose `davflare-bookmark-newtab.zip` to open the library on every new tab.
 
 **Load unpacked:** Chrome → `chrome://extensions` → Developer mode → Load unpacked → select the `extension/` folder in this repo. Note: the drive view is a vite build product — run `npm ci && npm run build:extension` once before loading the source folder (without it, bookmarks and everything else work while the drive view shows a build hint; the release zip already contains the bundle).
 

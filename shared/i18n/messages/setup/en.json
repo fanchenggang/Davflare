@@ -1,0 +1,21 @@
+{
+  "probeR2": "R2 read/write",
+  "probeMissing": "Check the BUCKET binding. The test object could not be read.",
+  "probeMismatch": "Check the R2 binding. The test data did not match.",
+  "probeR2Failed": "R2 check failed ({detail}). Check BUCKET permissions.",
+  "probeCredentials": "Set WEBDAV_USERNAME and WEBDAV_PASSWORD to run this check.",
+  "probeDavStatus": "PROPFIND returned HTTP {detail}. Check WebDAV credentials.",
+  "probeDavFailed": "PROPFIND failed ({detail}).",
+  "probeOff": "Sites and image hosting are off. SITES_HOST is optional.",
+  "probeBind": "Bind a domain and set SITES_HOST to its hostname.",
+  "probeSameHost": "Use a separate host for sites instead of {detail}.",
+  "probeHostInvalid": "Use only the hostname. Check {detail}.",
+  "probeHostOk": "Configured as {detail}. Confirm DNS and certificates.",
+  "probeEnable": "Enable MCP and API keys in Settings.",
+  "probeNoKey": "Create an API key and retry.",
+  "probeAuth": "API key rejected (HTTP {detail}).",
+  "probeNoResult": "tools/list returned no result.",
+  "probeEmpty": "tools/list returned no tools.",
+  "probeCount": "Available tools: {detail}.",
+  "probeMcpFailed": "MCP check failed ({detail})."
+}

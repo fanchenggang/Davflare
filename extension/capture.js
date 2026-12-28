@@ -1,7 +1,7 @@
 "use strict";
 // Runs only in the extension popup, after a user gesture.
 const Capture = (() => {
-  const tr = (zh, en) => (state.lang === "zh" ? zh : en);
+  const tr = (zh, en) => (state.lang === "zh" ? zh : (globalThis.DavflareI18n?.text ?? String)(en));
   let settings = {},
     dirty = false;
   function folderPicker(model) {
@@ -9,7 +9,7 @@ const Capture = (() => {
       menu = $("folderMenu");
     const paths = Bookmarks.folderPaths(model).filter(Boolean);
     const toggle = $("folderToggle");
-    toggle.title = toggle.ariaLabel = tr(
+    toggle.title = toggle.ariaLabel = globalThis.DavflarePreview ? state.t.folderPlaceholder : tr(
       "选择分类或输入新路径",
       "Select or type a new folder",
     );
@@ -354,6 +354,6 @@ const Capture = (() => {
     populate,
     dirty: () => dirty,
     tags: currentTags,
-    update: () => tr("更新书签", "Update bookmark"),
+    update: () => state.t?.update ?? tr("更新书签", "Update bookmark"),
   };
 })();

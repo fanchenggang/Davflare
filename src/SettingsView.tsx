@@ -20,7 +20,8 @@ import HubIcon from "@mui/icons-material/Hub";
 import { FeatureFlagName, FeatureFlags, useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
 import { setBookmarkVisibility, useBookmarkVisibility } from "./app/bookmarkPreference";
-import { getLang, strings } from "./app/strings";
+import { strings, seven, embeddedDrive, getLocale, setLang } from "./app/strings";
+import { ids, locales, type LocaleId } from "../shared/i18n/resolve.mjs";
 import { errorMessage } from "./app/utils";
 import BackupCronCard from "./BackupCronCard";
 import ImageHostExportCard from "./ImageHostExportCard";
@@ -53,11 +54,10 @@ function Startup({
 }) {
   const key = startPageKey(getApiBase(), user);
   const [start, setStart] = useState(() => loadStartPage(key));
-  const zh = getLang() === "zh";
   return (
     <Box sx={{ mb: 2 }}>
       <Typography variant="subtitle2" mb={1}>
-        {zh ? "此设备的启动页" : "Start page on this device"}
+        {strings.settingsViewStartPageOnThisDevice}
       </Typography>
       <ToggleButtonGroup
         size="small"
@@ -73,9 +73,9 @@ function Startup({
           }
         }}
       >
-        <ToggleButton value="home">{zh ? "个人工作台" : "Home"}</ToggleButton>
+        <ToggleButton value="home">{strings.settingsViewHome}</ToggleButton>
         <ToggleButton value="files">{strings.files}</ToggleButton>
-        {bookmarks && <ToggleButton value="bookmarks">{zh ? "书签库" : "Bookmarks"}</ToggleButton>}
+        {bookmarks && <ToggleButton value="bookmarks">{strings.settingsViewBookmarks}</ToggleButton>}
       </ToggleButtonGroup>
     </Box>
   );
@@ -141,6 +141,16 @@ function SettingsView({
           <Typography variant="subtitle1" sx={{ mb: 1.5 }}>
             {strings.appearance}
           </Typography>
+          {seven && !embeddedDrive && (
+            <Box component="label" sx={{display:"flex", alignItems:"center", gap:1, mb:2, flexWrap:"wrap"}}>
+              {strings.language}
+              <select value={getLocale()} style={{ font: "inherit", padding: 6, borderRadius: 6 }}
+                onChange={event => void setLang(event.target.value as LocaleId)}>
+                {ids.map(id => <option key={id} value={id}>{locales[id].name}</option>)}
+              </select>
+              <Button size="small" onClick={() => void setLang("auto")}>{strings.followBrowser}</Button>
+            </Box>
+          )}
           <ToggleButtonGroup
             exclusive
             value={themeMode}
@@ -193,7 +203,7 @@ function SettingsView({
               onChange={(e) => setBookmarkVisibility(e.target.checked)}
             />
           }
-          label={getLang() === "zh" ? "在此浏览器显示书签库" : "Show bookmarks in this browser"}
+          label={strings.settingsViewShowBookmarksInThisBrowser}
         />
       )}
       <Typography variant="subtitle1" sx={{ mb: 1.5 }}>

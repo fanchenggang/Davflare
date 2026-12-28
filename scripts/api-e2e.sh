@@ -12,6 +12,17 @@ SITES_HOST="${SITES_HOST:-}"
 scratch=$(mktemp -d) || exit 1
 scratch=$(cd "$scratch" && pwd -P) || exit 1
 cd "$scratch" || exit 1
+# Native Python on Windows emits CRLF, which leaves a trailing CR in command
+# substitutions used as header values and object names.
+if [[ "${OS:-}" == Windows_NT ]]; then
+  python3() {
+    if [[ "$1" == -c ]]; then
+      command python -X utf8 -c "import sys;sys.stdout.reconfigure(newline=chr(10));$2" "${@:3}"
+    else
+      command python -X utf8 "$@"
+    fi
+  }
+fi
 RUN_ID=$(python3 -c 'import uuid; print(uuid.uuid4().hex[:16])') || exit 1
 DIR="fd-e2e-$RUN_ID-suite"
 BASIC="Authorization: Basic $(printf '%s:%s' "$USER" "$PASSWD" | base64)"
@@ -57,7 +68,7 @@ A="Authorization: Bearer $KEY"
 echo "== 开放接口：上传/列表 =="
 code=$(curl -s --noproxy '*' -o suite-r1.json -w "%{http_code}" -X POST "$BASE/api/upload?path=$DIR/apitest/" -H "$A" -F "file=@$FIXTURE")
 assert_code "upload multipart 201" "$code" "201"
-code=$(curl -s --noproxy '*' -o suite-r2.json -w "%{http_code}" -X POST "$BASE/api/upload?path=$DIR/apitest/" -H "$A" -H "X-File-Name: raw.txt" --data-binary "raw 中文")
+code=$(printf '%s' 'raw 中文' | curl -s --noproxy '*' -o suite-r2.json -w "%{http_code}" -X POST "$BASE/api/upload?path=$DIR/apitest/" -H "$A" -H "X-File-Name: raw.txt" --data-binary @-)
 assert_code "upload raw body 201" "$code" "201"
 code=$(curl -s --noproxy '*' -o suite-r3.json -w "%{http_code}" -X POST "$BASE/api/upload?path=$DIR/apitest/" -H "$A" -F "file=@$FIXTURE")
 assert_contains "duplicate renamed (2)" "$(cat suite-r3.json)" "(2)"
@@ -198,7 +209,7 @@ assert_code "search no auth 401" "$code" "401"
 
 echo "== 分享（落地页/download=1/raw=1/提取码/过期/撤销）=="
 # 显式 text/plain：让 ?raw=1 走内联预览（application/octet-stream 会回退 attachment）
-curl -s --noproxy '*' -X POST "$BASE/api/upload?path=$DIR/apitest/" -H "$A" -H "X-File-Name: shareable.txt" -H "Content-Type: text/plain" --data-binary "share me 中文" -o /dev/null
+printf '%s' 'share me 中文' | curl -s --noproxy '*' -X POST "$BASE/api/upload?path=$DIR/apitest/" -H "$A" -H "X-File-Name: shareable.txt" -H "Content-Type: text/plain" --data-binary @- -o /dev/null
 SHARE_FILE=$(curl -s --noproxy '*' -X POST "$BASE/api/shares" -H "$BASIC" -H "Content-Type: application/json" -d "{\"key\":\"$DIR/apitest/shareable.txt\"}")
 STOKEN=$(echo "$SHARE_FILE" | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")
 [ -n "$STOKEN" ] && ok "share file created" || bad "share file created" "$SHARE_FILE" "token"

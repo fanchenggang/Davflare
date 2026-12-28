@@ -10,6 +10,8 @@ async function request(path, method = "GET", body, token) {
   const response = await fetch(BASE + path, {
     method,
     headers: {
+      // execFileSync blocks Node's idle socket timers while the shell suite runs.
+      Connection: "close",
       Authorization: token ? "Bearer " + token : "Basic " + Buffer.from(WEBDAV_USER + ":" + WEBDAV_PASS).toString("base64"),
       "Content-Type": "application/json",
     },

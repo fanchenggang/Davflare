@@ -1,7 +1,8 @@
 // 导航站 / 相册站 / 公开目录 / 文档站的静态页：自包含 HTML，视觉对齐 WebDAV 目录页暖纸感
 // （#f4f1ec / #f38020，prefers-color-scheme）。只做校验、转义与渲染；
 // 写入 sites/{slug}/ 由 functions/api/sites.ts 负责。
-import dictionary from "../../src/app/stringsDictionary";
+import { publishedText, locales, type LocaleId } from "../_locale";
+import { ids, resolveLocale } from "../../shared/i18n/resolve.mjs";
 import { ALBUM_MANIFEST_NAME, isSafeManifestRel, parseSiteManifest } from "../siteManifest";
 
 export { ALBUM_MANIFEST_NAME, isSafeManifestRel };
@@ -16,7 +17,7 @@ export const DIR_MAX_BYTES = 2 * 1024 * 1024 * 1024;
 export const DOCS_MAX_FILES = 200;
 export const DOCS_MAX_BYTES = 100 * 1024 * 1024;
 
-export type PageLang = "zh" | "en";
+export type PageLang = LocaleId;
 
 export type NavLink = { title: string; href: string };
 export type NavGroup = { name: string; links: NavLink[] };
@@ -26,21 +27,10 @@ export type AlbumImage = { name: string; src: string };
 const RASTER_EXTS = new Set(["jpg", "jpeg", "png", "gif", "webp", "avif"]);
 
 export function pageLang(raw: unknown): PageLang {
-  return raw === "zh" ? "zh" : "en";
+  return resolveLocale([raw], ids);
 }
 
-export function pageLabel(
-  lang: PageLang,
-  key: string,
-  params?: Record<string, string | number>
-): string {
-  const entry = dictionary[key];
-  const text = entry ? entry[lang] : key;
-  if (!params) return text;
-  return text.replace(/\{(\w+)\}/g, (_match, name: string) =>
-    params[name] !== undefined ? String(params[name]) : `{${name}}`
-  );
-}
+export const pageLabel = publishedText;
 
 export function escapeHtml(value: string): string {
   return value
@@ -389,7 +379,7 @@ h1 { font-size: 1.35rem; margin: 0 0 6px; letter-spacing: -.02em; }
 `;
 
 export function docShell(lang: PageLang, title: string, body: string, extraScript = ""): string {
-  const htmlLang = lang === "zh" ? "zh-CN" : "en";
+  const htmlLang = locales[lang].tag;
   return `<!DOCTYPE html>
 <html lang="${htmlLang}">
 <head>

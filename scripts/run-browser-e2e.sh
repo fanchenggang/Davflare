@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 unset WEBDAV_USER WEBDAV_PASS DAVFLARE_TARGET DAVFLARE_COMPAT OLD PW SHOTS TRIAL_SHOT
 export SKIP_BUILD=1
-CHROMIUM="$(node -p 'require("playwright").chromium.executablePath()')"
+CHROMIUM="${CHROMIUM:-$(node -p 'require("playwright").chromium.executablePath()')}"
 export CHROMIUM
 if [[ ! -x "$CHROMIUM" ]]; then
   echo "Run npx --no-install playwright install chromium first" >&2

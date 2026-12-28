@@ -71,6 +71,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Locale contract, catalogs and extension bundle
+        run: |
+          npm run i18n:check
+          npm run test:i18n
+
       - name: Web, Worker and extension tests with coverage
         run: npm run test:coverage
 
@@ -83,6 +88,7 @@ jobs:
         run: |
           npm run build:site
           node website/check.mjs
+          npm run test:site:i18n
           node --test website/events.test.mjs
           npx wrangler deploy --dry-run --config website/wrangler.toml
           npm ci --prefix adapters

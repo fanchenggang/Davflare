@@ -13,7 +13,7 @@ import {
 } from "@mui/icons-material";
 
 import { useTransferQueue } from "./app/transferQueue";
-import { getLang, strings } from "./app/strings";
+import { strings } from "./app/strings";
 import { MOTION, Z_INDEX } from "./app/theme";
 
 function NavButton({
@@ -39,7 +39,10 @@ function NavButton({
       aria-label={label}
       aria-current={active ? "page" : undefined}
       sx={{
-        flex: 1,
+        // Give longer labels a share of the free space before wrapping.
+        flex: "1 1 auto",
+        minWidth: 44,
+        px: 0.25,
         border: "none",
         background: "transparent",
         display: "flex",
@@ -73,7 +76,10 @@ function NavButton({
       }}
     >
       <Box className="nav-icon">{badge ?? icon}</Box>
-      <Typography variant="caption" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+      <Typography variant="caption" sx={{
+        fontWeight: 700, lineHeight: 1.2, maxWidth: "100%", overflowWrap: "anywhere",
+        fontSize: "clamp(0.6875rem, 2.95vw, 0.75rem)",
+      }}>
         {label}
       </Typography>
     </Box>
@@ -159,7 +165,7 @@ function MobileNav({
           {onHome && (
             <NavButton
               icon={<HomeOutlined />}
-              label={getLang() === "zh" ? "工作台" : "Workspace"}
+              label={strings.mobileNavWorkspace}
               active={homeActive}
               onClick={onHome}
             />
@@ -177,8 +183,8 @@ function MobileNav({
             badge={onBookmarks&&!activeUploads?<AddIcon/>:uploadIcon}
             onClick={(event) => setUploadAnchor(event.currentTarget)}
           />
-          {onBookmarks && <NavButton icon={<BookmarksOutlined/>} label={getLang()==="zh"?"书签":"Bookmarks"} onClick={onBookmarks}/>}
-          {onCollections && <NavButton icon={<LayersOutlined/>} active={collectionsActive} label={getLang()==="zh"?"集合":"Collections"} onClick={onCollections}/>}
+          {onBookmarks && <NavButton icon={<BookmarksOutlined/>} label={strings.collectionsBookmarks2} onClick={onBookmarks}/>}
+          {onCollections && <NavButton icon={<LayersOutlined/>} active={collectionsActive} label={strings.mobileNavCollections} onClick={onCollections}/>}
           {!onBookmarks&&<NavButton
             icon={<AddIcon />}
             label={strings.create}

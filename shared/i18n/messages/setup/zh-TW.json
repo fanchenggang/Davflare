@@ -1,0 +1,21 @@
+{
+  "probeR2": "R2 讀寫",
+  "probeMissing": "無法讀取測試物件，請檢查 BUCKET 綁定。",
+  "probeMismatch": "測試資料不符，請檢查 R2 綁定。",
+  "probeR2Failed": "R2 檢查失敗（{detail}），請檢查 BUCKET 權限。",
+  "probeCredentials": "請設定 WEBDAV_USERNAME 和 WEBDAV_PASSWORD 後重試。",
+  "probeDavStatus": "PROPFIND 回傳 HTTP {detail}，請檢查 WebDAV 認證資料。",
+  "probeDavFailed": "PROPFIND 失敗（{detail}）。",
+  "probeOff": "網站與圖片託管已關閉，無需 SITES_HOST。",
+  "probeBind": "請綁定獨立網域並將主機名稱填入 SITES_HOST。",
+  "probeSameHost": "網站需使用與 {detail} 不同的主機名稱。",
+  "probeHostInvalid": "請僅填寫主機名稱，檢查 {detail}。",
+  "probeHostOk": "已設為 {detail}，請確認 DNS 和憑證。",
+  "probeEnable": "請在設定中啟用 MCP 和 API 金鑰。",
+  "probeNoKey": "請建立 API 金鑰後重試。",
+  "probeAuth": "API 金鑰認證失敗（HTTP {detail}）。",
+  "probeNoResult": "tools/list 未回傳結果。",
+  "probeEmpty": "tools/list 回傳空白清單。",
+  "probeCount": "可用工具數量為 {detail}。",
+  "probeMcpFailed": "MCP 檢查失敗（{detail}）。"
+}

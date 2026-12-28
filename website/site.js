@@ -1,5 +1,33 @@
 "use strict";
 
+const languages = document.querySelector("header .languages");
+if (languages) {
+  languages.addEventListener("keydown", event => {
+    if (event.key === "Escape" && languages.open) {
+      languages.open = false;
+      languages.querySelector("summary").focus();
+    }
+  });
+  document.addEventListener("click", event => {
+    if (!languages.contains(event.target)) languages.open = false;
+  });
+  // Only the demo's enumerated state may travel with the locale switch.
+  if (document.getElementById("demo")) {
+    const updateLinks = () => {
+      const view = new URLSearchParams(location.search).get("view");
+      for (const link of languages.querySelectorAll("a")) {
+        const url = new URL(link.href);
+        if (["files", "bookmarks", "share", "collection"].includes(view))
+          url.searchParams.set("view", view);
+        if (document.documentElement.classList.contains("dark")) url.searchParams.set("theme", "dark");
+        else url.searchParams.delete("theme");
+        link.href = url.href;
+      }
+    };
+    languages.addEventListener("toggle", updateLinks);
+  }
+}
+
 const shot = document.getElementById("shot");
 const choices = document.querySelectorAll("[data-shot]");
 for (const button of choices) {
@@ -30,17 +58,16 @@ if (copy && navigator.clipboard?.writeText) {
   copy.hidden = false;
   const label = copy.querySelector("span");
   const original = label.textContent;
-  const english = document.documentElement.lang === "en";
   const code = document.querySelector(".code code");
   let reset;
   copy.onclick = async () => {
     clearTimeout(reset);
     try {
       await navigator.clipboard.writeText(code.textContent);
-      label.textContent = english ? "Copied" : "已复制";
+      label.textContent = copy.dataset.copied;
     } catch {
       getSelection()?.selectAllChildren(code);
-      label.textContent = english ? "Copy manually" : "请手动复制";
+      label.textContent = copy.dataset.manual;
     }
     reset = setTimeout(() => {
       label.textContent = original;

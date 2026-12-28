@@ -468,7 +468,7 @@ const { renderFilterSummary, renderAll, setCurrentAttr, navButton, liveBookmarks
     var btn = document.createElement("button");
     btn.className = label;
     if(label==="edit")text=t.cardEdit;
-    if(label==="del")text=lang==="zh"?"删除":"Delete";
+    if(label==="del")text=lang==="zh"?"删除":(globalThis.DavflareI18n?.text ?? String)("Delete");
     btn.type = "button";
     btn.title = text;
     btn.setAttribute("aria-label", text);

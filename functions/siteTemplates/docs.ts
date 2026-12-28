@@ -1,3 +1,4 @@
+import { pageLang } from "./base";
 import { DOCS_MAX_FILES, DOCS_MAX_BYTES, PageLang, pageLabel, escapeHtml, docShell } from "./base";
 
 /**
@@ -83,7 +84,7 @@ export function renderDocsPage(options: {
   current: string;
   bodyHtml: string;
 }): string {
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const body = `<div class="docs">
   ${renderDocsToc(lang, options.siteTitle, options.nav, options.current)}
   <main class="card doc"><article class="md">${options.bodyHtml}</article></main>
@@ -97,7 +98,7 @@ export function renderDocsIndex(options: {
   siteTitle: string;
   nav: DocsNavItem[];
 }): string {
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const list = options.nav.length
     ? `<ol class="doc-list">${options.nav
         .map((item) => {

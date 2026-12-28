@@ -1,14 +1,16 @@
 import { escape } from "./guides.mjs";
+import { locales, sitePath } from "../shared/i18n/resolve.mjs";
+
+import { languages } from "./locale.mjs";
 
 export const origin = "https://davflare.com/";
 
 export function pageHead({ lang, slug, title, intro, topic, guide, library }) {
-  const zh = lang === "zh";
-  const language = zh ? "zh-CN" : "en";
-  const root = origin + (zh ? "zh/" : "");
+  const language = locales[lang].tag;
+  const root = origin + sitePath(lang).slice(1);
   const suffix = slug ? slug + "/" : "";
   const url = root + suffix;
-  const label = topic?.seo[lang] || title;
+  const label = topic?.seo || title;
   const fullTitle = slug ? label + " · Davflare" : "Davflare – " + title;
   const graph = [
     {
@@ -16,7 +18,7 @@ export function pageHead({ lang, slug, title, intro, topic, guide, library }) {
       "@id": origin + "#website",
       url: origin,
       name: "Davflare",
-      inLanguage: ["en", "zh-CN"],
+      inLanguage: languages.map(id => locales[id].tag),
     },
   ];
   const page = {
@@ -72,7 +74,7 @@ export function pageHead({ lang, slug, title, intro, topic, guide, library }) {
     "\\u003c",
   );
   const verification =
-    slug || zh
+    slug || lang !== "en"
       ? ""
       : [
           ["google-site-verification", process.env.GOOGLE_SITE_VERIFICATION],
@@ -83,11 +85,10 @@ export function pageHead({ lang, slug, title, intro, topic, guide, library }) {
           .join("\n");
   return `<title>${escape(fullTitle)}</title><meta name="description" content="${escape(intro)}">
   ${verification}<link rel="canonical" href="${url}">
-  <link rel="alternate" hreflang="en" href="${origin}${suffix}">
-  <link rel="alternate" hreflang="zh-CN" href="${origin}zh/${suffix}">
+  ${languages.map(id => `<link rel="alternate" hreflang="${locales[id].tag}" href="${origin}${sitePath(id, suffix).slice(1)}">`).join("\n  ")}
   <link rel="alternate" hreflang="x-default" href="${origin}${suffix}">
   <meta property="og:url" content="${url}"><meta property="og:type" content="${guide ? "article" : "website"}">
-  <meta property="og:site_name" content="Davflare"><meta property="og:locale" content="${zh ? "zh_CN" : "en_US"}">
+  <meta property="og:site_name" content="Davflare"><meta property="og:locale" content="${locales[lang].og}">
   <meta property="og:image" content="${origin}social.png"><meta property="og:title" content="${escape(fullTitle)}"><meta property="og:description" content="${escape(intro)}">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">${data}</script>`;

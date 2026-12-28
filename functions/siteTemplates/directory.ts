@@ -1,3 +1,4 @@
+import { pageLang } from "./base";
 import { DIR_MAX_FILES, DIR_MAX_BYTES, PageLang, pageLabel, escapeHtml, docShell } from "./base";
 
 export type DirFile = { name: string; size: number; uploaded: string };
@@ -48,7 +49,7 @@ export function renderDirPage(options: {
   if (options.files.length > DIR_MAX_FILES) {
     throw new Error(`file limit exceeded: ${options.files.length} > ${DIR_MAX_FILES}`);
   }
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const files = options.files.filter((file) => file.name);
   const total = files.reduce((sum, file) => sum + (Number.isFinite(file.size) ? file.size : 0), 0);
   const rows = files

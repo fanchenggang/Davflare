@@ -1,3 +1,4 @@
+import { getLocale, strings } from "./app/strings";
 import { useEffect, useState, useRef } from "react";
 import {
   Alert,
@@ -34,7 +35,6 @@ import {
   type Member,
 } from "../shared/collections";
 import {
-  label as t,
   mutate,
   useCollections,
   type Summary,
@@ -44,11 +44,11 @@ import { authFetch } from "./app/auth";
 import { encodeKey } from "./app/utils";
 
 export type Go = (r: Route) => void;
-export const title = () => t("主题集合", "Collections");
-export const cancel = () => t("取消", "Cancel");
-export const apply = () => t("确认", "Confirm");
-const more = () => t("加入集合", "Add to collection");
-export const refreshing = () => t("刷新", "Refresh");
+export const title = () => strings.collectionControlsCollections;
+export const cancel = () => strings.cancel;
+export const apply = () => strings.collectionControlsConfirm;
+const more = () => strings.collectionControlsAddToCollection;
+export const refreshing = () => strings.refresh;
 export const panel = {
   bgcolor: "background.paper",
   border: "1px solid",
@@ -119,7 +119,7 @@ export function Tile({ item, go }: { item: Summary; go: Go }) {
       <Stack {...row} sx={{ color: "primary.main" }}>
         <LayersOutlined />
         <Typography variant="caption">
-          {item.count} {t("项", "items")}
+          {item.count} {strings.folderItems}
         </Typography>
         <Box flex={1} />
         {item.pinned && <PushPin fontSize="small" />}
@@ -134,9 +134,9 @@ export function Tile({ item, go }: { item: Summary; go: Go }) {
       </Typography>
       <Typography color="text.secondary" variant="caption">
         {item.shared
-          ? t("已有精选分享", "Selection shared")
-          : t("仅自己可见", "Private")}{" "}
-        · {new Date(item.updatedAt).toLocaleDateString()}
+          ? strings.collectionControlsSelectionShared
+          : strings.collectionControlsPrivate}{" "}
+        · {new Date(item.updatedAt).toLocaleDateString(getLocale())}
       </Typography>
     </ButtonBase>
   );
@@ -156,8 +156,8 @@ export function CollectionShelf({ go }: { go: Go }) {
         <Typography fontWeight={700}>{title()}</Typography>
         <Button size="small" onClick={() => go({ kind: "collections" })}>
           {items.length
-            ? t("查看全部", "View all")
-            : t("创建集合", "Create a collection")}{" "}
+            ? strings.collectionControlsViewAll
+            : strings.collectionControlsCreateACollection}{" "}
           →
         </Button>
       </Stack>
@@ -233,10 +233,7 @@ export function AddMembers({
       }
       if (failed.length)
         fail(
-          t(
-            "有资料失效或尚未同步，请核对后重试。",
-            "Some items are unavailable. Verify before retrying.",
-          ),
+          strings.collectionControlsSomeItemsAreUnavailableVerifyBefore,
         );
     } catch (e) {
       fail((e as Error).message);
@@ -262,20 +259,20 @@ export function AddMembers({
           )}
           {done > 0 && (
             <Alert severity="success">
-              {t("已加入", "Added")} · {done - duplicates}　
-              {t("已在集合中", "Already present")} · {duplicates}
+              {strings.collectionControlsAdded} · {done - duplicates}　
+              {strings.collectionControlsAlreadyPresent} · {duplicates}
             </Alert>
           )}
           {!!pending.length && (
             <>
               <TextField
                 select
-                label={t("目标集合", "Destination")}
+                label={strings.collectionControlsDestination}
                 disabled={saving || done > 0}
                 value={target}
                 onChange={(e) => pick(e.target.value)}
               >
-                <MenuItem value="">{t("新建集合", "New collection")}</MenuItem>
+                <MenuItem value="">{strings.collectionControlsNewCollection}</MenuItem>
                 {items.map((x) => (
                   <MenuItem key={x.id} value={x.id}>
                     {x.title}
@@ -286,16 +283,13 @@ export function AddMembers({
                 <TextField
                   autoFocus
                   value={name}
-                  label={t("集合名称", "Collection name")}
+                  label={strings.collectionControlsCollectionName}
                   onChange={(e) => set(e.target.value)}
                 />
               )}
               <Typography variant="body2" color="text.secondary">
                 {pending.length}{" "}
-                {t(
-                  "项 · 保留原件，跳过重复项",
-                  "items · Keep originals, skip duplicates",
-                )}
+                {strings.collectionControlsItemsKeepOriginalsSkipDuplicates}
               </Typography>
             </>
           )}
@@ -303,7 +297,7 @@ export function AddMembers({
       </DialogContent>
       <DialogActions>
         <Button disabled={saving} onClick={close}>
-          {pending.length ? cancel() : t("完成", "Done")}
+          {pending.length ? cancel() : strings.collectionControlsDone}
         </Button>
         {!!pending.length && (
           <Button
@@ -313,7 +307,7 @@ export function AddMembers({
             }
             onClick={submit}
           >
-            {problem ? t("仅重试失败项", "Retry failed only") : apply()}
+            {problem ? strings.collectionControlsRetryFailedOnly : apply()}
           </Button>
         )}
       </DialogActions>
@@ -402,10 +396,7 @@ export function Thumbnail({
       }}
     >
       {full && failed ? (
-        t(
-          "图片加载失败，请刷新集合",
-          "Photo unavailable. Refresh the collection.",
-        )
+        strings.collectionControlsPhotoUnavailableRefreshTheCollection
       ) : url ? (
         <img
           src={url}

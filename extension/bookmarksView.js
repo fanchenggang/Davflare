@@ -187,7 +187,21 @@ var BookmarksView = (function () {
    * yesterday, then the "N unit ago" ladder, then a plain date after a
    * month. `now` is injectable for tests.
    */
+  function localizedTime(ms, now, lang) {
+    const text = globalThis.DavflareI18n?.text ?? String;
+    if (!(ms > 0 && Number.isFinite(ms))) return text("Unknown");
+    const elapsed = Math.max(0, (now || Date.now()) - ms);
+    if (elapsed < 60000) return text("just now");
+    const rel = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
+    if (elapsed < 3600000) return rel.format(-Math.floor(elapsed / 60000), "minute");
+    if (elapsed < 86400000) return rel.format(-Math.floor(elapsed / 3600000), "hour");
+    if (elapsed < 30 * 86400000) return rel.format(-Math.floor(elapsed / 86400000), "day");
+    return new Date(ms).toLocaleDateString(lang);
+  }
+
   function formatWhen(ms, now, lang) {
+    if (globalThis.DavflareI18n?.ids.includes(lang) && lang !== "en" && lang !== "zh")
+      return localizedTime(ms, now, lang);
     var target = typeof ms === "number" && isFinite(ms) && ms > 0 ? ms : 0;
     if (!target) return lang === "zh" ? "未知" : "unknown";
     var ts = typeof now === "number" && isFinite(now) && now > 0 ? now : Date.now();
@@ -347,6 +361,8 @@ var BookmarksView = (function () {
   }
 
   function formatRelative(ms, now, lang) {
+    if (globalThis.DavflareI18n?.ids.includes(lang) && lang !== "en" && lang !== "zh")
+      return ms ? localizedTime(ms, now, lang) : globalThis.DavflareI18n.text("never synced");
     var target = typeof ms === "number" && isFinite(ms) && ms > 0 ? ms : 0;
     if (!target) return lang === "zh" ? "从未同步" : "never synced";
     var seconds = Math.max(0, Math.floor(((now || Date.now()) - target) / 1000));
@@ -370,6 +386,8 @@ var BookmarksView = (function () {
   }
 
   function formatDate(ms, lang) {
+    if (globalThis.DavflareI18n?.ids.includes(lang) && lang !== "en" && lang !== "zh")
+      return ms > 0 && Number.isFinite(ms) ? new Date(ms).toLocaleString(lang) : globalThis.DavflareI18n.text("Unknown");
     var target = typeof ms === "number" && isFinite(ms) && ms > 0 ? ms : 0;
     if (!target) return lang === "zh" ? "未知" : "unknown";
     var d = new Date(target);

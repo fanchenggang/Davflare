@@ -1,13 +1,12 @@
+import { strings } from "./strings";
 import { useCallback, useEffect, useState } from "react";
 import { authFetch, getCredentials, getApiBase } from "./auth";
-import { getLang } from "./strings";
 import type { Collection } from "../../shared/collections";
 
 export type Summary = Pick<
   Collection,
   "id" | "title" | "pinned" | "updatedAt" | "etag"
 > & { count: number; shared: boolean; refs: string[] };
-export const label = (zh: string, en: string) => (getLang() === "zh" ? zh : en);
 const endpoint = "/api/collections";
 export const linkOf = (doc: Collection) =>
   getApiBase() + "/showcase/" + doc.id + "/" + doc.publication!.token;
@@ -20,62 +19,44 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
   if (response.status === 401 || response.status === 403)
-    throw Error(label("请检查登录或授权", "Check sign-in and permissions"));
+    throw Error(strings.collectionsCheckSignInAndPermissions);
   if (response.status === 507)
-    throw Error(label("存储空间不足", "Storage full"));
+    throw Error(strings.collectionsStorageFull);
   if (owner !== getCredentials())
-    throw Error(label("账号已变更", "Account changed"));
+    throw Error(strings.collectionsAccountChanged);
   if (
     !response.headers.get("content-type")?.includes("application/json") ||
     response.status === 405
   )
     throw Error(
-      label(
-        "请检查连接并升级 Davflare 服务",
-        "Check connection and update Davflare",
-      ),
+      strings.collectionsCheckConnectionAndUpdateDavflare,
     );
   const data = (await response.json()) as { error?: string };
   if (!response.ok) {
     if (data.error === "conditional-write")
       throw Error(
-        label(
-          "存储服务无法确认条件写入，集合暂时只读",
-          "Storage cannot verify conditional writes. Collections are read-only.",
-        ),
+        strings.collectionsStorageCannotVerifyConditionalWritesCollections,
       );
     if (data.error === "snapshot-only")
       throw Error(
-        label(
-          "部分原件缺少版本标识，请使用独立发布",
-          "Some originals have no version ID. Use an independent snapshot.",
-        ),
+        strings.collectionsSomeOriginalsHaveNoVersionID,
       );
     if (data.error === "published")
-      throw Error(label("请先撤回分享", "Revoke the share first"));
+      throw Error(strings.collectionsRevokeTheShareFirst);
     if (data.error === "unavailable")
       throw Error(
-        label(
-          "资料已变化，请刷新后重新检查",
-          "Sources changed. Refresh and check the selection.",
-        ),
+        strings.collectionsSourcesChangedRefreshAndCheckThe,
       );
     if (response.status === 409 || response.status === 412)
       throw Error(
-        label(
-          "另一端已修改，请刷新核对后重试",
-          "Changed on another device. Refresh and review.",
-        ),
+        strings.collectionsChangedOnAnotherDeviceRefreshAnd,
       );
     if (response.status === 413)
       throw Error(
-        label("请分批添加，每次最多 100 项", "Add up to 100 items at a time"),
+        strings.collectionsAddUpTo100ItemsAt,
       );
     throw Error(
-      label(
-        "未能确认操作结果，请刷新核对",
-        "Could not confirm. Refresh to verify.",
-      ),
+      strings.collectionsCouldNotConfirmRefreshToVerify,
     );
   }
   return data as T;

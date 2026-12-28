@@ -131,7 +131,7 @@ async function readLibraryConfig() {
 }
 
 function localStorageError(language) {
-  return language.startsWith("zh")
+  return language === "zh" || language === "zh-CN"
     ? "无法读写本地书签，请检查浏览器存储空间和权限。"
-    : "Cannot access local bookmarks. Check browser storage space and permissions.";
+    : (globalThis.DavflareI18n?.text ?? String)("Cannot access local bookmarks. Check browser storage space and permissions.");
 }

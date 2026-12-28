@@ -1,3 +1,5 @@
+import { locales } from "../_locale";
+import { pageLang } from "./base";
 import { PageLang, pageLabel, escapeHtml, albumStem, docShell, podcastPublicBase, ALBUM_MANIFEST_NAME } from "./base";
 import {formatSiteTime, formatSiteBytes} from "./directory";
 
@@ -126,7 +128,7 @@ export function renderPodcastFeed(options: {
       `podcast episode limit exceeded: ${options.episodes.length} > ${PODCAST_MAX_EPISODES}`
     );
   }
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const base = podcastPublicBase(options.sitesHost, options.slug);
   const channelLink = base ? `${base}/` : "";
   const feedLink = base ? `${base}/${PODCAST_FEED_NAME}` : PODCAST_FEED_NAME;
@@ -158,7 +160,7 @@ export function renderPodcastFeed(options: {
     <title>${escapeXml(options.title)}</title>
     <link>${escapeXml(channelLink || feedLink)}</link>
     <description>${escapeXml(desc)}</description>
-    <language>${lang === "zh" ? "zh-cn" : "en-us"}</language>
+    <language>${lang === "zh" ? "zh-cn" : lang === "en" ? "en-us" : locales[lang].tag}</language>
     <lastBuildDate>${escapeXml(lastBuild)}</lastBuildDate>
 ${items}
   </channel>
@@ -177,7 +179,7 @@ export function renderPodcastPage(options: {
       `podcast episode limit exceeded: ${options.episodes.length} > ${PODCAST_MAX_EPISODES}`
     );
   }
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const rows = options.episodes
     .map((ep) => {
       const href = escapeHtml(ep.url || encodeURIComponent(ep.name));

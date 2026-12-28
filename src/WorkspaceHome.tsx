@@ -12,7 +12,7 @@ import {
   SettingsOutlined,
 } from "@mui/icons-material";
 import MimeIcon from "./MimeIcon";
-import { getLang, strings } from "./app/strings";
+import { strings } from "./app/strings";
 import { Route } from "./app/route";
 import { FolderShortcut } from "./app/shortcuts";
 import { RecentEntry } from "./app/recent";
@@ -21,7 +21,7 @@ import { listSites, siteUrl, type SitesResponse } from "./app/sites";
 import { useBookmarkSync } from "./useBookmarkSync";
 
 function Bookmarks({ user }: { user: string }) {
-  const { entries: bookmarks, l, error, pending, reload } = useBookmarkSync(user);
+  const { entries: bookmarks, error, pending, reload } = useBookmarkSync(user);
   const entries = bookmarks
     ?.filter((x) => !x.deleted && /^https?:\/\//i.test(x.url))
     .sort((a, b) => b.added - a.added)
@@ -31,17 +31,14 @@ function Bookmarks({ user }: { user: string }) {
       <Typography variant="body2" color="text.secondary">
         {error ||
           (!entries
-            ? l("正在读取…", "Loading…")
+            ? strings.workspaceHomeLoading
             : !entries.length
-              ? l(
-                  "在书签库添加网页，或用浏览器扩展导入收藏。",
-                  "Add links in the library or import them with the extension.",
-                )
+              ? strings.workspaceHomeAddLinksInTheLibraryOr
               : "")}
       </Typography>
       {error && !pending && (
         <Button onClick={() => reload((n) => n + 1)}>
-          {l("重试", "Retry")}
+          {strings.retry}
         </Button>
       )}
       {entries?.map((x) => (
@@ -59,7 +56,6 @@ function Bookmarks({ user }: { user: string }) {
 function Sites() {
   const [data, setData] = useState<SitesResponse | null>(),
     [retry, setRetry] = useState(0);
-  const zh = getLang() === "zh";
   useEffect(() => {
     let valid = true;
     setData(undefined);
@@ -78,7 +74,7 @@ function Sites() {
   if (data === null)
     return (
       <Button onClick={() => setRetry((n) => n + 1)}>
-        {zh ? "重新加载站点" : "Retry loading sites"}
+        {strings.workspaceHomeRetryLoadingSites}
       </Button>
     );
   if (!data?.sites.length || !data.sitesHost)
@@ -86,9 +82,7 @@ function Sites() {
       <Typography variant="body2" color="text.secondary">
         {!data
           ? "…"
-          : zh
-            ? "从文件夹发布相册或知识库。"
-            : "Publish an album or documentation from a folder."}
+          : strings.workspaceHomePublishAnAlbumOrDocumentationFrom}
       </Typography>
     );
   return (
@@ -180,8 +174,7 @@ export default function WorkspaceHome({
   upload: () => void;
   clear: () => void;
 }) {
-  const zh = getLang() === "zh",
-    { flags, config } = useFeatures();
+  const { flags, config } = useFeatures();
   const surface = {
     minWidth: 0,
     bgcolor: "background.paper",
@@ -221,13 +214,13 @@ export default function WorkspaceHome({
           flexWrap="wrap"
         >
           <Typography variant="h5" fontWeight={750}>
-            {zh ? "个人工作台" : "My workspace"}
+            {strings.workspaceHomeMyWorkspace}
           </Typography>
           <Button
             startIcon={<SettingsOutlined />}
             onClick={() => navigate({ kind: "settings" })}
           >
-            {zh ? "启动页设置" : "Startup settings"}
+            {strings.workspaceHomeStartupSettings}
           </Button>
         </Stack>
         <Stack direction={{ xs: "column", sm: "row" }} gap={1.5} my={2.5}>
@@ -244,12 +237,8 @@ export default function WorkspaceHome({
           >
             <Search />
             {library
-              ? zh
-                ? "搜索文件、书签和命令"
-                : "Search files, bookmarks and actions"
-              : zh
-                ? "搜索文件和命令"
-                : "Search files and actions"}
+              ? strings.commandPaletteSearchFilesBookmarksAndActions
+              : strings.workspaceHomeSearchFilesAndActions}
             <Typography
               variant="caption"
               sx={{ ml: "auto", display: { xs: "none", sm: "block" } }}
@@ -262,7 +251,7 @@ export default function WorkspaceHome({
             startIcon={<CloudUploadOutlined />}
             onClick={upload}
           >
-            {zh ? "上传到根目录" : "Upload to root"}
+            {strings.workspaceHomeUploadToRoot}
           </Button>
         </Stack>
         <CollectionShelf go={navigate}/>
@@ -273,11 +262,11 @@ export default function WorkspaceHome({
           mb={1}
         >
           <Typography variant="subtitle1" fontWeight={700}>
-            {zh ? "最近使用" : "Recently opened"}
+            {strings.workspaceHomeRecentlyOpened}
           </Typography>
           {!!recents.length && (
             <Button size="small" onClick={clear}>
-              {zh ? "清除记录" : "Clear history"}
+              {strings.workspaceHomeClearHistory}
             </Button>
           )}
         </Stack>
@@ -326,11 +315,9 @@ export default function WorkspaceHome({
             <Box sx={surface}>
               <Row
                 icon={<Folder />}
-                label={zh ? "打开网盘" : "Open drive"}
+                label={strings.workspaceHomeOpenDrive}
                 detail={
-                  zh
-                    ? "打开过的文件和文件夹将在这里显示。"
-                    : "Files and folders you open will appear here."
+                  strings.workspaceHomeFilesAndFoldersYouOpenWill
                 }
                 onClick={files}
               />
@@ -347,7 +334,7 @@ export default function WorkspaceHome({
         >
           <Box sx={surface}>
             <Button endIcon={<ArrowForward />} onClick={files}>
-              {zh ? "常用文件夹" : "Quick access"}
+              {strings.workspaceHomeQuickAccess}
             </Button>
             {shortcuts.length ? (
               shortcuts.map((f) => (
@@ -361,16 +348,14 @@ export default function WorkspaceHome({
               ))
             ) : (
               <Typography color="text.secondary" variant="body2">
-                {zh
-                  ? "在网盘中固定文件夹，方便下次打开。"
-                  : "Pin a folder in Files to keep it here."}
+                {strings.workspaceHomePinAFolderInFilesTo}
               </Typography>
             )}
           </Box>
           {library && (
             <Box sx={surface}>
               <Button endIcon={<ArrowForward />} onClick={library}>
-                {zh ? "最近收藏" : "Latest bookmarks"}
+                {strings.workspaceHomeLatestBookmarks}
               </Button>
               {config.username === user && <Bookmarks user={user} />}
             </Box>

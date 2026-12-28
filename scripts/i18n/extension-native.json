@@ -1,0 +1,37 @@
+{
+  "en": {
+    "extensionName": "Davflare · Bookmark New Tab",
+    "standardDescription": "Sync bookmarks with Davflare or standalone WebDAV, or use a local library in this browser.",
+    "extensionDescription": "Replace your new tab with searchable bookmarks. Sync with Davflare or WebDAV, or try local storage in this browser."
+  },
+  "zh": {
+    "extensionName": "Davflare · 书签新标签页",
+    "standardDescription": "通过 Davflare 或独立 WebDAV 同步书签，也可在当前浏览器使用本地书签库。",
+    "extensionDescription": "用可搜索的书签库替换新标签页。连接 Davflare 或独立 WebDAV 同步，也可仅保存在当前浏览器。"
+  },
+  "zh-TW": {
+    "extensionName": "Davflare · 書籤新分頁",
+    "standardDescription": "使用 Davflare 或獨立 WebDAV 同步書籤，也能在此瀏覽器使用本機書籤庫。",
+    "extensionDescription": "用可搜尋的書籤庫取代新分頁。連接 Davflare 或 WebDAV 同步，也能只儲存在此瀏覽器。"
+  },
+  "ja": {
+    "extensionName": "Davflare · ブックマークの新しいタブ",
+    "standardDescription": "Davflare や WebDAV でブックマークを同期。ブラウザー内だけでも使えます。",
+    "extensionDescription": "新しいタブを検索できるブックマークに変更。Davflare や WebDAV で同期するか、ブラウザー内だけに保存できます。"
+  },
+  "ko": {
+    "extensionName": "Davflare · 북마크 새 탭",
+    "standardDescription": "Davflare 또는 독립 WebDAV로 북마크를 동기화하거나 이 브라우저에서만 사용하세요.",
+    "extensionDescription": "새 탭을 검색 가능한 북마크로 바꿉니다. Davflare나 WebDAV로 동기화하거나 이 브라우저에만 저장하세요."
+  },
+  "de": {
+    "extensionName": "Davflare · Lesezeichen im neuen Tab",
+    "standardDescription": "Lesezeichen über Davflare oder WebDAV synchronisieren oder nur in diesem Browser speichern.",
+    "extensionDescription": "Neuer Tab mit durchsuchbaren Lesezeichen. Mit Davflare oder WebDAV abgleichen oder lokal im Browser speichern."
+  },
+  "ru": {
+    "extensionName": "Davflare · Закладки в новой вкладке",
+    "standardDescription": "Синхронизируйте закладки через Davflare или WebDAV либо храните их в браузере.",
+    "extensionDescription": "Новая вкладка с поиском по закладкам. Синхронизация через Davflare или WebDAV и локальное хранение в браузере."
+  }
+}

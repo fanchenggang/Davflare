@@ -1,5 +1,4 @@
 import { AddMembers } from "./CollectionControls";
-import { label as collectionLabel } from "./app/collections";
 import { isPreviewable } from "./app/preview";
 import React, {
   Suspense,
@@ -1154,7 +1153,7 @@ function Main({
       <MultiSelectToolbar
         onCollect={()=>{
           const keys=selectedKeys.filter(k=>files.some(f=>f.key===k&&!f.isDir));
-          if(keys.length!==selectedKeys.length)return onNotify(collectionLabel("请单独选择文件，文件夹不会自动加入","Select individual files, not folders"),"info");
+          if(keys.length!==selectedKeys.length)return onNotify(strings.mainSelectIndividualFilesNotFolders,"info");
           setAdding(keys);
         }}
         onOrganize={() => {

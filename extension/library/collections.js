@@ -2,7 +2,7 @@
 
 (() => {
   const client = globalThis.DavflareCollections;
-  const text = (zh, en) => (lang === "zh" ? zh : en);
+  const text = (zh, en) => globalThis.DavflareI18n?.text(en) ?? (lang === "zh" ? zh : en);
   const batch = $("batchCollection"),
     filter = $("collectionFilter"),
     picker = $("collectionPicker");
@@ -10,13 +10,25 @@
     name = $("collectionName"),
     error = $("collectionMessage"),
     save = $("collectionConfirm");
-  const add = text("加入集合", "Add to collection"),
+  let add, create, all, failed, upgrade;
+  function languageChanged() {
+    add = text("加入集合", "Add to collection");
     create = text("新建集合", "New collection");
-  const all = text("全部集合", "All collections");
-  const failed = text(
-    "请检查连接、授权和服务版本后重试。",
-    "Check connection, permissions and server version.",
-  );
+    all = text("全部集合", "All collections");
+    failed = text("请检查连接、授权和服务版本后重试。",
+      "Check connection, permissions and server version.");
+    upgrade = text("升级 Davflare 服务后可使用集合，当前仍可同步书签。",
+      "Update Davflare to use collections. Bookmark sync remains available.");
+    batch.textContent = $("collectionHeading").textContent = add;
+    filter.ariaLabel = all;
+    picker.ariaLabel = add;
+    name.placeholder = name.ariaLabel = create;
+    $("collectionCancel").textContent = text("取消", "Cancel");
+    if (filter.options.length) filter.options[0].text = all;
+    if (picker.options.length) picker.options[0].text = create;
+    if (dialog.open) save.textContent = add + " · " + pending.length;
+    capability(!!refresh.title);
+  }
   let rows = [],
     scope,
     pending = [];
@@ -39,10 +51,6 @@
     clearSelection();
     renderAll();
   }
-  const upgrade = text(
-    "升级 Davflare 服务后可使用集合，当前仍可同步书签。",
-    "Update Davflare to use collections. Bookmark sync remains available.",
-  );
   const refresh = $("collectionRefresh");
   function capability(legacy) {
     batch.hidden = legacy;
@@ -71,13 +79,9 @@
     if (state.collectionFilter) apply();
     return cfg;
   }
-  batch.textContent = $("collectionHeading").textContent = add;
-  filter.ariaLabel = all;
-  picker.ariaLabel = add;
-  name.placeholder = name.ariaLabel = create;
-  $("collectionCancel").textContent = text("取消", "Cancel");
+  languageChanged();
+  globalThis.DavflareI18n?.subscribe(languageChanged);
   $("collectionCancel").onclick = () => dialog.close();
-  $("collectionRefresh").textContent = text("主题集合", "Collections");
   $("collectionRefresh").onclick = async () => {
     try {
       await load();

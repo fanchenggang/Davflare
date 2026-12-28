@@ -10,7 +10,7 @@ import {
   buildConfigFileCrontab,
 } from "./app/backupCron";
 import { NotifyFn } from "./app/notify";
-import { getLang, strings, translate } from "./app/strings";
+import { strings, translate } from "./app/strings";
 
 /**
  * Settings card: one-click crontab lines for `davflare sync push|pull`.
@@ -62,9 +62,7 @@ function BackupCronCard({
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {strings.backupCronHint}
         <Box component="span" sx={{ display: "block", mt: 1, color: "text.primary" }}>
-          {getLang() === "zh"
-            ? "复制命令后，请在自己的设备上配置定时任务并验证一次恢复。回收站和版本历史不能替代独立备份。"
-            : "Schedule the copied command on your device and test a restore. Trash and version history do not replace an independent backup."}
+          {strings.backupCronCardScheduleTheCopiedCommandOnYour}
         </Box>
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>

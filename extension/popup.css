@@ -527,6 +527,16 @@ summary {
 .popFoot .footBtn {
   border: none;
 }
+#saveActions, .saveDock { flex-wrap: wrap; }
+#saveActions button, .popFoot button, #saveBtn {
+  white-space: normal;
+  height: auto;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+}
+.popFoot { display: grid; grid-template-columns: 1fr 1fr; }
+.popFoot [data-sponsor] { grid-column: 1 / -1; grid-row: 2; }
+
 @media (forced-colors: active) {
   #saveForm #later {
     appearance: auto;

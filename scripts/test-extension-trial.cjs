@@ -11,7 +11,14 @@ const codec = require(join(ext, "bookmarks.js"));
 const seed = codec.normalizeModel({ bookmarks: [{ title: "Server title", url: "https://example.org/" }] });
 const files = { "bookmarks.html": codec.serializeHtml(seed), "bookmarks.json": codec.modelToJsonText(seed) };
 let writes = 0;
+let disconnected = false;
+let droppedRequests = 0;
 const server = http.createServer(async (req, res) => {
+  // Fail the actual loopback request, including requests made by the MV3 worker.
+  if (disconnected) {
+    droppedRequests++;
+    return req.socket.destroy();
+  }
   const key = req.url.split("/").pop();
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, PUT, OPTIONS, PROPFIND, MKCOL");
@@ -166,10 +173,18 @@ async function main() {
     await page.waitForFunction(() => document.querySelector("#storageMode").value === "local");
     await page.selectOption("#storageMode", "webdav");
     // Only native approval is simulated. The network requests hit an isolated loopback server.
-    await page.evaluate(() => { chrome.permissions.request = async () => true; });
+    await page.evaluate(() => {
+      let attempts = 0;
+      chrome.permissions.request = async () => ++attempts > 1;
+    });
     await page.fill("#instanceUrl", endpoint);
     await page.fill("#davUser", "test");
     await page.fill("#davPass", "test");
+    await page.click("#settingsSave");
+    await page.waitForFunction(() => document.body.innerText.includes(t.savedNoGrant));
+    assert.equal(await page.inputValue("#instanceUrl"), endpoint);
+    assert.equal(await page.inputValue("#davUser"), "test");
+    assert.equal(writes, 0);
     await page.click("#settingsSave");
     await page.getByText("Server title", { exact: true }).first().waitFor();
     await page.click("#moreBtn");
@@ -182,12 +197,26 @@ async function main() {
     await page.click(".importReview .primary");
     await page.waitForSelector("#importStatus.ok");
     assert.equal(writes, 0, "the import should commit locally before uploading");
+    disconnected = true;
+    const pending = await page.evaluate(async () => {
+      const result = await DavflareReplica.requestSync(state.scope, true);
+      const record = await DavflareReplica.read(state.scope);
+      return {ok: result.ok, dirty: record.dirty, error: record.error};
+    });
+    assert.equal(pending.ok, false);
+    assert.equal(pending.dirty, true);
+    assert(pending.error);
+    assert(droppedRequests > 0);
+    assert.equal(writes, 0);
+    disconnected = false;
     const sync = await page.evaluate(() => DavflareReplica.requestSync(state.scope, true));
     assert.equal(sync.ok, true, JSON.stringify(sync));
+    assert.equal(await page.evaluate(async () => (await DavflareReplica.read(state.scope)).dirty), false);
     assert.equal(writes, 2);
     const rows = JSON.parse(files["bookmarks.json"]).bookmarks;
     assert.deepEqual(rows.map(b => b.title).sort(), ["Local link", "Native import", "Server title"]);
     assert.equal(rows.find(b => b.title === "Local link").note, "private note");
+    console.log("PASS simulated permission denial and retry, loopback disconnect, pending local edits and manual resync");
     await page.click("#importCancel");
     await page.click("#switchSettings");
     await page.waitForFunction(() => document.querySelector("#storageMode").value === "webdav");

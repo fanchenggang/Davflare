@@ -1,3 +1,4 @@
+import { locales } from "../shared/i18n/resolve.mjs";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -30,7 +31,7 @@ import {
   siteUrl,
   suggestSiteSlug,
 } from "./app/sites";
-import { getLang, strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { fetchPath } from "./app/transfer";
 import { FileItem } from "./app/types";
 import { useSiteSlugGuard } from "./useSiteSlugGuard";
@@ -153,7 +154,7 @@ function PublishDocsDialog({
     }
     try {
       const result = await publishDocsSite(trimmed, prepared, {
-        lang: getLang(),
+        lang: getLocale(),
         title,
         theme,
         onProgress: setProgress,
@@ -190,6 +191,7 @@ function PublishDocsDialog({
   return (
     <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="xs">
       <DialogTitle>{strings.publishDocsTitle}</DialogTitle>
+      <div style={{ paddingInline: 24, fontSize: 13 }}>{strings.publicationLanguage} · {locales[getLocale()].name}</div>
       {publishedSlug ? (
         <>
           <DialogContent>
@@ -261,16 +263,14 @@ function PublishDocsDialog({
                       sx={{ overflowWrap: "anywhere" }}
                     >
                       {sitesHost
-                        ? (getLang() === "zh" ? "发布目标 · " : "Destination · ") +
+                        ? (strings.publishDocsDialogDestination) +
                           (isValidSiteSlug(slug.trim().toLowerCase())
                             ? siteUrl(sitesHost, slug.trim().toLowerCase())
                             : sitesHost)
-                        : getLang() === "zh"
-                          ? "未配置独立站点域名，发布后暂无公开地址。"
-                          : "Configure a separate sites host for a public address."}
+                        : strings.publishDocsDialogConfigureASeparateSitesHostFor}
                     </Alert>
                     <details>
-                      <summary>{getLang() === "zh" ? "公开内容清单" : "Public files"}</summary>
+                      <summary>{strings.publishDocsDialogPublicFiles}</summary>
                       <Box
                         component="ul"
                         sx={{ maxHeight: 200, overflow: "auto", overflowWrap: "anywhere" }}
@@ -281,14 +281,14 @@ function PublishDocsDialog({
                       </Box>
                     </details>
                     <label>
-                      {getLang() === "zh" ? "阅读主题" : "Reading theme"}{" "}
+                      {strings.publishDocsDialogReadingTheme}{" "}
                       <select
                         value={theme}
                         onChange={(e) => setTheme(e.target.value === "ink" ? "ink" : "default")}
                       >
-                        <option value="default">{getLang() === "zh" ? "默认" : "Default"}</option>
+                        <option value="default">{strings.publishDocsDialogDefault}</option>
                         <option value="ink">
-                          {getLang() === "zh" ? "墨色衬线" : "Ink & serif"}
+                          {strings.publishDocsDialogInkSerif}
                         </option>
                       </select>
                     </label>

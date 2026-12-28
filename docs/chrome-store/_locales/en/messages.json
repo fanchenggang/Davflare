@@ -1,4 +1,23 @@
 {
-  "extensionName": { "message": "Davflare · Bookmark New Tab" },
-  "extensionDescription": { "message": "Replace your new tab with searchable bookmarks. Sync with Davflare or WebDAV, or try local storage in this browser." }
+  "standardName": {
+    "message": "Davflare"
+  },
+  "extensionName": {
+    "message": "Davflare · Bookmark New Tab"
+  },
+  "standardDescription": {
+    "message": "Sync bookmarks with Davflare or standalone WebDAV, or use a local library in this browser."
+  },
+  "extensionDescription": {
+    "message": "Replace your new tab with searchable bookmarks. Sync with Davflare or WebDAV, or try local storage in this browser."
+  },
+  "savePage": {
+    "message": "Save the current page to Davflare"
+  },
+  "togglePanel": {
+    "message": "Toggle the in-page Davflare save panel"
+  },
+  "searchLibrary": {
+    "message": "Search Davflare bookmarks"
+  }
 }

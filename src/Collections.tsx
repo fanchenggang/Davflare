@@ -1,3 +1,4 @@
+import { getLocale, strings } from "./app/strings";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -35,7 +36,6 @@ import {
 } from "@mui/icons-material";
 import { type Collection } from "../shared/collections";
 import {
-  label as t,
   linkOf,
   mutate,
   readCollection,
@@ -87,10 +87,7 @@ export default function Collections({
   async function cleanup() {
     if (
       !confirm(
-        t(
-          "清理超过 24 小时且未被使用的独立副本？不会影响原件和当前分享。",
-          "Remove unused copies older than 24 hours? Originals and active shares are kept.",
-        ),
+        strings.collectionsRemoveUnusedCopiesOlderThan24,
       )
     )
       return;
@@ -184,8 +181,8 @@ export default function Collections({
     pub?.mode === "live"
       ? pub.items.filter((x) => doc?.unavailable?.includes(x.id)).length
       : 0;
-  const create = t("新建集合", "New collection");
-  const rename = t("重命名", "Rename");
+  const create = strings.collectionControlsNewCollection;
+  const rename = strings.renameTitle;
   return (
     <Box id="main-content" sx={{ flex: 1, overflowY: "auto", pb: 12 }}>
       <Box sx={{ maxWidth: 1120, mx: "auto", p: { xs: 2, md: 4 } }}>
@@ -203,7 +200,7 @@ export default function Collections({
             sx={{ flex: 1, minWidth: 100, overflowWrap: "anywhere" }}
           >
             {id && gallery
-              ? t("集合详情", "Collection details")
+              ? strings.collectionsCollectionDetails
               : (doc?.title ?? title())}
           </Typography>
           <Action label={refreshing()} click={reload} icon={<Refresh />} />
@@ -228,7 +225,7 @@ export default function Collections({
               />
               <Action
                 disabled={working}
-                label={doc.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin")}
+                label={doc.pinned ? strings.collectionsUnpin : strings.collectionsPin}
                 icon={
                   doc.pinned ? <PushPin color="primary" /> : <PushPinOutlined />
                 }
@@ -238,16 +235,13 @@ export default function Collections({
                 disabled={working || !!pub}
                 label={
                   pub
-                    ? t("先撤回分享再删除", "Revoke before deleting")
-                    : t("删除集合", "Delete collection")
+                    ? strings.collectionsRevokeBeforeDeleting
+                    : strings.collectionsDeleteCollection
                 }
                 icon={<DeleteOutline />}
                 click={() =>
                   confirm(
-                    t(
-                      "删除集合？保留全部原件。",
-                      "Delete collection? Originals will be kept.",
-                    ),
+                    strings.collectionsDeleteCollectionOriginalsWillBeKept,
                   ) && save({}, true)
                 }
               />
@@ -259,8 +253,8 @@ export default function Collections({
                 onClick={() => share(true)}
               >
                 {pub
-                  ? t("更新分享", "Update share")
-                  : t("分享精选", "Share selection")}
+                  ? strings.collectionsUpdateShare
+                  : strings.collectionsShareSelection}
               </Button>
             </>
           )}
@@ -281,7 +275,7 @@ export default function Collections({
                 type="search"
                 fullWidth
                 size="small"
-                label={t("搜索集合", "Find a collection")}
+                label={strings.collectionsFindACollection}
                 value={query}
                 onChange={(e) => search(e.target.value)}
                 sx={{ my: 2 }}
@@ -320,18 +314,12 @@ export default function Collections({
                 )}
                 <Typography variant="h6" fontWeight={700}>
                   {items.length
-                    ? t("没有匹配的集合", "No matches")
-                    : t(
-                        "把文件和书签放在一起",
-                        "Keep files and bookmarks together",
-                      )}
+                    ? strings.collectionsNoMatches
+                    : strings.collectionsKeepFilesAndBookmarksTogether}
                 </Typography>
                 {!items.length && (
                   <Typography color="text.secondary" maxWidth={530}>
-                    {t(
-                      "创建一个私人集合，然后从网盘或书签库加入资料。原件留在原来的位置。",
-                      "Create a private collection, then add items from Files or Bookmarks. Originals stay where they are.",
-                    )}
+                    {strings.collectionsCreateAPrivateCollectionThenAdd}
                   </Typography>
                 )}
                 <Button
@@ -339,7 +327,7 @@ export default function Collections({
                   startIcon={items.length ? undefined : <Add />}
                   onClick={() => (items.length ? search("") : edit(true))}
                 >
-                  {items.length ? t("清空搜索", "Clear search") : create}
+                  {items.length ? strings.clearSearch : create}
                 </Button>
               </Stack>
             )}
@@ -352,7 +340,7 @@ export default function Collections({
               >
                 {cleaned !== undefined && (
                   <Typography role="status" variant="caption">
-                    {t("已清理副本", "Copies removed")} · {cleaned}
+                    {strings.collectionsCopiesRemoved} · {cleaned}
                   </Typography>
                 )}
                 <Button
@@ -361,7 +349,7 @@ export default function Collections({
                   disabled={working}
                   onClick={cleanup}
                 >
-                  {t("清理闲置副本", "Clean up unused copies")}
+                  {strings.collectionsCleanUpUnusedCopies}
                 </Button>
               </Stack>
             )}
@@ -374,20 +362,20 @@ export default function Collections({
                 name={doc.title}
                 count={doc.items.length}
                 detail={[
-                  photos.length + " " + t("张图片", "images"),
+                  photos.length + " " + strings.collectionsImages,
                   doc.items.filter((x) => x.kind === "file" && !x.image)
                     .length +
                     " " +
-                    t("份文档", "documents"),
-                  bookmarks + " " + t("个书签", "bookmarks"),
+                    strings.collectionsDocuments,
+                  bookmarks + " " + strings.collectionsBookmarks,
                 ].join("  ·  ")}
               />
             )}
             <Stack {...row} my={1.5}>
               <Typography fontWeight={650} sx={{ flex: "1 1 auto" }}>
                 {gallery
-                  ? t("集合内容", "Contents")
-                  : t("私密集合", "Private collection") +
+                  ? strings.collectionsContents
+                  : strings.collectionGalleryPrivateCollection +
                     " · " +
                     doc.items.length}
               </Typography>
@@ -395,11 +383,11 @@ export default function Collections({
                 startIcon={<Add />}
                 onClick={() => go({ kind: "folder", path: "" })}
               >
-                {t("从网盘添加", "Add from Files")}
+                {strings.collectionsAddFromFiles}
               </Button>
               {openBooks && (
                 <Button onClick={openBooks}>
-                  {t("从书签库添加", "Add from Bookmarks")}
+                  {strings.collectionsAddFromBookmarks}
                 </Button>
               )}
             </Stack>
@@ -408,17 +396,17 @@ export default function Collections({
                 <Box sx={{ flex: "1 1 200px" }}>
                   <Typography variant="body2" fontWeight={600}>
                     {pub.mode === "live"
-                      ? t("实时同步", "Live sync")
-                      : t("独立发布", "Snapshot")}{" "}
-                    · {pub.items.length} {t("项已选", "selected")}
+                      ? strings.collectionPublishLiveSync
+                      : strings.collectionsSnapshot}{" "}
+                    · {pub.items.length} {strings.collectionsSelected}
                   </Typography>
                   <Typography
                     variant="caption"
                     color={hidden ? "warning.main" : "text.secondary"}
                   >
                     {hidden
-                      ? hidden + t(" 项已隐藏", " hidden")
-                      : new Date(pub.publishedAt).toLocaleString()}
+                      ? hidden + strings.collectionsHidden
+                      : new Date(pub.publishedAt).toLocaleString(getLocale())}
                   </Typography>
                 </Box>
                 <Button
@@ -428,7 +416,7 @@ export default function Collections({
                   rel="noreferrer"
                   endIcon={<OpenInNew />}
                 >
-                  {t("访客页", "View page")}
+                  {strings.collectionsViewPage}
                 </Button>
                 <Button
                   startIcon={copied ? <Check /> : <ContentCopy />}
@@ -441,21 +429,18 @@ export default function Collections({
                     }
                   }}
                 >
-                  {copied ? t("已复制", "Copied") : t("复制链接", "Copy link")}
+                  {copied ? strings.collectionsCopied : strings.collectionsCopyLink}
                 </Button>
                 <Button
                   color="error"
                   disabled={working}
                   onClick={() =>
                     confirm(
-                      t(
-                        "撤回后原链接将失效，已下载的文件无法收回。",
-                        "Disable this link? Downloaded copies cannot be recalled.",
-                      ),
+                      strings.collectionsDisableThisLinkDownloadedCopiesCannot,
                     ) && save({}, true, true)
                   }
                 >
-                  {t("撤回分享", "Revoke")}
+                  {strings.collectionsRevoke}
                 </Button>
               </Stack>
             )}
@@ -464,7 +449,7 @@ export default function Collections({
                 fullWidth
                 size="small"
                 type="search"
-                label={t("在集合内查找", "Search this collection")}
+                label={strings.collectionsSearchThisCollection}
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
@@ -474,19 +459,19 @@ export default function Collections({
                 value={kind}
                 onChange={(e) => filter(e.target.value)}
                 sx={{ minWidth: 110 }}
-                inputProps={{ "aria-label": t("类型", "Type") }}
+                inputProps={{ "aria-label": strings.collectionsType }}
               >
-                <MenuItem value="all">{t("全部", "All")}</MenuItem>
-                <MenuItem value="image">{t("图片", "Images")}</MenuItem>
-                <MenuItem value="document">{t("文档", "Documents")}</MenuItem>
-                <MenuItem value="file">{t("文件", "Files")}</MenuItem>
-                <MenuItem value="bookmark">{t("书签", "Bookmarks")}</MenuItem>
+                <MenuItem value="all">{strings.typeAll}</MenuItem>
+                <MenuItem value="image">{strings.typeImage}</MenuItem>
+                <MenuItem value="document">{strings.collectionsDocuments2}</MenuItem>
+                <MenuItem value="file">{strings.commandFiles}</MenuItem>
+                <MenuItem value="bookmark">{strings.collectionsBookmarks2}</MenuItem>
               </TextField>
               <Action
                 label={
                   gallery
-                    ? t("切换列表", "List view")
-                    : t("沉浸画廊", "Gallery view")
+                    ? strings.collectionsListView
+                    : strings.collectionsGalleryView
                 }
                 icon={gallery ? <ViewListOutlined /> : <GridViewOutlined />}
                 click={() => layout(!gallery)}
@@ -507,11 +492,8 @@ export default function Collections({
                   sx={{ gridColumn: "1/-1" }}
                 >
                   {doc.items.length
-                    ? t("没有匹配资料", "No matching items")
-                    : t(
-                        "在网盘中多选文件，或在书签库选择「加入集合」。",
-                        "Select files or bookmarks and choose Add to collection.",
-                      )}
+                    ? strings.collectionsNoMatchingItems
+                    : strings.collectionsSelectFilesOrBookmarksAndChoose}
                 </Typography>
               )}
               {visible.map((m) => {
@@ -559,7 +541,7 @@ export default function Collections({
                       <ButtonBase
                         className="photo"
                         disabled={unavailable}
-                        aria-label={t("打开 ", "Open ") + m.title}
+                        aria-label={strings.collectionsOpen + m.title}
                         onClick={open}
                         sx={{
                           width: "100%",
@@ -619,7 +601,7 @@ export default function Collections({
                         color={unavailable ? "error.main" : "text.secondary"}
                       >
                         {unavailable
-                          ? t("无法核实原件", "Source unverified")
+                          ? strings.collectionsSourceUnverified
                           : m.kind === "file"
                             ? [
                                 m.key.slice(0, -m.title.length),
@@ -645,8 +627,8 @@ export default function Collections({
                         size="small"
                         label={
                           unavailable && pub?.mode === "live"
-                            ? t("已隐藏", "Hidden")
-                            : t("已分享", "Shared")
+                            ? strings.collectionsHidden2
+                            : strings.collectionsShared
                         }
                       />
                     )}
@@ -655,14 +637,11 @@ export default function Collections({
                         disabled={working}
                         onClick={() =>
                           confirm(
-                            t(
-                              "重新关联当前位置的资料？对外分享需重新选择。",
-                              "Reconnect the current source? Review before sharing again.",
-                            ),
+                            strings.collectionsReconnectTheCurrentSourceReviewBefore,
                           ) && save({ relink: m.id })
                         }
                       >
-                        {t("重新关联", "Reconnect")}
+                        {strings.collectionsReconnect}
                       </Button>
                     )}
                     <Box sx={{ display: "flex", ml: "auto" }}>
@@ -670,13 +649,13 @@ export default function Collections({
                         <>
                           <Action
                             disabled={working || !index}
-                            label={t("上移", "Move up")}
+                            label={strings.collectionsMoveUp}
                             icon={<ArrowUpward fontSize="small" />}
                             click={() => move(-1)}
                           />
                           <Action
                             disabled={working || index === doc.items.length - 1}
-                            label={t("下移", "Move down")}
+                            label={strings.collectionsMoveDown}
                             icon={<ArrowDownward fontSize="small" />}
                             click={() => move(1)}
                           />
@@ -684,19 +663,13 @@ export default function Collections({
                       )}
                       <Action
                         disabled={working}
-                        label={t("移出集合", "Remove from collection")}
+                        label={strings.collectionsRemoveFromCollection}
                         icon={<Close fontSize="small" />}
                         click={() =>
                           confirm(
                             shared && pub?.mode === "snapshot"
-                              ? t(
-                                  "移出后已发布的独立副本仍然可见。继续？",
-                                  "Published copies remain visible. Continue?",
-                                )
-                              : t(
-                                  "移出集合并保留原件？",
-                                  "Remove and keep the original?",
-                                ),
+                              ? strings.collectionsPublishedCopiesRemainVisibleContinue
+                              : strings.collectionsRemoveAndKeepTheOriginal,
                           ) && save({ remove: m.id })
                         }
                       />
@@ -727,7 +700,7 @@ export default function Collections({
               autoFocus
               fullWidth
               inputProps={{ maxLength: 120 }}
-              label={t("集合名称", "Collection name")}
+              label={strings.collectionControlsCollectionName}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {

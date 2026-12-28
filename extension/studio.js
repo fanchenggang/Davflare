@@ -1,7 +1,7 @@
 "use strict";
 // Library-specific UI. Bookmarks continues to own the on-disk model.
 var Studio = (() => {
-  const tr = (zh, en) => (lang === "zh" ? zh : en);
+  const tr = (zh, en) => (lang === "zh" ? zh : (globalThis.DavflareI18n?.text ?? String)(en));
   const groups = {
     "": ["全部分类", "All bookmarks"],
     covers: ["有封面", "With covers"],
@@ -476,7 +476,12 @@ var Studio = (() => {
     if (appState.view !== "bookmarks") switchView("bookmarks");
     renderAll();
   }
-  function init() {
+  function init(relabel = false) {
+    // Keep current filters and editor selections. Only installation registers
+    // the online handler, flushes pending writes or loads the storage scope.
+    const options = ["collection", "reading", "addReading", "navStyle", "navOrder"];
+    const values = options.map(id => $(id).value);
+    for (const id of options) $(id).replaceChildren();
     $("studioName").textContent = tr("书签库", "Bookmarks");
     $("createBtn").replaceChildren(glyph("plus"), t.add);
     $("collectionTitle").textContent = tr("我的收藏", "Collections");
@@ -512,9 +517,14 @@ var Studio = (() => {
       ["navDuplicates", "copies"],
       ["navTrash", "del"],
     ])
-      $(id).prepend(glyph(key));
-    $("search").before(glyph("search"));
+      {
+        $(id).querySelector(":scope > svg")?.remove();
+        $(id).prepend(glyph(key));
+      }
+    if (!relabel) $("search").before(glyph("search"));
     $("search").ariaLabel = tr("搜索书签", "Search bookmarks");
+    document.querySelector(".topbar")?.setAttribute("aria-label", tr("筛选与排序", "Filters"));
+    document.querySelector(".viewToggle")?.setAttribute("aria-label", tr("导航样式", "Layout"));
     for (const [id, key] of [
       ["libRefresh", "refresh"],
       ["libraryMenu", "more"],
@@ -586,6 +596,10 @@ var Studio = (() => {
       ["title", tr("按标题", "Title")],
       ["domain", tr("按域名", "Domain")],
     ].forEach(([k, label]) => $("navOrder").add(new Option(label, k)));
+    if (relabel) {
+      options.forEach((id, i) => { $(id).value = values[i]; });
+      return;
+    }
     const sync = () =>
       !globalThis.driveLibrary && chrome.runtime.sendMessage({ type: "flush-bookmarks" }).catch(() => {});
     window.addEventListener("online", sync);

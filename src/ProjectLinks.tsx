@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Button, Stack, Typography } from "@mui/material";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
-import { getLang } from "./app/strings";
+import { getLocale, useLang } from "./app/strings";
+import { sitePath } from "../shared/i18n/resolve.mjs";
+import { sponsorText } from "../extension/sponsorCopy.js";
 import { sponsorLink } from "../extension/sponsorStore.js";
 import manifest from "../extension/manifest.json";
 
@@ -13,8 +15,10 @@ export function newer(current: string, next: string) {
   return false;
 }
 export default function ProjectLinks() {
-  const zh = getLang() === "zh";
-  const [result, setResult] = useState("");
+  useLang();
+  const id = getLocale();
+  const t = sponsorText(id);
+  const [result, setResult] = useState<{ key: "failed" | "latest" | "update"; version?: string }>();
   const [pending, setPending] = useState(false);
   async function check() {
     setPending(true);
@@ -32,15 +36,9 @@ export default function ProjectLinks() {
       const { tag_name } = (await response.json()) as { tag_name: string };
       const version = /^(?:extension-)?v(\d+\.\d+\.\d+)$/.exec(tag_name)?.[1];
       if (!version) throw Error();
-      setResult(
-        newer(manifest.version, version)
-          ? (zh ? "可升级至 " : "Update available ") + version
-          : zh
-            ? "已是最新版本"
-            : "Up to date",
-      );
+      setResult({ key: newer(manifest.version, version) ? "update" : "latest", version });
     } catch {
-      setResult(zh ? "无法检查，请查看发布记录。" : "Check failed. See releases.");
+      setResult({ key: "failed" });
     } finally {
       setPending(false);
     }
@@ -50,28 +48,28 @@ export default function ProjectLinks() {
       <Typography variant="subtitle1">Davflare · {manifest.version}</Typography>
       <Stack direction="row" flexWrap="wrap">
         <Button target="_blank" rel="noreferrer" href={repo}>
-          ☆ Star on GitHub
+          ☆ {t("star")}
         </Button>
         <Button
           target="_blank"
           rel="noreferrer"
-          href={sponsorLink(zh)}
+          href={sponsorLink(id)}
           startIcon={<FavoriteBorderIcon />}
         >
-          {zh ? "赞助作者" : "Sponsor the author"}
+          {t("authorLink")}
         </Button>
-        <Button target="_blank" rel="noreferrer" href={zh ? "https://davflare.com/zh/guides/" : "https://davflare.com/guides/"}>
-          {zh ? "教程中心" : "Guides"} ↗
+        <Button target="_blank" rel="noreferrer" href={"https://davflare.com" + sitePath(id, "guides/")}>
+          {t("guides")} ↗
         </Button>
         <Button target="_blank" rel="noreferrer" href={repo + "/releases"}>
-          {zh ? "发布记录" : "Releases"} ↗
+          {t("releases")} ↗
         </Button>
         <Button disabled={pending} onClick={check}>
-          {zh ? "在 GitHub 检查更新" : "Check GitHub for updates"}
+          {t("check")}
         </Button>
       </Stack>
       <Typography role="status" variant="caption">
-        {result}
+        {result && t(result.key).replace("{version}", result.version ?? "")}
       </Typography>
     </Stack>
   );

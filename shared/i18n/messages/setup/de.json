@@ -1,0 +1,21 @@
+{
+  "probeR2": "R2 lesen und schreiben",
+  "probeMissing": "Testobjekt nicht lesbar. Prüfe die BUCKET-Bindung.",
+  "probeMismatch": "Abweichende Testdaten. Prüfe die R2-Bindung.",
+  "probeR2Failed": "R2-Test fehlgeschlagen ({detail}). Prüfe die Rechte für BUCKET.",
+  "probeCredentials": "Konfiguriere WEBDAV_USERNAME und WEBDAV_PASSWORD.",
+  "probeDavStatus": "PROPFIND meldet HTTP {detail}. Prüfe die WebDAV-Zugangsdaten.",
+  "probeDavFailed": "PROPFIND fehlgeschlagen ({detail}).",
+  "probeOff": "Websites und Bildhosting sind deaktiviert. SITES_HOST ist optional.",
+  "probeBind": "Verbinde eine Domain und trage den Hostnamen in SITES_HOST ein.",
+  "probeSameHost": "Nutze für Websites einen anderen Host als {detail}.",
+  "probeHostInvalid": "Nur der Hostname ist zulässig. Prüfe {detail}.",
+  "probeHostOk": "Konfiguriert als {detail}. Prüfe DNS und Zertifikate.",
+  "probeEnable": "Aktiviere MCP und API-Schlüssel in den Einstellungen.",
+  "probeNoKey": "Erstelle einen API-Schlüssel und versuche es erneut.",
+  "probeAuth": "API-Schlüssel abgelehnt (HTTP {detail}).",
+  "probeNoResult": "tools/list lieferte kein Ergebnis.",
+  "probeEmpty": "tools/list lieferte eine leere Liste.",
+  "probeCount": "Verfügbare Werkzeuge: {detail}.",
+  "probeMcpFailed": "MCP-Test fehlgeschlagen ({detail})."
+}

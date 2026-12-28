@@ -1,0 +1,10 @@
+{
+  "save": "Save",
+  "cancel": "Cancel",
+  "upload": "Upload",
+  "folderCount": {"one":"{count} folder","other":"{count} folders"},
+  "fileCount": {
+    "one": "{count} file",
+    "other": "{count} files"
+  }
+}

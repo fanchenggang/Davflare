@@ -1,0 +1,3 @@
+# Bash and generated Markdown compared byte-for-byte must use LF on Windows too.
+scripts/package-extension.sh text eol=lf
+skills/davflare/SKILL.md text eol=lf

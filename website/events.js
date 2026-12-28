@@ -1,7 +1,8 @@
 // Only included by the public product site. No persistent identifiers or user input.
 (() => {
   const page = document.body.dataset.page;
-  const language = document.documentElement.lang === "zh-CN" ? "zh" : "en";
+  const language = document.body.dataset.locale ||
+    (document.documentElement.lang === "zh-CN" ? "zh" : "en");
   const count = (event) => {
     if (!["davflare.com", "www.davflare.com"].includes(location.hostname))
       return;
@@ -52,7 +53,7 @@
       count("sponsor_click");
     else if (
       (url.origin === location.origin &&
-        /^(?:\/zh)?\/deploy\/$/.test(url.pathname)) ||
+        url.pathname.endsWith("/deploy/")) ||
       url.hostname === "deploy.workers.cloudflare.com"
     )
       count("deploy_click");

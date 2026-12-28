@@ -1,3 +1,4 @@
+import { pageLang } from "./base";
 import { PageLang, pageLabel, escapeHtml, albumStem, docShell, podcastPublicBase, ALBUM_MANIFEST_NAME } from "./base";
 import { formatSiteBytes } from "./directory";
 
@@ -240,7 +241,7 @@ export function renderDownloadsPage(options: {
       `downloads file limit exceeded: ${options.files.length} > ${DOWNLOADS_MAX_FILES}`
     );
   }
-  const lang = options.lang === "zh" ? "zh" : "en";
+  const lang = pageLang(options.lang);
   const files = options.files.filter((file) => file.name);
   const total = files.reduce((sum, file) => sum + (Number.isFinite(file.size) ? file.size : 0), 0);
   const rows = files

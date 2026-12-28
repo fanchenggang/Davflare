@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -162,6 +163,23 @@ function mount() {
   }
   return boot();
 }
+
+test("switching the host language preserves the open editor without a sync or frame reload", async () => {
+  const db = server();
+  const { frame, doc, $, click, fill, count } = mount();
+  await count(1);
+  click("#cards .edit");
+  fill("#noteInput", "未保存 · 아직 저장하지 않음");
+  const editor = $("#noteInput") as HTMLTextAreaElement;
+  for (const id of ["ko", "de", "en"] as const) {
+    await act(async () => { await setLang(id); });
+    await waitFor(() => expect(doc.documentElement.lang).toBe(id));
+    expect(frame.contentDocument).toBe(doc);
+    expect($("#noteInput")).toBe(editor);
+    expect(editor.value).toBe("未保存 · 아직 저장하지 않음");
+    expect(db.writes).toHaveLength(0);
+  }
+});
 
 test("drive runs the extension library with account-scoped data and no Chrome privileges", async () => {
   const db = server();

@@ -11,7 +11,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { strings, getLang } from "./app/strings";
+import { strings } from "./app/strings";
 import { ShareInfo } from "./app/types";
 import { authFetch } from "./app/auth";
 
@@ -85,7 +85,7 @@ export default function ShareOptions({
             label={strings.trackVisits}
           />
           <FormControlLabel control={<Checkbox checked={!hidden} onChange={e => setHidden(!e.target.checked)} />}
-            label={getLang() === "zh" ? "显示 Davflare 项目链接" : "Show Davflare project link"} />
+            label={strings.collectionPublishShowDavflareProjectLink} />
           <Typography variant="caption">{strings.limitHint}</Typography>
         </Stack>
       </DialogContent>

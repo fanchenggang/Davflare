@@ -1,3 +1,4 @@
+import { strings } from "./app/strings";
 import { useState } from "react";
 import {
   Alert,
@@ -15,7 +16,7 @@ import {
   Typography,
 } from "@mui/material";
 import { type Collection } from "../shared/collections";
-import { label as t, previewShare, mutate } from "./app/collections";
+import { previewShare, mutate } from "./app/collections";
 import { formatListingSize } from "./app/utils";
 import { cancel, Thumbnail } from "./CollectionControls";
 import { Cover, galleryGrid } from "./CollectionGallery";
@@ -69,10 +70,7 @@ export default function ShareSelection({
         )
       ) {
         throw Error(
-          t(
-            "原件已更新，请刷新集合后核对。",
-            "Sources changed. Refresh this collection.",
-          ),
+          strings.collectionPublishSourcesChangedRefreshThisCollection,
         );
       }
       show(result.review);
@@ -115,8 +113,8 @@ export default function ShareSelection({
     >
       <DialogTitle>
         {preview
-          ? t("访客预览", "Visitor preview")
-          : t("选择分享内容", "Choose what to share")}
+          ? strings.collectionPublishVisitorPreview
+          : strings.collectionPublishChooseWhatToShare}
       </DialogTitle>
       <DialogContent>
         <Stack gap={1.5} pt={1}>
@@ -166,7 +164,7 @@ export default function ShareSelection({
               </Box>
               {mode === "snapshot" && (
                 <Typography variant="body2">
-                  {t("独立副本预计占用", "Estimated storage")} ·{" "}
+                  {strings.collectionPublishEstimatedStorage} ·{" "}
                   {formatListingSize(
                     visible.reduce((s, m) => s + (m.size || 0), 0),
                   )}
@@ -174,19 +172,13 @@ export default function ShareSelection({
               )}
               {attribution && (
                 <Typography variant="caption">
-                  {t("由 Davflare 构建", "Made with Davflare")} ↗
+                  {strings.collectionPublishMadeWithDavflare} ↗
                 </Typography>
               )}
               <Alert severity="info">
-                {t(
-                  "确认后，任何持链接的人均可访问这",
-                  "Anyone with the link will be able to access",
-                )}{" "}
+                {strings.collectionPublishAnyoneWithTheLinkWillBe}{" "}
                 {visible.length}{" "}
-                {t(
-                  "项。请检查链接中的私人参数。",
-                  "items. Check for private URL parameters.",
-                )}
+                {strings.collectionPublishItemsCheckForPrivateURLParameters}
               </Alert>
               {needsReview && (
                 <FormControlLabel
@@ -196,44 +188,35 @@ export default function ShareSelection({
                       onChange={(e) => approve(e.target.checked)}
                     />
                   }
-                  label={t(
-                    "已核对网址中的参数和片段，可以公开",
-                    "I reviewed the URL parameters and fragments for public sharing",
-                  )}
+                  label={strings.collectionPublishIReviewedTheURLParametersAnd}
                 />
               )}
             </>
           ) : (
             <>
               <TextField
-                label={t("公开标题", "Public title")}
+                label={strings.collectionPublishPublicTitle}
                 disabled={busy}
                 value={name}
                 onChange={(e) => set(e.target.value)}
                 inputProps={{ maxLength: 120 }}
               />
               <TextField
-                label={t("更新方式", "Updates")}
+                label={strings.collectionPublishUpdates}
                 select
                 disabled={busy}
                 value={mode}
                 onChange={(e) => change(e.target.value as typeof mode)}
               >
                 <MenuItem value="snapshot">
-                  {t("独立发布", "Independent snapshot")}
+                  {strings.collectionPublishIndependentSnapshot}
                 </MenuItem>
-                <MenuItem value="live">{t("实时同步", "Live sync")}</MenuItem>
+                <MenuItem value="live">{strings.collectionPublishLiveSync}</MenuItem>
               </TextField>
               <Typography variant="body2" color="text.secondary">
                 {mode === "live"
-                  ? t(
-                      "仅同步选中原件的更新。身份无法确认时隐藏该项。",
-                      "Only selected originals stay in sync. Unverified replacements are hidden.",
-                    )
-                  : t(
-                      "保存独立副本，占用存储空间。删除原件不会撤回分享。",
-                      "Copies use storage and remain available after deleting originals.",
-                    )}
+                  ? strings.collectionPublishOnlySelectedOriginalsStayInSync
+                  : strings.collectionPublishCopiesUseStorageAndRemainAvailable}
               </Typography>
               <Box>
                 {doc.items.map((x) => (
@@ -275,10 +258,7 @@ export default function ShareSelection({
                     onChange={(e) => brand(e.target.checked)}
                   />
                 }
-                label={t(
-                  "显示 Davflare 项目链接",
-                  "Show Davflare project link",
-                )}
+                label={strings.collectionPublishShowDavflareProjectLink}
               />
             </>
           )}
@@ -286,7 +266,7 @@ export default function ShareSelection({
       </DialogContent>
       <DialogActions>
         <Button disabled={busy} onClick={() => (preview ? show("") : close())}>
-          {preview ? t("返回选择", "Back") : cancel()}
+          {preview ? strings.collectionPublishBack : cancel()}
         </Button>
         <Button
           variant="contained"
@@ -298,7 +278,7 @@ export default function ShareSelection({
           }
           onClick={() => (preview ? publish() : check())}
         >
-          {preview ? t("确认发布", "Publish") : t("访客预览", "Preview")} ·{" "}
+          {preview ? strings.collectionPublishPublish : strings.collectionPublishPreview} ·{" "}
           {visible.length}
         </Button>
       </DialogActions>

@@ -1,25 +1,25 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const t = (en, zh) => (document.documentElement.lang === "en" ? en : zh);
+const messages = JSON.parse($("demo-copy").textContent);
+const t = key => messages[key];
+const plurals = new Intl.PluralRules(document.documentElement.lang);
+const itemCount = count => messages.items[plurals.select(count)].replace("{count}", count);
 const root = $("demo").dataset.base;
-const tabs = [t("Files", "文件"), t("Bookmarks", "书签"), t("Trash", "回收站")];
+const tabs = [t("files"), t("bookmarks"), t("trash")];
 const guide = {
-  name: t("R2 setup.md", "R2 部署手册.md"),
-  text: t(
-    "Create an R2 bucket and bind it to your Worker as BUCKET.",
-    "新建 R2 存储桶，在 Worker 中绑定为 BUCKET。",
-  ),
+  name: t("setup"),
+  text: t("setupText"),
 };
 const r2 = {
   name: "Cloudflare R2",
   link: "https://developers.cloudflare.com/r2/",
   tags: ["Cloudflare"],
-  note: t("Storage", "对象存储"),
+  note: t("storage"),
 };
 const files = [
   guide,
-  { name: t("Field notes", "旅行手记"), type: "folder", key: "notes" },
-  { name: "Davflare.pdf", url: root + "guide.pdf", type: "pdf" },
+  { name: t("notes"), type: "folder", key: "notes" },
+  { name: "Davflare.pdf", url: $("demo").dataset.pdf, type: "pdf" },
   { name: "Orbit.webm", url: root + "orbit.webm", type: "video" },
   { name: "Workspace.png", url: root + "grid-dark.png", type: "image" },
   {
@@ -30,10 +30,7 @@ const files = [
   },
   {
     name: "README.md",
-    text: t(
-      "Explore the drive. Try deleting this file, then restore it from Trash.",
-      "试着删除这份文件，再从回收站还原。",
-    ),
+    text: t("deleteHint"),
     parent: "notes",
   },
   {
@@ -93,7 +90,7 @@ async function openItem(item) {
     item.type
   ];
   if (!tag) {
-    content.append(element("p", t("Preview unavailable", "此类型暂不能预览")));
+    content.append(element("p", t("unavailable")));
     return;
   }
   const media = element(tag);
@@ -107,10 +104,7 @@ function share(item) {
   content.append(
     element(
       "p",
-      t(
-        "Recipient preview · Only this tab can see the file. No link is published.",
-        "收件人预览 · 仅当前页面可见，不生成公网链接。",
-      ),
+      t("recipient"),
     ),
   );
   const list = item.key
@@ -146,9 +140,9 @@ function render() {
   const global = term && view !== 2;
   $("search").placeholder =
     view === 2
-      ? t("Search trash", "搜索回收站")
-      : t("Search files & bookmarks", "搜索文件和书签");
-  if (global) $("heading").textContent = t("Search results", "搜索结果");
+      ? t("searchTrash")
+      : t("searchAll");
+  if (global) $("heading").textContent = t("results");
   for (const item of files) {
     if (
       view === 2
@@ -194,10 +188,10 @@ function render() {
     const actions = element("div");
     actions.className = "row";
     if (!item.deleted && !item.link)
-      actions.append(button(t("Share", "分享"), () => share(item)));
+      actions.append(button(t("share"), () => share(item)));
     actions.append(
       button(
-        item.deleted ? t("Restore", "还原") : t("Trash", "移入回收站"),
+        item.deleted ? t("restore") : t("remove"),
         () => {
           item.deleted = !item.deleted;
           if (!item.deleted && item.parent)
@@ -210,8 +204,8 @@ function render() {
     grid.append(card);
   }
   $("status").textContent = grid.childElementCount
-    ? t(grid.childElementCount + " items", grid.childElementCount + " 项")
-    : t("No items", "暂无内容");
+    ? itemCount(grid.childElementCount)
+    : t("empty");
 }
 $("search").oninput = render;
 $("reset").onclick = () => location.reload();
@@ -241,33 +235,24 @@ render();
 // The guided examples use only built-in fixtures. User files and input are never counted.
 const tasks = {
   collection: [
-    t("Collections","主题集合"),
-    t("Choose what to share from a private trip collection. Your booking stays private.","从私人旅行集合中挑选公开资料，酒店订单默认保密。"),
-    t("Open Kyoto trip","打开京都旅行"),
+    t("collections"),
+    t("choose"),
+    t("openTrip"),
   ],
   files: [
-    t("Search", "全局搜索"),
-    t(
-      "Find the setup note and the official guide together.",
-      "用同一个关键词找到部署手册和官方文档。",
-    ),
-    t("Search for R2", "搜索 R2"),
+    t("search"),
+    t("find"),
+    t("searchR2"),
   ],
   bookmarks: [
-    t("Bookmarks", "整理收藏"),
-    t(
-      "A duplicate link has a new tag. Check what will change first.",
-      "同一网址多了一个标签，先看看合并后的变化。",
-    ),
-    t("Review import", "预览导入"),
+    t("organize"),
+    t("duplicate"),
+    t("review"),
   ],
   share: [
-    t("Share", "共享相册"),
-    t(
-      "Check which files your recipient would see.",
-      "确认对方打开分享后能看到哪些文件。",
-    ),
-    t("Preview as recipient", "预览收件页"),
+    t("album"),
+    t("visible"),
+    t("preview"),
   ],
 };
 const params = new URLSearchParams(location.search);
@@ -311,10 +296,7 @@ function selectTask(id) {
       $("search").value = "R2";
       render();
       lookingForGuide = true;
-      $("instruction").textContent = t(
-        "Open R2 setup.md in the results.",
-        "在结果中打开 R2 部署手册.md。",
-      );
+      $("instruction").textContent = t("openNote");
     } else if (id === "bookmarks") {
       const merged = [...new Set([...r2.tags, "WebDAV"])];
       const content = modal(r2);
@@ -322,14 +304,14 @@ function selectTask(id) {
         element("p", r2.link),
         element(
           "p",
-          t("Tags", "标签") +
+          t("tags") +
             " · " +
             r2.tags.join(", ") +
             " → " +
             merged.join(", "),
         ),
-        element("p", t("Note kept", "保留原备注") + " · " + r2.note),
-        button(t("Apply merge", "确认合并"), () => {
+        element("p", t("keep") + " · " + r2.note),
+        button(t("apply"), () => {
           r2.tags = merged;
           r2.deleted = false;
           view = 1;
@@ -341,23 +323,20 @@ function selectTask(id) {
       );
     } else {
       const content = modal({
-        name: t("Davflare · Shared album", "Davflare · 共享相册"),
+        name: t("albumTitle"),
       });
       content.append(
         element(
           "p",
-          t(
-            "Recipient preview · Sample only. No public link is created.",
-            "收件人视角 · 仅含示例，不会生成公网链接。",
-          ),
+          t("sample"),
         ),
       );
       const album = element("div");
       album.className = "sample-album";
       for (const [file, name] of [
-        ["workspace", t("Workspace", "个人工作台")],
-        ["bookmark-library", t("Library", "书签库")],
-        ["grid-dark", t("Night", "夜间网盘")],
+        ["workspace", t("workspace")],
+        ["bookmark-library", t("library")],
+        ["grid-dark", t("night")],
       ]) {
         const img = element("img");
         img.src = root + file + ".png";
@@ -371,7 +350,7 @@ function selectTask(id) {
       }
       content.append(album);
       content.append(
-        button(t("Finish preview", "完成预览"), () => {
+        button(t("finishPreview"), () => {
           document.querySelector("#demo dialog").close();
           complete();
         }),
@@ -385,10 +364,10 @@ selectTask(
 
 // Temporary fixtures only. No upload, analytics payload, or generated share URL.
 function collectionDemo() {
-  const title=t("Kyoto trip","京都旅行");
+  const title=t("trip");
   const content=modal({name:title});
-  const samples=Array.from({length:20},(_,i)=>t("Arashiyama ","岚山 ")+(i+1));
-  samples.push(t("Walking guide","徒步攻略"),t("Food map","美食地图"),t("Hotel booking.pdf","酒店订单.pdf"));
+  const samples=Array.from({length:20},(_,i)=>t("arashiyama")+(i+1));
+  samples.push(t("walk"),t("food"),t("booking"));
   const selected=new Set([0,1,2,3,4,5,20]);
   function renderSelection(visitor) {
     content.replaceChildren(element("h2",title+" · "+(visitor?selected.size:samples.length)));
@@ -398,18 +377,18 @@ function collectionDemo() {
       renderSelection(true);
     });
     const update=()=>{
-      action.textContent=visitor?t("Edit selection","返回选择"):t("Visitor preview","访客预览")+" · "+selected.size;
+      action.textContent=visitor?t("edit"):t("visitor")+" · "+selected.size;
       action.disabled=!selected.size;
     };
     update();
     const controls=element("div");
     controls.className="row";
     controls.append(action);
-    if(visitor)controls.append(button(t("Finish","完成体验"),()=>{
+    if(visitor)controls.append(button(t("finish"),()=>{
       document.querySelector("#demo dialog").close();
       complete();
     }));
-    content.append(element("p",visitor?t("Only selected items appear. No public link was created.","仅展示选中项。体验不会生成公开链接。"):t("Private collection · choose items to include.","私密集合 · 勾选想要分享的资料。")),controls);
+    content.append(element("p",visitor?t("selected"):t("private")),controls);
     const grid=element("div");
     grid.className="trip-grid";
     samples.forEach((name,i)=>{

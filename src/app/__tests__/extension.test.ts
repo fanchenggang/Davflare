@@ -88,7 +88,7 @@ describe("Davflare Chrome extension / unpacked source", () => {
     expect(manifest.version).toMatch(/^\d+(?:\.\d+){1,3}$/);
     if ("chrome_url_overrides" in manifest) {
       expect(manifest.chrome_url_overrides).toEqual({ newtab: "bookmarks.html" });
-      expect(manifest.name).toMatch(/ · Bookmark New Tab$/);
+      expect(manifest.name).toBe("__MSG_extensionName__");
     }
     expect(manifest.background).toEqual({ service_worker: "background.js" });
     // #62 P1：快捷键快藏 + omnibox 检索已藏书签。
@@ -96,15 +96,15 @@ describe("Davflare Chrome extension / unpacked source", () => {
     expect(manifest.commands).toEqual({
       "search-library": {
         suggested_key: { default: "Alt+Shift+F", mac: "Alt+Shift+F" },
-        description: "Search Davflare bookmarks",
+        description: "__MSG_searchLibrary__",
       },
       "save-current-page": {
         suggested_key: { default: "Alt+Shift+S", mac: "Alt+Shift+S" },
-        description: "Save the current page to Davflare",
+        description: "__MSG_savePage__",
       },
       "toggle-edge-panel": {
         suggested_key: { default: "Alt+Shift+P", mac: "Alt+Shift+P" },
-        description: "Toggle the in-page Davflare save panel",
+        description: "__MSG_togglePanel__",
       },
     });
     expect(manifest.omnibox).toEqual({ keyword: "df" });
@@ -241,10 +241,11 @@ describe("Davflare Chrome extension / release zip", () => {
   test("variants share the same file list and leave the unpacked manifest alone", () => {
     const standard = unzipManifest(defaultZip);
     const newTab = unzipManifest(newTabZip);
-    expect(standard.name).toBe("Davflare");
+    expect(standard.name).toBe("__MSG_standardName__");
+    expect(standard.default_locale).toBe("en");
     expect(standard.version).toBe(JSON.parse(sourceManifest).version);
     expect(newTab).toEqual({
-      ...standard, name: "Davflare · Bookmark New Tab",
+      ...standard, name: "__MSG_extensionName__", description: "__MSG_extensionDescription__",
       chrome_url_overrides: { newtab: "bookmarks.html" },
     });
     expect(unzipList(newTabZip).sort()).toEqual(unzipList(defaultZip).sort());
@@ -267,9 +268,12 @@ describe("Davflare Chrome extension / release zip", () => {
     const files = unzipList(store);
     for (const file of ["credentials.js", "bookmarks.html", "drive/drive.js"])
       expect(files).toContain(file);
-    for (const lang of ["en", "zh_CN"]) {
+    for (const lang of ["en", "zh_CN", "zh_TW", "ko", "ja", "de", "ru"]) {
       const messages = JSON.parse(execFileSync("unzip", ["-p", store, "_locales/" + lang + "/messages.json"], { encoding: "utf8" }));
-      expect(messages.extensionName.message).toMatch(/New Tab|新标签页/);
+      expect(messages.extensionName.message).toMatch(/^Davflare · .+/);
+      expect(messages.standardName.message).toBe("Davflare");
+      for (const [, key] of JSON.stringify(manifest).matchAll(/__MSG_(\w+)__/g))
+        expect(messages[key].message.trim()).not.toBe("");
       expect(messages.extensionDescription.message.length).toBeLessThanOrEqual(132);
     }
   }, 120_000);
@@ -304,6 +308,7 @@ describe("Davflare Chrome extension / release zip", () => {
     expect(names).toContain("popup.html");
     expect(names).toContain("popup.css");
     expect(names).toContain("popup.js");
+    expect(names).toContain("i18n.js");
     expect(names).toContain("workspaces.js");
     expect(names).toContain("tabRules.js");
     expect(names).toContain("pinyin.js");
@@ -312,7 +317,9 @@ describe("Davflare Chrome extension / release zip", () => {
     expect(names).toContain("hamhome.js");
     expect(names).toContain("drive/drive.js");
     expect(names.filter(n => /^(screenshots|README)|\.map$/.test(n))).toEqual([]);
-    const code = execFileSync("unzip", ["-p", defaultZip, "*.js", "*.html"], {
+    // MSYS expands globs against the checkout before unzip sees the archive.
+    const scripts = names.filter(name => /\.(js|html)$/.test(name));
+    const code = execFileSync("unzip", ["-p", defaultZip, ...scripts], {
       encoding: "utf8", maxBuffer: 12 * 1024 * 1024,
     });
     expect(code).not.toMatch(/cdnjs\.cloudflare\.com|(?:import|importScripts)\s*\(\s*["'`]https?:|<script[^>]*src=["']https?:/i);

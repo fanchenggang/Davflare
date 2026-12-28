@@ -1,3 +1,4 @@
+import { getLocale, strings } from "./app/strings";
 import { useEffect, useState } from "react";
 import { Alert, Breadcrumbs, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Stack, Tooltip, Typography } from "@mui/material";
 import { ArrowBack, DownloadOutlined, FolderOutlined, InsertDriveFileOutlined, Refresh, ShareOutlined } from "@mui/icons-material";
@@ -5,7 +6,7 @@ import type { Entry, Listing, Mount } from "../shared/mounts";
 import { downloadFile, mountMessage, mountRequest, previewBlob, resource } from "./app/mountApi";
 import { readResponseTextCapped } from "./app/preview";
 
-import { Navigate, tr, join, message, useData, Load } from "./MountShared";
+import { Navigate, join, message, useData, Load } from "./MountShared";
 import {ShareEntry} from "./MountShares";
 function Preview({
   file,
@@ -68,7 +69,7 @@ function Preview({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={close}>{tr("关闭", "Close")}</Button>
+        <Button onClick={close}>{strings.siteAlbumClose}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -102,7 +103,7 @@ export default function Directory({ mount, path, navigate }: { mount: Mount; pat
     <>
       <Stack direction="row" alignItems="center" spacing={1} my={1}>
         <IconButton
-          aria-label={tr("返回", "Back")}
+          aria-label={strings.mountDirectoryBack}
           onClick={() => (path ? go(parts.slice(0, -1).join("/")) : navigate({ kind: "mounts" }))}
         >
           <ArrowBack />
@@ -115,13 +116,13 @@ export default function Directory({ mount, path, navigate }: { mount: Mount; pat
             </Button>
           ))}
         </Breadcrumbs>
-        <IconButton aria-label={tr("刷新", "Refresh")} onClick={refresh}>
+        <IconButton aria-label={strings.refresh} onClick={refresh}>
           <Refresh />
         </IconButton>
       </Stack>
       {problem && <Alert severity="error">{problem}</Alert>}
       {downloading && (
-        <Button onClick={() => downloading.abort()}>{tr("取消下载", "Cancel download")}</Button>
+        <Button onClick={() => downloading.abort()}>{strings.mountDirectoryCancelDownload}</Button>
       )}
       {!data ? (
         <Load error={error} refresh={refresh} />
@@ -129,7 +130,7 @@ export default function Directory({ mount, path, navigate }: { mount: Mount; pat
         <>
           {!data.items.length && (
             <Typography textAlign="center" py={5} color="text.secondary">
-              {tr("空文件夹", "Empty folder")}
+              {strings.mountDirectoryEmptyFolder}
             </Typography>
           )}
           <List disablePadding>
@@ -157,16 +158,16 @@ export default function Directory({ mount, path, navigate }: { mount: Mount; pat
                       primary={file.name}
                       sx={{ overflowWrap: "anywhere" }}
                       secondary={
-                        !file.isDir && file.size !== null ? file.size.toLocaleString() + " B" : null
+                        !file.isDir && file.size !== null ? file.size.toLocaleString(getLocale()) + " B" : null
                       }
                     />
                   </ListItemButton>
                   {!file.isDir && (
-                    <Tooltip title={tr("下载", "Download")}>
+                    <Tooltip title={strings.siteDirDownload}>
                       <span>
                         <IconButton
                           disabled={!!downloading}
-                          aria-label={tr("下载", "Download") + " " + file.name}
+                          aria-label={strings.siteDirDownload + " " + file.name}
                           onClick={() => download(file)}
                         >
                           <DownloadOutlined />
@@ -174,9 +175,9 @@ export default function Directory({ mount, path, navigate }: { mount: Mount; pat
                       </span>
                     </Tooltip>
                   )}
-                  <Tooltip title={tr("分享", "Share")}>
+                  <Tooltip title={strings.share}>
                     <IconButton
-                      aria-label={tr("分享", "Share") + " " + file.name}
+                      aria-label={strings.share + " " + file.name}
                       onClick={() => setSharing(file)}
                     >
                       <ShareOutlined />
@@ -188,11 +189,11 @@ export default function Directory({ mount, path, navigate }: { mount: Mount; pat
           </List>
           <Stack direction="row" justifyContent="center" spacing={2} my={2}>
             {cursors.length > 1 && (
-              <Button onClick={() => setCursors(cursors.slice(0, -1))}>{tr("上一页", "Previous")}</Button>
+              <Button onClick={() => setCursors(cursors.slice(0, -1))}>{strings.mountDirectoryPrevious}</Button>
             )}
             {data.nextCursor && (
               <Button onClick={() => setCursors([...cursors, data.nextCursor!])}>
-                {tr("下一页", "Next")}
+                {strings.mountDirectoryNext}
               </Button>
             )}
           </Stack>

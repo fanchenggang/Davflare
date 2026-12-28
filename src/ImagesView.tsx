@@ -34,7 +34,7 @@ import {
   namePastedFile,
   uploadPastedImagesToHost,
 } from "./app/pasteImageHost";
-import { strings, translate } from "./app/strings";
+import { getLocale, strings, translate } from "./app/strings";
 import { errorMessage, humanReadableSize } from "./app/utils";
 
 function ImagesView({
@@ -323,7 +323,7 @@ function ImagesView({
                   image.contentType,
                   image.etag && duplicateIds.has(image.id) ? strings.similarFiles : "",
                   humanReadableSize(image.size),
-                  new Date(image.uploaded).toLocaleString(),
+                  new Date(image.uploaded).toLocaleString(getLocale()),
                 ]
                   .filter(Boolean)
                   .join(" · ")}

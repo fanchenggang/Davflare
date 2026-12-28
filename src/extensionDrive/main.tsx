@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createRoot, Root } from "react-dom/client";
+import { type LocaleId } from "../../shared/i18n/resolve.mjs";
+import { getLocale, setLang, subscribeLang, useLang } from "../app/strings";
 import {
   Box,
   Button,
@@ -39,13 +41,54 @@ const COPY = {
     grantButton: "授权访问",
     invalidInstance: "实例地址无效",
   },
+  "zh-TW": {
+    grantTitle: "允許存取您的雲端硬碟",
+    grantBody: "雲端硬碟需直接呼叫執行個體的 API，請允許 Chrome 連線。",
+    grantButton: "允許存取", invalidInstance: "執行個體網址無效",
+  },
+  ja: {
+    grantTitle: "ドライブへのアクセスを許可",
+    grantBody: "ドライブから API を呼び出すため、Chrome に接続を許可してください。",
+    grantButton: "アクセスを許可", invalidInstance: "インスタンス URL が無効です",
+  },
+  ko: {
+    grantTitle: "인스턴스 접근 허용",
+    grantBody: "드라이브에서 API를 직접 호출하려면 Chrome의 서버 접근을 허용하세요.",
+    grantButton: "접근 허용", invalidInstance: "인스턴스 URL이 잘못되었습니다",
+  },
+  de: {
+    grantTitle: "Zugriff auf deine Instanz erlauben",
+    grantBody: "Der Cloud-Speicher ruft die API direkt auf. Erlaube Chrome den Zugriff auf deine Instanz.",
+    grantButton: "Zugriff erlauben", invalidInstance: "Ungültige Instanz-URL",
+  },
+  ru: {
+    grantTitle: "Разрешите доступ к серверу",
+    grantBody: "Диск обращается к API напрямую. Разрешите Chrome подключаться к серверу.",
+    grantButton: "Разрешить доступ", invalidInstance: "Неверный URL сервера",
+  },
 } as const;
 
-const lang: keyof typeof COPY = navigator.language
-  .toLowerCase()
-  .startsWith("zh")
-  ? "zh"
-  : "en";
+declare const DavflareI18n: {
+  ready: Promise<void>;
+  language(): LocaleId;
+  subscribe(listener: (id: LocaleId) => void): () => void;
+  setPreference(id: LocaleId): Promise<void>;
+};
+
+let linked = false;
+async function linkLocale() {
+  if (typeof DavflareI18n === "undefined") return;
+  await DavflareI18n.ready;
+  if (!linked) {
+    linked = true;
+    DavflareI18n.subscribe(id => { void setLang(id, false); });
+    subscribeLang(() => {
+      const id = getLocale();
+      if (id !== DavflareI18n.language()) void DavflareI18n.setPreference(id);
+    });
+  }
+  await setLang(DavflareI18n.language(), false);
+}
 
 function instanceOrigin(instanceUrl: string): string | null {
   try {
@@ -56,6 +99,8 @@ function instanceOrigin(instanceUrl: string): string | null {
 }
 
 function DriveGate({ origin }: { origin: string }) {
+  useLang();
+  const lang = getLocale();
   const [themeMode, setThemeMode] = useState<ThemeModePreference>(
     () => window.DavflareTheme?.getPreference() ?? "system",
   );
@@ -168,7 +213,10 @@ function mount(target: HTMLElement, instanceUrl: string) {
   setApiBase(instanceUrl);
   const origin = instanceOrigin(instanceUrl);
   if (!origin) {
-    target.textContent = COPY[lang].invalidInstance;
+    target.textContent = COPY[getLocale()].invalidInstance;
+    void linkLocale().then(() => {
+      if (lastInstanceUrl === instanceUrl) target.textContent = COPY[getLocale()].invalidInstance;
+    });
     return;
   }
   if (origin !== lastOrigin) {
@@ -180,7 +228,7 @@ function mount(target: HTMLElement, instanceUrl: string) {
       rootContainer = null;
     }
   }
-  void seedCredentials(instanceUrl).then(() => {
+  void Promise.all([seedCredentials(instanceUrl), linkLocale()]).then(() => {
     if (instanceUrl !== lastInstanceUrl) return;
     if (!root || rootContainer !== target) {
       if (root) root.unmount();

@@ -1,0 +1,12 @@
+{
+  "save": "Сохранить",
+  "cancel": "Отмена",
+  "upload": "Загрузить",
+  "folderCount": {"one":"{count} папка","few":"{count} папки","many":"{count} папок","other":"{count} папки"},
+  "fileCount": {
+    "one": "{count} файл",
+    "few": "{count} файла",
+    "many": "{count} файлов",
+    "other": "{count} файла"
+  }
+}
