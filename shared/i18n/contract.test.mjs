@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import cases from "./cases.json" with { type: "json" };
-import manifest from "./locales.json" with { type: "json" };
+import manifest from "./locales.mjs";
 import { locales, ids, released, resolveLocale, requestLocale, sitePath, sponsorPath } from "./resolve.mjs";
 import { formatDate, formatMoney, formatNumber, interpolate, translateMessage } from "./format.mjs";
 

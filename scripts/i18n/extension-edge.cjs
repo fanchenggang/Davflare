@@ -8,7 +8,7 @@ const { tmpdir } = require("node:os");
 const { execFileSync } = require("node:child_process");
 const { createServer } = require("node:http");
 const assert = require("node:assert/strict");
-const { locales } = require("../../shared/i18n/locales.json");
+const { locales } = require("../../shared/i18n/resolve.mjs");
 const root = resolve(process.argv[2] || "redesign-artifacts/i18n/d2");
 const zip = join(root, "davflare-extension.zip");
 

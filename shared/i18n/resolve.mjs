@@ -1,4 +1,4 @@
-import manifest from "./locales.json" with { type: "json" };
+import manifest from "./locales.mjs";
 
 export const { locales, released } = manifest;
 export const ids = Object.keys(locales);

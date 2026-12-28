@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { locales } from "../../shared/i18n/resolve.mjs";
 
 // Run in ego-browser's nodejs round. Use only the disposable loopback instance.
 export async function run(page, directory, selected, config = "qa-local.json") {
   const json = async path => JSON.parse(await readFile(join(directory, path), "utf8"));
   const qa = await json(config);
   assert.match(qa.origin, /^http:\/\/127\.0\.0\.1:\d+$/);
-  const { locales } = await json("../../shared/i18n/locales.json");
+
   const wait = (fn, param) => page.waitForFunction(fn, param, { timeout: 20000 });
   // Wait for the click to commit a new document before polling its DOM.
   const follow = async selector => {

@@ -10,7 +10,7 @@ const read = file => readFileSync(file, "utf8").replace(/\r\n?/g, "\n");
 const name = id => id === "en" ? "README.md" : "README." + locales[id].tag + ".md";
 const revision = source => createHash("sha256").update(source).digest("hex").slice(0, 16);
 const revisions = "website/guide-revisions.json";
-const sharedFiles = ["locales.json", "resolve.mjs"];
+const sharedFiles = ["locales.mjs", "resolve.mjs"];
 const snapshot = "website/locale-revisions.json";
 const sharedRevisions = () => Object.fromEntries(sharedFiles.map(file =>
   [file, revision(read("shared/i18n/" + file))]));

@@ -60,7 +60,7 @@
 
 ```text
 shared/i18n/
-  locales.json             语言 ID、显示名、标签、路径、Chrome 编码、OG 区域
+  locales.mjs             语言 ID、显示名、标签、路径、Chrome 编码、OG 区域
   resolve.mjs              纯函数，解析偏好、请求语言、生成链接
   format.mjs               参数、复数、日期、数字与金额
   cases.json               两个仓库共用的输入与期望值

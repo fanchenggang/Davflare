@@ -1,4 +1,5 @@
-{
+// Use plain ESM for the Pages Functions compiler as well as Node and Vite.
+export default {
   "version": 1,
   "released": ["en", "zh", "zh-TW", "ja", "ko", "de", "ru"],
   "locales": {
@@ -10,4 +11,4 @@
     "de":    { "name": "Deutsch",  "tag": "de",    "prefix": "/de/",    "chrome": "de",    "og": "de_DE" },
     "ru":    { "name": "Русский",  "tag": "ru",    "prefix": "/ru/",    "chrome": "ru",    "og": "ru_RU" }
   }
-}
+};

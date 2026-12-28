@@ -56,7 +56,7 @@ Self-hosted cloud drive on Cloudflare R2 or Docker with S3. WebDAV, Obsidian pub
 
 ## Localized guides and search
 
-The site imports the release list from `shared/i18n/locales.json`. After reviewing changes to this file or its resolver, run `node website/validate.mjs --snapshot` and include `website/locale-revisions.json` in the same change. CI checks the snapshot and its location puts the change under the website build watch path. The repository does not configure the dashboard itself. See the [locale workflow](../docs/i18n.md).
+The site imports the release list from `shared/i18n/locales.mjs`. After reviewing changes to this file or its resolver, run `node website/validate.mjs --snapshot` and include `website/locale-revisions.json` in the same change. CI checks the snapshot and its location puts the change under the website build watch path. The repository does not configure the dashboard itself. See the [locale workflow](../docs/i18n.md).
 
 Install dependencies with `npm ci` from the repository root. Run `npm run build:site` and then `node website/check.mjs`. The second command checks the built sitemap, titles, descriptions, canonical URLs, language pairs, structured data, links, anchors and assets. The separate lockfile in `website/` lets Workers Builds and the manual Pages workflow install only the Markdown renderer. Leave automatic dependency installation enabled for the website root.
 

@@ -8,7 +8,7 @@ if (!["check", "sync"].includes(mode) || !directory)
 const project = JSON.parse(readFileSync(resolve(directory, "package.json"), "utf8"));
 if (project.name !== "davflare-sponsor") throw Error("Expected Davflare-Sponsor checkout");
 const target = resolve(directory, "shared/i18n");
-const files = ["locales.json", "cases.json", "resolve.mjs", "resolve.d.mts",
+const files = ["locales.mjs", "cases.json", "resolve.mjs", "resolve.d.mts",
   "format.mjs", "format.d.mts", "contract.test.mjs"];
 const read = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 if (mode === "sync") mkdirSync(target, {recursive: true});

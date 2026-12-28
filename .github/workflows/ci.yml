@@ -144,6 +144,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Git-connected Pages compiles Functions separately from our local Wrangler.
+      - name: Compile Functions with the Pages build image's Wrangler
+        if: matrix.target == 'pages'
+        working-directory: pages
+        run: npx --yes --package=wrangler@3.114.17 wrangler pages functions build --outfile "$RUNNER_TEMP/davflare-pages.js"
+
       - name: Build test clients and static assets
         run: |
           npm ci --prefix cli
