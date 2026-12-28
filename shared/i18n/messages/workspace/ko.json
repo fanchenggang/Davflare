@@ -1078,5 +1078,22 @@
   "useBookmarkSyncPendingChangesOpenTheLibraryTo": "이 기기에 동기화되지 않은 북마크가 있습니다. 북마크 라이브러리를 열고 다시 시도하세요.",
   "followBrowser": "브라우저 설정 따르기",
   "publicationLanguage": "페이지 언어",
-  "filterDays": "최근 {count}일"
+  "filterDays": "최근 {count}일",
+  "imageSubscriptionTitle": "JSON 구독 라이브러리",
+  "imageSubscriptionHint": "업로드한 이미지를 선택해 다른 앱에서 링크로 읽을 수 있는 공개 JSON으로 게시합니다.",
+  "imageSubscriptionName": "구독 이름",
+  "imageSubscriptionDescription": "설명",
+  "imageSubscriptionSelectImages": "호스팅된 이미지 선택",
+  "imageSubscriptionSelectAll": "모두 선택",
+  "imageSubscriptionDeselectAll": "선택 해제",
+  "imageSubscriptionPublish": "JSON 게시 및 링크 복사",
+  "imageSubscriptionPublishing": "게시 중…",
+  "imageSubscriptionPublished": "JSON 구독을 게시했습니다",
+  "imageSubscriptionFailed": "구독 게시에 실패했습니다",
+  "imageSubscriptionRemoved": "이 브라우저 목록에서 제거했습니다. 공개 링크는 계속 유효합니다.",
+  "imageSubscriptionCopied": "JSON 구독 URL을 복사했습니다",
+  "renameImage": "이미지 이름 변경",
+  "imageName": "이미지 이름",
+  "imageRenamed": "이미지 이름을 변경했습니다",
+  "renameImageFailed": "이미지 이름 변경에 실패했습니다"
 }

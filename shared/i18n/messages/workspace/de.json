@@ -1078,5 +1078,22 @@
   "useBookmarkSyncPendingChangesOpenTheLibraryTo": "Ausstehende Änderungen. Öffne die Bibliothek für einen neuen Versuch.",
   "followBrowser": "Browsersprache übernehmen",
   "publicationLanguage": "Seitensprache",
-  "filterDays": "Letzte {count} Tage"
+  "filterDays": "Letzte {count} Tage",
+  "imageSubscriptionTitle": "JSON-Abo-Bibliotheken",
+  "imageSubscriptionHint": "Wähle hochgeladene Bilder aus und veröffentliche sie als öffentliche JSON-Datei, die andere Apps per Link lesen können.",
+  "imageSubscriptionName": "Abo-Name",
+  "imageSubscriptionDescription": "Beschreibung",
+  "imageSubscriptionSelectImages": "Gehostete Bilder auswählen",
+  "imageSubscriptionSelectAll": "Alle auswählen",
+  "imageSubscriptionDeselectAll": "Auswahl aufheben",
+  "imageSubscriptionPublish": "JSON veröffentlichen und Link kopieren",
+  "imageSubscriptionPublishing": "Wird veröffentlicht…",
+  "imageSubscriptionPublished": "JSON-Abo veröffentlicht",
+  "imageSubscriptionFailed": "Abo konnte nicht veröffentlicht werden",
+  "imageSubscriptionRemoved": "Aus der Liste dieses Browsers entfernt; der öffentliche Link bleibt aktiv.",
+  "imageSubscriptionCopied": "JSON-Abo-URL kopiert",
+  "renameImage": "Bild umbenennen",
+  "imageName": "Bildname",
+  "imageRenamed": "Bild umbenannt",
+  "renameImageFailed": "Bild konnte nicht umbenannt werden"
 }

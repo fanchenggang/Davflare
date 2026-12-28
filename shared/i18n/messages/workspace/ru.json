@@ -1078,5 +1078,22 @@
   "useBookmarkSyncPendingChangesOpenTheLibraryTo": "На этом устройстве есть несинхронизированные закладки. Откройте библиотеку закладок и повторите попытку.",
   "followBrowser": "Как в браузере",
   "publicationLanguage": "Язык страницы",
-  "filterDays": "За последние {count} дн."
+  "filterDays": "За последние {count} дн.",
+  "imageSubscriptionTitle": "Библиотеки подписок JSON",
+  "imageSubscriptionHint": "Выберите загруженные изображения и опубликуйте их как общедоступный JSON-файл, который другие приложения смогут читать по ссылке.",
+  "imageSubscriptionName": "Название подписки",
+  "imageSubscriptionDescription": "Описание",
+  "imageSubscriptionSelectImages": "Выбрать размещённые изображения",
+  "imageSubscriptionSelectAll": "Выбрать все",
+  "imageSubscriptionDeselectAll": "Снять выбор",
+  "imageSubscriptionPublish": "Опубликовать JSON и скопировать ссылку",
+  "imageSubscriptionPublishing": "Публикация…",
+  "imageSubscriptionPublished": "Подписка JSON опубликована",
+  "imageSubscriptionFailed": "Не удалось опубликовать подписку",
+  "imageSubscriptionRemoved": "Удалено из списка в этом браузере; публичная ссылка по-прежнему активна.",
+  "imageSubscriptionCopied": "URL подписки JSON скопирован",
+  "renameImage": "Переименовать изображение",
+  "imageName": "Название изображения",
+  "imageRenamed": "Изображение переименовано",
+  "renameImageFailed": "Не удалось переименовать изображение"
 }

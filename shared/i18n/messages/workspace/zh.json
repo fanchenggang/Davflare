@@ -1078,5 +1078,22 @@
   "useBookmarkSyncPendingChangesOpenTheLibraryTo": "本机有待同步的书签，请打开书签库重试。",
   "followBrowser": "跟随浏览器",
   "publicationLanguage": "页面语言",
-  "filterDays": "近 {count} 天"
+  "filterDays": "近 {count} 天",
+  "imageSubscriptionTitle": "JSON 订阅库",
+  "imageSubscriptionHint": "选择已上传的图片并发布为公开 JSON，其他应用可通过链接读取。",
+  "imageSubscriptionName": "订阅名称",
+  "imageSubscriptionDescription": "描述",
+  "imageSubscriptionSelectImages": "选择图床图片",
+  "imageSubscriptionSelectAll": "全选",
+  "imageSubscriptionDeselectAll": "取消全选",
+  "imageSubscriptionPublish": "发布 JSON 并复制链接",
+  "imageSubscriptionPublishing": "发布中…",
+  "imageSubscriptionPublished": "JSON 订阅已发布",
+  "imageSubscriptionFailed": "发布订阅失败",
+  "imageSubscriptionRemoved": "已从本机列表移除；公开链接仍有效",
+  "imageSubscriptionCopied": "JSON 订阅链接已复制",
+  "renameImage": "重命名图片",
+  "imageName": "图片名称",
+  "imageRenamed": "图片已重命名",
+  "renameImageFailed": "重命名图片失败"
 }

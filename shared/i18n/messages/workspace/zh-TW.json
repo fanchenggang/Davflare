@@ -1078,5 +1078,22 @@
   "useBookmarkSyncPendingChangesOpenTheLibraryTo": "本機有待同步的書籤，請開啟書籤庫重試。",
   "followBrowser": "跟隨瀏覽器",
   "publicationLanguage": "頁面語言",
-  "filterDays": "最近 {count} 天"
+  "filterDays": "最近 {count} 天",
+  "imageSubscriptionTitle": "JSON 訂閱庫",
+  "imageSubscriptionHint": "選擇已上傳的圖片並發佈為公開 JSON，其他應用程式可透過連結讀取。",
+  "imageSubscriptionName": "訂閱名稱",
+  "imageSubscriptionDescription": "描述",
+  "imageSubscriptionSelectImages": "選擇圖床圖片",
+  "imageSubscriptionSelectAll": "全選",
+  "imageSubscriptionDeselectAll": "取消全選",
+  "imageSubscriptionPublish": "發佈 JSON 並複製連結",
+  "imageSubscriptionPublishing": "發佈中…",
+  "imageSubscriptionPublished": "JSON 訂閱已發佈",
+  "imageSubscriptionFailed": "發佈訂閱失敗",
+  "imageSubscriptionRemoved": "已從本機清單移除；公開連結仍有效",
+  "imageSubscriptionCopied": "JSON 訂閱連結已複製",
+  "renameImage": "重新命名圖片",
+  "imageName": "圖片名稱",
+  "imageRenamed": "圖片已重新命名",
+  "renameImageFailed": "重新命名圖片失敗"
 }

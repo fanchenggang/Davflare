@@ -1078,5 +1078,22 @@
   "useBookmarkSyncPendingChangesOpenTheLibraryTo": "この端末に未同期のブックマークがあります。ブックマークライブラリを開いて再試行してください。",
   "followBrowser": "ブラウザーに合わせる",
   "publicationLanguage": "ページの言語",
-  "filterDays": "過去 {count} 日間"
+  "filterDays": "過去 {count} 日間",
+  "imageSubscriptionTitle": "JSON サブスクリプションライブラリ",
+  "imageSubscriptionHint": "アップロード済みの画像を選択し、他のアプリからリンクで読み取れる公開 JSON として公開します。",
+  "imageSubscriptionName": "サブスクリプション名",
+  "imageSubscriptionDescription": "説明",
+  "imageSubscriptionSelectImages": "ホスト済み画像を選択",
+  "imageSubscriptionSelectAll": "すべて選択",
+  "imageSubscriptionDeselectAll": "選択を解除",
+  "imageSubscriptionPublish": "JSON を公開してリンクをコピー",
+  "imageSubscriptionPublishing": "公開中…",
+  "imageSubscriptionPublished": "JSON サブスクリプションを公開しました",
+  "imageSubscriptionFailed": "サブスクリプションの公開に失敗しました",
+  "imageSubscriptionRemoved": "このブラウザーのリストから削除しました。公開リンクは有効なままです。",
+  "imageSubscriptionCopied": "JSON サブスクリプションの URL をコピーしました",
+  "renameImage": "画像名を変更",
+  "imageName": "画像名",
+  "imageRenamed": "画像名を変更しました",
+  "renameImageFailed": "画像名の変更に失敗しました"
 }

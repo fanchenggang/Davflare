@@ -1078,5 +1078,22 @@
   "useBookmarkSyncPendingChangesOpenTheLibraryTo": "Pending changes. Open the library to retry.",
   "followBrowser": "Follow browser",
   "publicationLanguage": "Page language",
-  "filterDays": "Last {count} days"
+  "filterDays": "Last {count} days",
+  "imageSubscriptionTitle": "JSON subscription libraries",
+  "imageSubscriptionHint": "Select uploaded images and publish a public JSON file that other apps can read.",
+  "imageSubscriptionName": "Subscription name",
+  "imageSubscriptionDescription": "Description",
+  "imageSubscriptionSelectImages": "Select hosted images",
+  "imageSubscriptionSelectAll": "Select all",
+  "imageSubscriptionDeselectAll": "Deselect all",
+  "imageSubscriptionPublish": "Publish JSON and copy link",
+  "imageSubscriptionPublishing": "Publishing…",
+  "imageSubscriptionPublished": "JSON subscription published",
+  "imageSubscriptionFailed": "Failed to publish subscription",
+  "imageSubscriptionRemoved": "Removed from this browser; the public link is still active.",
+  "imageSubscriptionCopied": "JSON subscription URL copied",
+  "renameImage": "Rename image",
+  "imageName": "Image name",
+  "imageRenamed": "Image renamed",
+  "renameImageFailed": "Failed to rename image"
 }
