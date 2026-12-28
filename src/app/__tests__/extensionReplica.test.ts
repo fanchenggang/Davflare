@@ -17,7 +17,10 @@ async function setup() {
   let counter = 0;
   const files: Record<string, { body: string; tag: string }> = {};
   const writes: string[] = [];
-  const faults = { offline: false, partial: false, beforePut: async () => {} };
+  const faults = {
+    offline: false, partial: false, missing: false, loseResponse: "",
+    beforePut: async () => {},
+  };
   function replace(key: string, body: string) {
     files[key] = { body, tag: '"' + (++counter) + '"' };
   }
@@ -30,12 +33,18 @@ async function setup() {
   const fetchImpl = vi.fn(async (url: string, req: any) => {
     if (faults.offline) throw Error("offline");
     const key = url.endsWith(".html") ? "html" : "json";
+    if (req.method === "PROPFIND") return new Response(null, { status: 207 });
+    if (faults.missing && req.method === "GET") return new Response(null, { status: 404 });
     if (req.method === "PUT") {
       await faults.beforePut();
       if (req.headers["If-Match"] !== files[key].tag) return new Response(null, { status: 412 });
       if (key === "json" && faults.partial) return new Response(null, { status: 503 });
       writes.push(key);
       replace(key, req.body);
+      if (faults.loseResponse === key) {
+        faults.loseResponse = "";
+        throw Error("server committed but the connection closed");
+      }
       return new Response(null, { status: 204, headers: { etag: files[key].tag } });
     }
     const { body, tag } = files[key];
@@ -265,4 +274,156 @@ test("review requires a choice and cancel leaves the conflict intact", async () 
   doc.querySelector<HTMLButtonElement>(".ghost")!.click();
   expect((await f.read()).conflict.token).toBe(row.conflict.token);
   expect(f.writes).toEqual([]);
+});
+
+test("two simultaneous writes with the same local revision have one durable winner", async () => {
+  const f = await setup();
+  const { revision } = await f.read();
+  const edits = ["alpha", "beta"].map(note => {
+    const model = initial();
+    model.bookmarks[0].note = note;
+    return model;
+  });
+  const results = await Promise.all(edits.map(model => f.save(model, revision)));
+  const winner = results.findIndex(r => r.ok);
+  expect(winner).toBeGreaterThanOrEqual(0);
+  expect(results[1 - winner]).toMatchObject({ ok: false, kind: "conflict" });
+  const stored = await f.open().read(f.scope);
+  expect(stored.model).toEqual(edits[winner]);
+  expect(stored.revision).toBe(results[winner].etag);
+  expect(f.chrome.alarms.create).toHaveBeenCalledOnce();
+  expect(f.fetchImpl).not.toHaveBeenCalled();
+});
+
+test("a failed IndexedDB write must not acknowledge, publish or schedule a save", async () => {
+  const f = await setup();
+  const before = await f.read();
+  const model = initial();
+  model.bookmarks.push(sample("cannot-save"));
+  f.chrome.storage.local.set.mockClear();
+  vi.spyOn(f.env.indexedDB, "open").mockImplementationOnce(() => {
+    throw new DOMException("storage unavailable", "QuotaExceededError");
+  });
+  await expect(f.save(model, before.revision)).resolves.toEqual({ ok: false, kind: "localStorage" });
+  expect(await f.read()).toEqual(before);
+  expect(f.chrome.storage.local.set).not.toHaveBeenCalled();
+  expect(f.chrome.alarms.create).not.toHaveBeenCalled();
+  expect(f.fetchImpl).not.toHaveBeenCalled();
+});
+
+test("a late alarm from a previous save cannot bypass a newer debounce or retry delay", async () => {
+  const f = await setup();
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  try {
+    const model = initial();
+    model.bookmarks[0].note = "first";
+    await f.save(model);
+    clock.mockReturnValue(now + 25_000);
+    model.bookmarks[0].note = "last";
+    await f.save(model);
+    clock.mockReturnValue(now + 30_001);
+    expect((await f.api.sync(f.scope)).pending).toBe(true);
+    expect(f.fetchImpl).not.toHaveBeenCalled();
+    clock.mockReturnValue(now + 55_001);
+    f.faults.offline = true;
+    expect((await f.api.sync(f.scope)).kind).toBe("network");
+    f.fetchImpl.mockClear();
+    f.faults.offline = false;
+    clock.mockReturnValue(now + 175_000);
+    expect((await f.open().sync(f.scope)).pending).toBe(true);
+    expect(f.fetchImpl).not.toHaveBeenCalled();
+    clock.mockReturnValue(now + 175_002);
+    expect((await f.open().sync(f.scope)).ok).toBe(true);
+    expect(f.remote()[0].note).toBe("last");
+    expect(f.writes).toEqual(["html", "json"]);
+  } finally { clock.mockRestore(); }
+});
+
+test.each(["html", "json"])("lost %s response after commit is repaired once across restart", async key => {
+  const f = await setup();
+  const model = initial();
+  model.bookmarks[0].note = "persist after restart";
+  await f.save(model);
+  f.faults.loseResponse = key;
+  expect((await f.sync()).ok).toBe(false);
+  const interrupted = await f.read();
+  expect(interrupted.dirty).toBe(true);
+  expect(interrupted.intent.revision).toBe(Bookmarks.revisionOf(f.files.html.body));
+  expect((await f.open().sync(f.scope, true)).ok).toBe(true);
+  expect(f.writes).toEqual(["html", "json"]);
+  expect(f.remote()[0].note).toBe("persist after restart");
+  expect(await f.read()).toMatchObject({ dirty: false, intent: null, error: null });
+  expect(await f.client.pendingWrite()).toBeNull();
+  expect(f.files.json.body).toBe(interrupted.intent.json);
+});
+
+test("remote deletion cannot erase local history or recreate a deleted library", async () => {
+  const f = await setup();
+  const model = initial();
+  model.bookmarks[1].note = "unsynced";
+  await f.save(model);
+  const before = await f.read();
+  f.faults.missing = true;
+  await expect(f.sync()).resolves.toEqual({ ok: false, kind: "missingLibrary" });
+  const restored = await f.open().read(f.scope);
+  expect(restored).toMatchObject({ model, base: before.base, revision: before.revision, dirty: true });
+  expect(f.writes).toEqual([]);
+});
+
+test("a choice from an open conflict dialog cannot discard a later local change", async () => {
+  const f = await setup();
+  const ours = initial(), theirs = initial();
+  ours.bookmarks[0].note = "mine";
+  theirs.bookmarks[0].note = "theirs";
+  f.external(theirs);
+  await f.save(ours);
+  await f.sync();
+  const stale = await f.read();
+  ours.bookmarks[1].note = "another tab";
+  await f.save(ours);
+  const choose = new Map([["a", "remote"]]);
+  expect(await f.api.resolveConflict(f.scope, stale.conflict.token, stale.revision, choose)).toBe(false);
+  const latest = await f.read();
+  expect(latest.conflict.incoming).toEqual(theirs);
+  expect(latest.model).toEqual(ours);
+  expect(f.writes).toEqual([]);
+  expect(await f.api.resolveConflict(f.scope, latest.conflict.token, latest.revision, choose)).toBe(true);
+  expect((await f.sync()).ok).toBe(true);
+  expect(f.remote().map((b: any) => b.note)).toEqual(["theirs", "another tab"]);
+});
+
+test("recheck the server after conflict review even if the user chose local", async () => {
+  const f = await setup();
+  const ours = initial(), theirs = initial();
+  ours.bookmarks[0].note = "mine";
+  theirs.bookmarks[0].note = "first";
+  await f.save(ours);
+  f.external(theirs);
+  expect((await f.sync()).kind).toBe("conflict");
+  const stale = await f.read();
+  theirs.bookmarks[0].note = "second";
+  f.external(theirs);
+  expect(await f.api.resolveConflict(f.scope, stale.conflict.token, stale.revision, new Map([["a","local"]]))).toBe(true);
+  expect((await f.sync()).kind).toBe("conflict");
+  const next = await f.read();
+  expect(next.conflict.token).not.toBe(stale.conflict.token);
+  expect(next.conflict.incoming.bookmarks[0].note).toBe("second");
+  expect(next.model.bookmarks[0].note).toBe("mine");
+  expect(f.writes).toEqual([]);
+});
+
+test("a switch to a different bookmark path before upload preserves the original pending change", async () => {
+  const f = await setup();
+  const model = initial();
+  model.bookmarks.push(sample("local-only"));
+  await f.save(model);
+  const other = { ...f.cfg, basePath: "other" };
+  f.env.readLibraryConfig.mockResolvedValueOnce(f.cfg).mockResolvedValueOnce(other);
+  expect((await f.sync()).kind).toBe("accountChanged");
+  expect(await f.api.readCache(other)).toBeUndefined();
+  expect((await f.read()).dirty).toBe(true);
+  expect(f.writes).toEqual([]);
+  expect((await f.sync()).ok).toBe(true);
+  expect(f.remote().map((b: any) => b.id)).toEqual(["a", "b", "local-only"]);
 });
