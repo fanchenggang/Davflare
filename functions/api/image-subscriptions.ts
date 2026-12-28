@@ -1,3 +1,4 @@
+import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import { isSessionOrKeyAuthorized, jsonResponse, textResponse } from "./_apikey";
 import { IMAGE_PREFIX, isImageId, publicImageUrl } from "../_images";
@@ -15,7 +16,7 @@ const PREFIX = "_$flaredrive$/image-subscriptions/";
 const ACTIVE_KEY = `${PREFIX}active.json`;
 const isToken = (value: string) => /^[a-f0-9]{32}$/.test(value);
 
-export const onRequestGet: PagesFunction<Env> = async (context) => {
+export const onRequestGet: Handler<Env> = async (context) => {
   context = storageContext(context);
   const token = new URL(context.request.url).searchParams.get("token") || "";
   if (!isToken(token)) return textResponse("Not Found", 404);
@@ -35,7 +36,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   });
 };
 
-export const onRequestPost: PagesFunction<Env> = async (context) => {
+export const onRequestPost: Handler<Env> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
   if (!(await isSessionOrKeyAuthorized(request, env.BUCKET, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD))) {
