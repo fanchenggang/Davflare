@@ -10,10 +10,7 @@ const { execFileSync } = require("node:child_process");
 async function checkNewTabs(context, plugin) {
   await plugin.evaluate(async () => {
     localStorage.setItem("davflare.newTabLayout", "light");
-    const { bookmarksCache } = await chrome.storage.local.get("bookmarksCache");
-    await chrome.storage.local.set({
-      bookmarksCache: { ...bookmarksCache, syncedAt: Date.now() - 120000 },
-    });
+    if (!state.replica?.dirty) throw Error("expected a locally committed bookmark");
   });
   const tabs = await Promise.all([context.newPage(), context.newPage()]);
   const reads = [];
@@ -28,15 +25,22 @@ async function checkNewTabs(context, plugin) {
       await tab.waitForFunction(() => !inflightSync && !state.unavailable);
       assert.equal(await tab.locator("#cards h3").innerText(), "云盘使用指南");
     }));
-    assert.equal(reads.length, 1, "concurrent tabs must share a single remote validation");
+    assert.equal(reads.length, 0, "concurrent tabs must use the same local replica");
+    for (const tab of tabs) assert(await tab.evaluate(() => state.replica.dirty));
     const tab = tabs[0];
     await tab.bringToFront();
     await tab.fill("#search", "使用指南");
     await tab.press("#search", "ArrowDown");
     assert.equal(await tab.evaluate(() => document.activeElement.href), "https://example.org/docs");
-    await Promise.all([tab.waitForRequest(isLibraryRead), tab.click("#libRefresh")]);
-    await tab.waitForFunction(() => !inflightSync && !state.unavailable);
-    assert.equal(reads.length, 2);
+    await tab.click("#libRefresh");
+    await Promise.all(tabs.map(view => view.waitForFunction(() =>
+      !inflightSync && !state.unavailable && state.replica && !state.replica.dirty && !state.replica.error)));
+    assert.equal(reads.length, 0, "explicit refresh must use the background worker");
+    assert.equal(await plugin.evaluate(async () => {
+      const client = DavflareDav.createDavClient(await readLibraryConfig());
+      const remote = await client.getBookmarks();
+      return remote.ok && Bookmarks.parseRemoteLibrary(remote).bookmarks[0]?.title;
+    }), "云盘使用指南");
     console.log("PASS legacy preference, concurrent new tabs, keyboard search and explicit refresh");
   } finally {
     await Promise.all(tabs.map(tab => tab.close()));
@@ -130,6 +134,8 @@ async function run() {
       await plugin.locator("#collectionDialog").waitFor({state:"hidden"});
     }
     if (compat === "old-server") {
+      const synced = await plugin.evaluate(() => DavflareReplica.requestSync(state.scope, true));
+      assert.equal(synced.ok, true, JSON.stringify(synced));
       // Previous releases may already support collections. Check the server
       // independently, then demand the matching UI. Never treat a 5xx as legacy.
       const res = await fetch(BASE + "/api/collections", {
@@ -319,10 +325,15 @@ async function run() {
     const popup=await context.newPage();
     await popup.setViewportSize({width:380,height:590});
     let failure=true;
-    let puts=0;
+    const remotePair = () => worker.evaluate(async () => {
+      const client = DavflareDav.createDavClient(await readLibraryConfig());
+      const remote = await client.getBookmarks();
+      if (!remote.ok || !remote.pair?.revision || !remote.pair.metadata) throw Error("Incomplete remote pair");
+      const saved = Bookmarks.parseRemoteLibrary(remote).bookmarks.filter(b => b.url === "https://example.org/kyoto");
+      return { pair: remote.pair, count: saved.length };
+    });
     await popup.route(BASE+"/**",async route=>{
       const req=route.request();
-      if(req.method()==="PUT") puts++;
       if(failure && req.url()===BASE+"/api/collections" && req.method()==="PATCH"){
         failure=false;
         return route.abort();
@@ -340,13 +351,13 @@ async function run() {
       await popup.click("#saveBtn");
     }
     await popup.waitForSelector("#retryCollection:visible").catch(async err=>{
-      console.log("popup state",failure,puts,await popup.locator("#saveStatus").innerText(),errors);throw err;
+      console.log("popup state",failure,await popup.locator("#saveStatus").innerText(),errors);throw err;
     });
-    const firstWrites=puts;
-    assert(firstWrites>=2);
+    const firstWrite = await remotePair();
+    assert.equal(firstWrite.count, 1);
     await popup.click("#retryCollection");
     await popup.waitForSelector("#retryCollection",{state:"hidden"});
-    assert.equal(puts,firstWrites);
+    assert.deepEqual(await remotePair(), firstWrite, "retry must not rewrite the bookmark pair");
     await popup.close();
     const count=()=>worker.evaluate(async()=> (await DavflareCollections.list(await readLibraryConfig()))[0].count);
     assert.equal(await count(),2);

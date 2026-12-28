@@ -54,6 +54,8 @@ globalThis.DavflareCollections = (() => {
   }
 
   async function add(cfg, target, ids, title) {
+    // The server resolves bookmark IDs in the synced library.
+    await globalThis.DavflareReplica?.ensureSynced(cfg);
     const id = target?.id || crypto.randomUUID(),
       mutationId = crypto.randomUUID();
     const headers = { "Content-Type": "application/json" };

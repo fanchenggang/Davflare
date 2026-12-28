@@ -106,8 +106,94 @@ const { updateBatchBar, toggleSelAll, openBatchMoveDialog, submitBatchMove, open
     });
   }
 
+  async function reviewConflicts() {
+    const scope = state.scope;
+    const row = await DavflareReplica.read(scope);
+    if (!row?.conflict || scope !== state.scope || row.revision !== state.etag) return refresh();
+    const zh = lang === "zh";
+    const dialog = document.createElement("dialog");
+    dialog.className = "importReview";
+    const add = (parent, tag, text = "") => {
+      const child = document.createElement(tag);
+      child.textContent = text;
+      parent.append(child);
+      return child;
+    };
+    add(dialog, "h2", zh ? "选择要保留的版本" : "Choose which version to keep").id = "conflictTitle";
+    dialog.setAttribute("aria-labelledby", "conflictTitle");
+    add(dialog, "p", zh ? "取消后保留两个版本，暂停同步。其他书签将自动合并。" :
+      "Cancel to keep both versions and pause sync. Other bookmarks merge automatically.");
+    const list = add(dialog, "ol");
+    const choices = new Map();
+    const footer = add(dialog, "footer");
+    const cancel = add(footer, "button", t.cancel);
+    cancel.className = "ghost";
+    const apply = add(footer, "button", zh ? "确认合并" : "Merge");
+    apply.className = "primary";
+    apply.disabled = true;
+    const versions = [row.model, row.conflict.incoming].map(m => new Map(m.bookmarks.map(b => [b.id, b])));
+    for (const [i, id] of row.conflict.ids.entries()) {
+      const item = add(list, "li");
+      const local = versions[0].get(id), remote = versions[1].get(id);
+      for (const [side, b, label] of [["local", local, zh ? "本机" : "Local"], ["remote", remote, zh ? "远端" : "Remote"]]) {
+        const line = add(item, "label");
+        const radio = add(line, "input");
+        radio.type = "radio";
+        radio.name = "version-" + i;
+        radio.onchange = () => {
+          choices.set(id, side);
+          apply.disabled = choices.size !== row.conflict.ids.length;
+        };
+        const detail = b ? [b.deleted && (zh ? "回收站" : "Trashed"), b.title, b.url, b.folder,
+          ...b.tags, b.note, b.reading, b.pinned && (zh ? "置顶" : "Pinned"),
+          new Date(b.added).toLocaleString()].filter(Boolean).join(" · ") : (zh ? "已删除" : "Deleted");
+        line.append(" " + label + " · " + detail);
+        if (b?.cover) {
+          const image = add(line, "img");
+          image.src = b.cover;
+          image.width = 80;
+          image.alt = zh ? "封面" : "Cover";
+        }
+        add(item, "br");
+      }
+    }
+    cancel.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    apply.onclick = async () => {
+      apply.disabled = true;
+      if (state.scope !== scope || LibraryTools.scope(await loadConfig()) !== scope) return dialog.close();
+      const ok = await DavflareReplica.resolveConflict(scope, row.conflict.token, row.revision, choices).catch(() => false);
+      dialog.close();
+      if (!ok) showBanner(zh ? "未合并，请重新核对当前版本。" : "Merge failed. Review the current versions again.");
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+  }
+
   function renderSyncInfo() {
     var info = $("syncInfo");
+    const replica = state.replica;
+    const zh = lang === "zh";
+    if ($("replicaStatus")) $("replicaStatus").classList.add("hidden");
+    if (replica?.conflicts) {
+      info.textContent = zh ? "同步暂停" : "Sync paused";
+      showIn("replicaStatus", zh ? `有 ${replica.conflicts} 条书签在两端都有改动，已保留两个版本。` :
+        `${replica.conflicts} bookmarks changed on both sides. Both versions are retained.`,
+        zh ? "核对冲突" : "Review conflicts", reviewConflicts);
+      return;
+    }
+    if (replica?.error) {
+      info.textContent = zh ? "同步失败" : "Sync failed";
+      const message = replica.dirty ? (zh ? "本机修改已保存，后台将重试同步。" : "Changes saved locally. Sync will retry.") :
+        (zh ? "未能检查远端，当前显示本机书签。" : "Could not check the server. Showing local bookmarks.");
+      showIn("replicaStatus", message + " (" + replica.error + ")", t.retry, () => refresh(true));
+      return;
+    }
+    if (replica?.dirty) {
+      info.textContent = zh ? "已存本机，待同步" : "Pending sync";
+      return;
+    }
     if (state.scope === LibraryTools.scope(DavflareLocal.config)) {
       info.textContent = lang === "zh" ? "仅此浏览器" : "This browser only";
     } else if (state.syncedAt) {
@@ -126,7 +212,8 @@ const { updateBatchBar, toggleSelAll, openBatchMoveDialog, submitBatchMove, open
     el.textContent = message;
     el.classList.add("flash");
     setTimeout(function () {
-      el.textContent = before;
+      if (state.replica) renderSyncInfo();
+      else el.textContent = before;
       el.classList.remove("flash");
     }, 2000);
   }

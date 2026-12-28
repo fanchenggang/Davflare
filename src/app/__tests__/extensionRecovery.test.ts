@@ -31,6 +31,9 @@ function setup() {
         version = '"2"';
       }
     }
+    if (side && init.method === "GET" && !(init.headers as Record<string, string>).Range) {
+      return new Response(json, { headers: { etag: "W/" + metaVersion } });
+    }
     return new Response(side ? json : html, {
       headers: { etag: side ? metaVersion : version },
     });

@@ -298,7 +298,7 @@ describe("extension/dav.js getBookmarks", () => {
 });
 
 describe("extension/dav.js putBookmarks", () => {
-  test("creates the folder (tolerating 405), puts html with If-Match, then json", async () => {
+  test("updating an existing library skips MKCOL and conditionally writes HTML before JSON", async () => {
     const { client, calls } = clientWith({}, (url: string, init) => {
       const method = (init.method as string) || "";
       if (method === "MKCOL") return { status: 405 };
@@ -314,14 +314,14 @@ describe("extension/dav.js putBookmarks", () => {
 
     const methods = calls.map((c) => (c.init.method as string) + " " + c.url);
     expect(methods).toEqual([
-      "MKCOL " + DIR,
       "PUT " + DIR + "bookmarks.html",
       "PUT " + DIR + "bookmarks.json",
     ]);
-    const htmlPut = calls[1].init.headers as Record<string, string>;
+    const htmlPut = calls[0].init.headers as Record<string, string>;
     expect(htmlPut["If-Match"]).toBe('"etag-1"');
     expect(htmlPut["Content-Type"]).toContain("text/html");
-    expect(calls[1].init.body).toBe("<DL><p></DL><p>");
+    expect(calls[0].init.body).toBe("<DL><p></DL><p>");
+    expect(calls[1].init.headers).toMatchObject({ "If-Match": '"meta"' });
   });
 
   test("no etag means no If-Match precondition", async () => {
@@ -557,8 +557,8 @@ describe("extension/dav.js large-library helpers (#68/#69)", () => {
   });
 });
 
-describe("bookmark HTML behind a transforming proxy", () => {
-  test("reads the complete byte range, then uses that HTML validator on update", async () => {
+describe("bookmark files behind a transforming proxy", () => {
+  test("uses both original validators when compression weakens the JSON ETag", async () => {
     const calls: MockCall[] = [];
     const client = DavflareDav.createDavClient({
       instanceUrl: "https://drive.example",
@@ -566,7 +566,12 @@ describe("bookmark HTML behind a transforming proxy", () => {
         calls.push({ url, init });
         const headers = init.headers as Record<string, string>;
         if (init.method !== "GET") return new Response(null, { status: 204 });
-        if (url.endsWith(".json")) return new Response('{"bookmarks":[]}', { headers: { etag: '"json"' } });
+        if (url.endsWith(".json")) {
+          const json = '{"bookmarks":[]}';
+          return headers.Range ? new Response(json, {
+            status: 206, headers: { "Content-Range": "bytes 0-15/16", etag: '"json"' },
+          }) : new Response(json, { headers: { etag: 'W/"json"' } });
+        }
         if (!headers.Range) return new Response("书签");
         return new Response("书签", {
           status: 206,
@@ -577,12 +582,43 @@ describe("bookmark HTML behind a transforming proxy", () => {
     const read = await client.getBookmarks();
     expect(read).toMatchObject({ ok: true, etag: '"original"', html: "书签" });
     expect((calls[0].init.headers as Record<string, string>).Range).toBe("bytes=0-");
-    expect((calls[1].init.headers as Record<string, string>).Range).toBeUndefined();
-    await client.putBookmarks({ html: "updated", etag: read.etag });
-    const put = calls.find(c => c.init.method === "PUT")!;
-    const headers = put.init.headers as Record<string, string>;
-    expect(headers["If-Match"]).toBe('"original"');
-    expect(headers["If-None-Match"]).toBeUndefined();
+    expect((calls[1].init.headers as Record<string, string>).Range).toBe("bytes=0-");
+    expect(read.pair).toMatchObject({ html: '"original"', metadata: '"json"' });
+    const saved = await client.putBookmarks({ html: "updated", json: read.jsonText, etag: read.etag, pair: read.pair });
+    expect(saved).toMatchObject({ ok: true, jsonSaved: true });
+    const puts = calls.filter(c => c.init.method === "PUT");
+    expect(puts.map(c => new Headers(c.init.headers).get("If-Match"))).toEqual(['"original"', '"json"']);
+    expect(puts.every(c => !new Headers(c.init.headers).has("If-None-Match"))).toBe(true);
+  });
+
+  test("rejects a truncated JSON range even if its prefix is valid JSON", async () => {
+    const client = DavflareDav.createDavClient({
+      instanceUrl: "https://drive.example",
+      fetchImpl: async (url: string) => url.endsWith(".json")
+        ? new Response('{"bookmarks":[]}', { status: 206, headers: { "Content-Range": "bytes 0-16/17" } })
+        : new Response("<DL></DL>", { headers: { etag: '"h"' } }),
+    });
+    expect(await client.getBookmarks()).toMatchObject({ ok: false });
+  });
+
+  test("retries JSON on 416 without dropping its cache condition", async () => {
+    const { client, calls } = clientWith({}, (url, init) => {
+      if (url.endsWith(".json") && (init.headers as Record<string, string>).Range) return { status: 416 };
+      return { status: 304 };
+    });
+    const pair = { html: '"h"', metadata: '"m"' };
+    expect(await client.getBookmarks({ ifNoneMatch: pair.html, pair })).toMatchObject({ notModified: true });
+    expect(calls[2].init.headers).toMatchObject({ "If-None-Match": pair.metadata });
+    expect(calls[2].init.headers).not.toHaveProperty("Range");
+  });
+
+  test("a server ignoring Range and returning weak metadata still cannot be overwritten", async () => {
+    const { client, calls } = clientWith({}, url => url.endsWith(".json")
+      ? { status: 200, body: '{"bookmarks":[]}', etag: 'W/"m"' }
+      : { status: 200, body: "<DL></DL>", etag: '"h"' });
+    const read = await client.getBookmarks();
+    expect(await client.putBookmarks({ ...read, json: read.jsonText })).toMatchObject({ ok: false, kind: "conflict" });
+    expect(calls.every(c => c.init.method === "GET")).toBe(true);
   });
 
   test.each(["bytes 1-3/4", "bytes 0-2/10", "bytes 0-4/5", ""])(

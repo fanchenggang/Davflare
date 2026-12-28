@@ -86,7 +86,7 @@ var DavflareQuickSave = (function () {
       // Fast path: PUT against the cached etag (If-Match). Conflict → re-GET.
       if (cachedEtag) {
         var putCached = await client.putBookmarks({
-          html: Bookmarks.serializeHtml(early.model),
+          html: client.localFirst ? undefined : Bookmarks.serializeHtml(early.model),
           json: Bookmarks.modelToJsonText(early.model),
           etag: cachedEtag, pair: cache.pair,
         });
@@ -136,7 +136,7 @@ var DavflareQuickSave = (function () {
       }
 
       var put = await client.putBookmarks({
-        html: Bookmarks.serializeHtml(add.model),
+        html: client.localFirst ? undefined : Bookmarks.serializeHtml(add.model),
         json: Bookmarks.modelToJsonText(add.model),
         etag: res.etag || null, pair: res.pair,
       });

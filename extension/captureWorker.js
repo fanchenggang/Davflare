@@ -7,7 +7,7 @@ var CaptureWorker = (() => {
       Bookmarks.urlKey(msg.url) !== Bookmarks.urlKey(msg.before.url)
     )
       return { ok: false, kind: "conflict" };
-    const client = DavflareDav.createDavClient(cfg);
+    const client = DavflareReplica.client(cfg);
     const res = await client.getBookmarks();
     if (!res.ok) return res;
     const model = Bookmarks.parseRemoteLibrary(res);
@@ -20,7 +20,7 @@ var CaptureWorker = (() => {
     );
     if (!next || !res.etag) return { ok: false, kind: "conflict" };
     const put = await client.putBookmarks({
-      html: Bookmarks.serializeHtml(next),
+      html: client.localFirst ? undefined : Bookmarks.serializeHtml(next),
       json: Bookmarks.modelToJsonText(next),
       etag: res.etag, pair: res.pair,
     });
@@ -52,7 +52,7 @@ var CaptureWorker = (() => {
       if (LibraryTools.scope(await loadConfig()) !== scope) return;
       const result = await DavflareQuickSave.saveBookmark(
         {
-          client: DavflareDav.createDavClient(cfg),
+          client: DavflareReplica.client(cfg),
           Bookmarks,
           readCache: async () => null,
           writeCache: async (model, etag, pair) => {
@@ -125,7 +125,7 @@ var CaptureWorker = (() => {
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
-      (area === "local" && (changes.localTrial || changes.trialRevision || changes.bookmarksCache || changes.driveAccount || changes.webdavAccount)) ||
+      (area === "local" && (changes.localTrial || changes.trialRevision || changes.davflareRevision || changes.bookmarksCache || changes.driveAccount || changes.webdavAccount)) ||
       (area === "sync" && (changes.instanceUrl || changes.bookmarkPath))
     ) {
       keys = null;

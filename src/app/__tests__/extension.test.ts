@@ -73,6 +73,7 @@ describe("Davflare Chrome extension / unpacked source", () => {
     expect(Object.prototype.hasOwnProperty.call(manifest, "options_ui")).toBe(false);
     expect(manifest.permissions).toEqual([
       "storage",
+      "alarms",
       "activeTab",
       "contextMenus",
       "favicon",

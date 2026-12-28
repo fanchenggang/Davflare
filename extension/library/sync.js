@@ -66,7 +66,7 @@ const { refresh, persist } = (() => {
         if (!confirm(lang==="zh"?"放弃本机待同步版本？":"Discard the pending local version?")) return;
         const {cfg, client}=await makeClient();
         if (scope !== LibraryTools.scope(cfg) || state.scope !== scope) return;
-        const latest=await client.getBookmarks();
+        const latest=await (client.readForRecovery || client.getBookmarks)();
         if (!latest.ok || !latest.etag) return showRecovery(saved, stored, true);
         await client.forgetPending(saved);
         state.pending=null;
@@ -101,11 +101,11 @@ const { refresh, persist } = (() => {
       const scope=LibraryTools.scope(made.cfg);
       if(scope!==state.scope){
         Studio.setScope(scope);
-        state.scope=scope;globalThis.updateCollectionScope?.().catch(()=>{});state.pending=null;state.etag=null;state.pair=undefined;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
+        state.replica=null;state.scope=scope;globalThis.updateCollectionScope?.().catch(()=>{});state.pending=null;state.etag=null;state.pair=undefined;state.syncedAt=0;state.model=Bookmarks.emptyModel();clearSelection();cancelPendingUndo();
       }
       // Only coalesce remote extension startup. Manual refresh, recovery,
       // local IndexedDB and the Web library keep their own consistency rules.
-      const reuse = opening && !forceIcons && !globalThis.driveLibrary &&
+      const reuse = !made.client.localFirst && opening && !forceIcons && !globalThis.driveLibrary &&
         made.cfg.instanceUrl !== DavflareLocal.url;
       const read = () => readLibrary(made, scope, opening, forceIcons, reuse);
       if (reuse && navigator.locks) {
@@ -126,6 +126,9 @@ const { refresh, persist } = (() => {
   async function readLibrary(made, scope, opening, forceIcons, reuse) {
     if (scope !== state.scope) return;
     const initial = globalThis.driveLibrary?.takeInitial();
+    if (made.client.localFirst && forceIcons === true) {
+      await DavflareReplica.requestSync(scope, true).catch(() => {});
+    }
     const pending = state.pending || await made.client.pendingWrite();
     if (scope !== state.scope) return;
     if (pending) {
@@ -177,9 +180,11 @@ const { refresh, persist } = (() => {
       return;
     }
     state.unavailable = false;
+    state.replica = res.replica;
+    if (state.replica) state.syncedAt = state.replica.syncedAt;
     if (res.notModified) {
       // A validated pair is fresh too. Publish before releasing the lock.
-      if (!globalThis.driveLibrary && made.cfg.instanceUrl !== DavflareLocal.url) {
+      if (!state.replica && !globalThis.driveLibrary && made.cfg.instanceUrl !== DavflareLocal.url) {
         await markCacheValidated(scope);
         if (scope !== state.scope) return;
       }
@@ -193,7 +198,7 @@ const { refresh, persist } = (() => {
     state.model = Bookmarks.parseRemoteLibrary(res);
     state.etag = res.etag; state.pair = res.pair;
     state.bytes = (res.html || "").length + (res.jsonText || "").length;
-    state.syncedAt = Date.now();
+    state.syncedAt = state.replica?.syncedAt ?? Date.now();
     await saveCache();
     if (scope !== state.scope) return;
     hideBanner();
@@ -216,7 +221,7 @@ const { refresh, persist } = (() => {
       const pending = state.pending || await made.client.pendingWrite();
       if (pending) { showRecovery(pending, !state.pendingVolatile); return false; }
       var put = await made.client.putBookmarks({
-        html: Bookmarks.serializeHtml(state.model),
+        html: made.client.localFirst ? undefined : Bookmarks.serializeHtml(state.model),
         json: Bookmarks.modelToJsonText(state.model),
         etag: state.etag, pair: state.pair,
       });
@@ -227,9 +232,10 @@ const { refresh, persist } = (() => {
         return false;
       }
       if (put.ok) {
+        state.replica = put.replica;
         state.etag = put.etag || null; state.pair = put.pair;
         state.bytes = computeBytes();
-        state.syncedAt = Date.now();
+        state.syncedAt = state.replica?.syncedAt ?? Date.now();
         saveCache();
         SiteIcons.sync(made);
         hideBanner();
@@ -240,7 +246,9 @@ const { refresh, persist } = (() => {
         state.etag=null;
         writingLibrary = false;
         await refresh();
-        showBanner(t.errConflict);
+        showBanner(made.client.localFirst
+          ? (lang === "zh" ? "本机书签已更新，请核对后重试。" : "Local bookmarks changed. Review and retry.")
+          : t.errConflict);
         return false;
       }
       showBanner(errorText(put.kind), t.openSettings, openSettings);

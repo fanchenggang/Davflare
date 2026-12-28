@@ -292,7 +292,17 @@ var DavflareDav = (function () {
       return { ok: false, kind: mapStatusKind(res.status), status: res.status };
     }
 
-    // A sidecar changed independently of this HTML must not be silently replaced.
+    // Compressed JSON can have a weak ETag even when the origin has a strong
+    // one. Read the full range as for HTML. send() validates every 206 body.
+    async function getMetadata(etag) {
+      const headers = etag ? { "If-None-Match": etag } : {};
+      const res = await request("GET", dir + JSON_PATH, {
+        headers: { ...headers, Range: "bytes=0-" },
+      });
+      if (res.status === 416) return request("GET", dir + JSON_PATH, { headers });
+      return res;
+    }
+
     // Pair travels with the model, including across popup / worker restarts.
     /**
      * Load the bookmark library. Fetches html + json in parallel (#69).
@@ -313,9 +323,7 @@ var DavflareDav = (function () {
         });
       const cached = options.pair?.html === options.ifNoneMatch ? options.pair : undefined;
       const metaTag = etagForIfMatch(cached?.metadata);
-      const jsonPromise = request("GET", dir + JSON_PATH, {
-        headers: metaTag ? { "If-None-Match": metaTag } : {},
-      });
+      const jsonPromise = getMetadata(metaTag);
       let [html, jres] = await Promise.all([htmlPromise, jsonPromise]);
       if (!html.ok) return html;
       if (html.notModified && cached &&
@@ -332,8 +340,9 @@ var DavflareDav = (function () {
       }
       // Only a 404 denotes an absent sidecar. Never turn a 204 or a
       // transformed response into an empty library that can overwrite metadata.
-      if (jres.status !== 404 && jres.status !== 200) return { ok:false, kind:"invalidMetadata" };
-      var jsonText = jres.status === 200 ? jres.text : null;
+      if (jres.status !== 404 && jres.status !== 200 && jres.status !== 206)
+        return { ok: false, kind: "invalidMetadata" };
+      var jsonText = jres.status === 404 ? null : jres.text;
       const marker = codec.revisionOf(html.text);
       if (marker && !jsonText) return { ok: false, kind: "conflict" };
       if (jsonText !== null) {
@@ -389,7 +398,7 @@ var DavflareDav = (function () {
     async function retryMetadata(saved) {
       // Read the sidecar first, then validate the paired HTML immediately before
       // the conditional PUT. Never replay an entire stale HTML document.
-      const meta = await request("GET", dir + JSON_PATH);
+      const meta = await getMetadata();
       if (!meta.ok && meta.status !== 404) return { ok: false, kind: meta.kind };
       const html = await getFile(HTML_PATH, { headers: { Range: "bytes=0-" } });
       if (!html.ok) return html;
@@ -431,21 +440,31 @@ var DavflareDav = (function () {
         // Legacy cached models lack a metadata validator. Reload before mutating HTML.
         return { ok: false, kind: "conflict" };
       }
-      var mk = await ensureDir();
-      if (!mk.ok) return mk;
-
       var headers = { "Content-Type": "text/html; charset=utf-8" };
       var match = etagForIfMatch(payload.etag);
-      if (match) headers["If-Match"] = match;
-      // A metadata-only edit must also change the HTML validator. Without
-      // this marker, two devices editing tags can both pass If-Match.
-      if(!match) headers["If-None-Match"]="*";
+      // An existing file already has a parent. Never recreate a deleted
+      // directory on an update — the conditional PUT must fail in that case.
+      if (match) {
+        headers["If-Match"] = match;
+      } else {
+        var mk = await ensureDir();
+        if (!mk.ok) return mk;
+        headers["If-None-Match"] = "*";
+      }
       var body = String(payload.html || "");
       let json = payload.json;
+      let revision;
       if (body.startsWith("<!DOCTYPE NETSCAPE-Bookmark-file-1>") && json) {
-        const encoded = codec.encodePair(body, json);
-        json = encoded.json;
-        body = encoded.html;
+        // The background synchronizer journals this exact pair before PUT.
+        if (payload.revision && codec.revisionOf(body) === payload.revision &&
+            JSON.parse(json).davflareRevision === payload.revision) {
+          revision = payload.revision;
+        } else {
+          const encoded = codec.encodePair(body, json);
+          json = encoded.json;
+          body = encoded.html;
+          revision = encoded.revision;
+        }
       }
       var res = await request("PUT", dir + HTML_PATH, {
         body: body,
@@ -469,10 +488,10 @@ var DavflareDav = (function () {
         jsonSaved = jres.ok;
         if (jsonSaved && res.etag) nextPair = { html: res.etag,
           metadata: etagForIfMatch(jres.etag) || undefined,
-          revision: json !== payload.json ? JSON.parse(json).davflareRevision : undefined };
+          revision };
       }
-      if (!jsonSaved && json && json !== payload.json) {
-        const pending = { revision: JSON.parse(json).davflareRevision, json, etag: res.etag, previousMetadata };
+      if (!jsonSaved && revision) {
+        const pending = { revision, json, etag: res.etag, previousMetadata };
         const stored = await rememberPending(pending);
         return { ok: true, jsonSaved: false, etag: res.etag, pending, stored };
       }

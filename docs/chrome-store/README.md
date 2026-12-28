@@ -54,6 +54,7 @@ Make a user-controlled bookmark library available on the new tab page so users c
 | Permission | English text for the dashboard |
 | --- | --- |
 | storage | Cache bookmarks, queue pending saves, retain encrypted server credentials locally, and sync preferences such as the endpoint, directory and filter presets through Chrome. |
+| alarms | Schedule a background sync after bookmark changes, retry failed uploads and periodically check the user's configured bookmark server while the popup is closed. |
 | activeTab | Read the current page after a user gesture to save or clip it and capture a visible cover on request. |
 | contextMenus | Offer user-initiated actions to save a page, link, selection or image URL to the library. |
 | favicon | Display site icons from Chrome’s local favicon service next to saved links. |

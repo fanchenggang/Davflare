@@ -6,7 +6,7 @@ importScripts("url.js", "bookmarks.js", "dav.js", "quickSave.js", "edgePerms.js"
 var MENU_SAVE = "davflare-save-page";
 var MENU_SAVE_LINK = "davflare-save-link";
 var MENU_MODE = "davflare-toggle-mode";
-importScripts("credentials.js", "libraryTools.js", "clips.js", "localLibrary.js");
+importScripts("credentials.js", "libraryTools.js", "clips.js", "localLibrary.js", "replica.js");
 var CACHE_KEY = "bookmarksCache";
 
 /* Edge panel (round 4): one dynamic content-script registration whose
@@ -157,6 +157,7 @@ async function loadConfig() { return readLibraryConfig(); }
 async function readBookmarksCache(cfg) {
   cfg = cfg || await loadConfig();
   if (cfg.instanceUrl === DavflareLocal.url) return DavflareLocal.readCache();
+  if (DavflareReplica.enabled(cfg)) return DavflareReplica.readCache(cfg);
   var stored = await chrome.storage.local.get([CACHE_KEY]);
   var cache = stored && stored[CACHE_KEY];
   if (!cache || !cache.model || cache.scope!==LibraryTools.scope(cfg)) return null;
@@ -165,7 +166,7 @@ async function readBookmarksCache(cfg) {
 
 async function writeBookmarksCache(model, etag, pair, cfg) {
   cfg = cfg || await loadConfig();
-  if (cfg.instanceUrl === DavflareLocal.url) return;
+  if (cfg.instanceUrl === DavflareLocal.url || DavflareReplica.enabled(cfg)) return;
   // Best-effort like the popup (#73): large libraries can exceed storage
   // quota; never throw into savePage and abort the WebDAV write.
   try {
@@ -228,7 +229,7 @@ async function performSave(title, url, extra) {
   }
   const result=await DavflareQuickSave.saveBookmark(
     {
-      client: DavflareDav.createDavClient(cfg),
+      client: DavflareReplica.client(cfg),
       Bookmarks: Bookmarks,
       readCache: () => readBookmarksCache(cfg),
       writeCache:async(model,etag,pair)=>{if(LibraryTools.scope(cfg)===LibraryTools.scope(await loadConfig()))await writeBookmarksCache(model,etag,pair,cfg)},
@@ -1006,3 +1007,4 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 });
 
 importScripts("captureWorker.js");
+DavflareReplica.start();

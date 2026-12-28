@@ -36,7 +36,7 @@ function browser() {
     return tail;
   }) };
   const client = {
-    getBookmarks: vi.fn(async () => ({ ok: true, etag: "e1", model: { bookmarks: ["remote"] } })),
+    getBookmarks: vi.fn(async () => ({ ok: true, etag: "e1", pair: { html: "e1", metadata: "e2" }, model: { bookmarks: ["remote"] } })),
     pendingWrite: vi.fn(async (): Promise<null | {json:string}> => null),
   };
   function tab(instanceUrl = "remote") {
@@ -77,6 +77,18 @@ test("two cold opens share one read, while explicit refresh bypasses a fresh cac
   expect(client.getBookmarks).toHaveBeenCalledTimes(2);
 });
 
+test("a fresh cache that lost the JSON validator must revalidate before edits", async () => {
+  const { tab, client, local } = browser();
+  local.get.mockResolvedValue({ bookmarksCache: {
+    scope: "remote", model: { bookmarks: ["cached"] }, syncedAt: Date.now(),
+    etag: "e1", pair: { html: "e1" },
+  } });
+  const view = tab();
+  await view.refresh();
+  expect(client.getBookmarks).toHaveBeenCalledTimes(1);
+  expect(view.state).toMatchObject({ readOnly: false, pair: { metadata: "e2" } });
+});
+
 test("expired cache revalidates once even when the pair is unchanged", async () => {
   const { tab, client, local } = browser();
   local.get.mockResolvedValue({ bookmarksCache: {
@@ -109,7 +121,7 @@ test("pending changes override fresh cache, different libraries and local trials
 test("a late 304 does not replace a newer cache written by the popup", async () => {
   const { tab, client, local } = browser();
   const old = { scope: "remote", model: { bookmarks: ["before"] }, syncedAt: Date.now() - 61000, etag: "old" };
-  const latest = { ...old, model: { bookmarks: ["after"] }, syncedAt: Date.now(), etag: "new" };
+  const latest = { ...old, model: { bookmarks: ["after"] }, syncedAt: Date.now(), etag: "new", pair: { html: "new", metadata: null } };
   local.get.mockResolvedValueOnce({ bookmarksCache: old }).mockResolvedValue({ bookmarksCache: latest });
   client.getBookmarks.mockResolvedValueOnce({ ok: true, notModified: true } as any);
   await tab().refresh();

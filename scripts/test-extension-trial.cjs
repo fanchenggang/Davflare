@@ -181,6 +181,9 @@ async function main() {
     await page.click("#importTrialBtn");
     await page.click(".importReview .primary");
     await page.waitForSelector("#importStatus.ok");
+    assert.equal(writes, 0, "the import should commit locally before uploading");
+    const sync = await page.evaluate(() => DavflareReplica.requestSync(state.scope, true));
+    assert.equal(sync.ok, true, JSON.stringify(sync));
     assert.equal(writes, 2);
     const rows = JSON.parse(files["bookmarks.json"]).bookmarks;
     assert.deepEqual(rows.map(b => b.title).sort(), ["Local link", "Native import", "Server title"]);

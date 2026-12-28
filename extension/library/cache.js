@@ -7,12 +7,12 @@ const { loadConfig, makeClient, saveCache, markCacheValidated, renderFromCache, 
 
   function makeClient() {
     return loadConfig().then(function (cfg) {
-      return { cfg: cfg, client: DavflareDav.createDavClient(cfg) };
+      return { cfg: cfg, client: globalThis.DavflareReplica?.client(cfg) || DavflareDav.createDavClient(cfg) };
     });
   }
 
   function saveCache() {
-    if (state.scope === LibraryTools.scope(DavflareLocal.config)) return;
+    if (state.replica || state.scope === LibraryTools.scope(DavflareLocal.config)) return;
     var payload = {};
     payload[CACHE_KEY] = {
       scope: state.scope,
@@ -58,18 +58,28 @@ const { loadConfig, makeClient, saveCache, markCacheValidated, renderFromCache, 
     state.syncedAt = cache.syncedAt;
     state.bytes = cache.bytes || 0;
     renderAll();
+    // An absent JSON file (null) is safe to create. A missing validator
+    // (undefined) from an older read needs a fresh pair before editing.
+    if (cache.etag && cache.pair?.metadata === undefined) return false;
     const age = Date.now() - cache.syncedAt;
     return age >= 0 && age < 60_000;
   }
 
-  /* ---------- live updates from other contexts (#77) ----------
-   * popup / 右键快藏成功后会把最新 model+etag 写进 bookmarksCache（storage
-   * 是两端共享的唯一通道）。库页面若已打开，靠 onChanged 把新收藏即时并入
-   * 列表与搜索结果，不再需要整页刷新；写入失败（quota）时由工具栏的
-   * 刷新按钮兜底。 */
-  let trialRevision;
+  // A small notification invalidates open views. Never broadcast the library.
+  let trialRevision, replicaRevision;
   function flushTrialRevision() {
-    if (inflightSync || !trialRevision) return;
+    if (inflightSync) return;
+    if (replicaRevision) {
+      const next = replicaRevision;
+      replicaRevision = null;
+      if (next.scope === state.scope) {
+        if (next.revision !== state.etag) return refresh();
+        state.replica = next;
+        state.syncedAt = next.syncedAt;
+        renderSyncInfo();
+      }
+    }
+    if (!trialRevision) return;
     const revision = trialRevision;
     trialRevision = null;
     if (revision !== state.etag && state.scope === LibraryTools.scope(DavflareLocal.config)) refresh();
@@ -85,6 +95,11 @@ const { loadConfig, makeClient, saveCache, markCacheValidated, renderFromCache, 
       flushTrialRevision();
       return;
     }
+    if (changes.davflareRevision?.newValue?.scope === state.scope) {
+      replicaRevision = changes.davflareRevision.newValue;
+      flushTrialRevision();
+    }
+    if (state.replica) return;
     var change = changes[CACHE_KEY];
     if (!change || !change.newValue || !change.newValue.model) return;
     if(change.newValue.scope===state.scope)applyExternalCache(change.newValue);

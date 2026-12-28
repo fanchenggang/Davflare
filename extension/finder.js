@@ -21,7 +21,7 @@
   const cfg = await readLibraryConfig();
   const cache = cfg.instanceUrl === DavflareLocal.url
     ? await DavflareLocal.readCache()
-    : (await chrome.storage.local.get(["bookmarksCache"])).bookmarksCache;
+    : await DavflareReplica.readCache(cfg);
   const items = cache?.scope === LibraryTools.scope(cfg) ? cache.model.bookmarks : [];
   function render() {
     results.replaceChildren();

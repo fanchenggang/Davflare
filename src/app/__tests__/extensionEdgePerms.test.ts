@@ -70,6 +70,7 @@ function loadBackground(opts: { instanceUrl?: string; granted?: string[]; newtab
     getManifest: () => ({ version: "test", chrome_url_overrides: opts.newtab ? { newtab: "bookmarks.html" } : undefined }),
   };
   const chrome = {
+    alarms: { onAlarm: event(), create: vi.fn(async () => {}) },
     storage: {
       local: {
         get: get(local),

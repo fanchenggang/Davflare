@@ -7,8 +7,7 @@
  * page (bookmarks.html) and its settings view. The right-click quick-save in
  * background.js keeps working for one-click saves without the dialog.
  *
- * #69: open from bookmarksCache first (≤2–3s to actionable), then soft-sync
- * with a conditional GET so large libraries do not block the Save button.
+ * Remote libraries save to IndexedDB first. The worker owns the paired upload.
  */
 
 var LAST_FOLDER_KEY = "popupLastFolder";
@@ -240,7 +239,7 @@ function setSaveEnabled(enabled, label) {
 }
 
 function writeCache(model, etag, pair) {
-  if (state.scope === LibraryTools.scope(DavflareLocal.config)) return;
+  if (state.replica || state.scope === LibraryTools.scope(DavflareLocal.config)) return;
   var normalized = Bookmarks.normalizeModel(model);
   var payload = {};
   payload[CACHE_KEY] = {
@@ -332,7 +331,7 @@ async function loadModel(opts) {
   state.ready = false;
   setSaveEnabled(false, state.t.save);
   if (options.prefillTitle) setStatus(state.t.loading);
-  var client = DavflareDav.createDavClient(options.cfg);
+  var client = globalThis.DavflareReplica?.client(options.cfg) || DavflareDav.createDavClient(options.cfg);
   var res = await client.getBookmarks();
   if (!res.ok) {
     if(["network","timeout"].includes(res.kind)&&!state.model){
@@ -345,6 +344,8 @@ async function loadModel(opts) {
     });
     return;
   }
+  state.replica = res.replica;
+  state.offline = false;
   var model = parseRemoteLibrary(res);
   writeCache(model, res.etag || null, res.pair);
   await applyLoadedModel(model, res.etag || null, { ...options, pair: res.pair });
@@ -424,7 +425,7 @@ async function saveCurrent(event, remove=false) {
   }
   state.exists=!remove;state.trashed=remove;
   const label=existing&&!remove?(state.lang==="zh"?"已更新书签":"Bookmark updated"):remove?(state.lang==="zh"?"已移至回收站":"Trashed"):added?.restored?state.t.restored:state.t.saved;
-  setStatus(label,"ok");setSaveEnabled(false,label);updateViewBtn();
+  setStatus(state.replica ? (state.lang==="zh"?"已存本机，待同步":"Saved locally · sync pending") : label,"ok");setSaveEnabled(false,label);updateViewBtn();
   $("removeSave").hidden=true;$("undoSave").hidden=false;
   $("undoSave").onclick=async()=>{
     $("undoSave").disabled=true;
@@ -457,8 +458,11 @@ async function saveCurrent(event, remove=false) {
 
 async function writeChange(cfg,next){
   state.ready=false;$("removeSave").disabled=true;setSaveEnabled(false,state.t.saving);state.lastFailure="";
-  const client=DavflareDav.createDavClient(cfg);
-  const put=await client.putBookmarks({html:Bookmarks.serializeHtml(next),json:Bookmarks.modelToJsonText(next),etag:state.etag,pair:state.pair});
+  const client=globalThis.DavflareReplica?.client(cfg) || DavflareDav.createDavClient(cfg);
+  const put=await client.putBookmarks({
+    html:client.localFirst ? undefined : Bookmarks.serializeHtml(next),
+    json:Bookmarks.modelToJsonText(next),etag:state.etag,pair:state.pair,
+  });
   if(!put.ok||put.jsonSaved===false){
     state.lastFailure=put.kind;
     if(put.kind==="conflict" && !put.pending && !state.existing && !state.trashed && !$("undoSave").disabled){
@@ -495,7 +499,10 @@ async function writeChange(cfg,next){
     }
     return false;
   }
-  state.model=next;state.etag=put.etag||null;state.pair=put.pair;writeCache(next,state.etag,put.pair);return true;
+  state.model=next;state.etag=put.etag||null;state.pair=put.pair;
+  state.replica=put.replica;
+  writeCache(next,state.etag,put.pair);
+  return true;
 }
 
 function renderHeader() {
@@ -720,6 +727,9 @@ async function init() {
     }).catch(()=>{});
   }
   if(navigator.onLine) chrome.runtime.sendMessage({type:"flush-bookmarks"}).catch(()=>{});
+  if (globalThis.DavflareReplica?.enabled(cfg)) {
+    return loadModel({ cfg, prefillTitle: true, prefillFolder: true });
+  }
   // Cache-first (#69): enable Save from local library, then soft-sync.
   var stored = await chrome.storage.local.get([CACHE_KEY]);
   var cache = stored && stored[CACHE_KEY];
