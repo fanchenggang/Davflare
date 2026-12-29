@@ -57,6 +57,7 @@ export type ExplorerSection =
   | "trash"
   | "sites"
   | "images"
+  | "iconSubscriptions"
   | "settings"
   | "setup"
   | "mcp";
@@ -318,6 +319,11 @@ function ExplorerBar({
             {flags.imageHost && (
               <ToggleButton value="images" aria-label={strings.imagesSection}>
                 {strings.imagesSection}
+              </ToggleButton>
+            )}
+            {flags.imageHost && (
+              <ToggleButton value="iconSubscriptions" aria-label={strings.iconSubscriptionsTitle}>
+                {strings.iconSubscriptionsTitle}
               </ToggleButton>
             )}
             <ToggleButton value="trash" aria-label={strings.trash}>

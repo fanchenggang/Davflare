@@ -260,6 +260,8 @@ const entries: Record<string, DictionaryEntry> = {
   loadConfigFailed: { zh: "读取配置失败", en: "Failed to load config" },
   saveConfigFailed: { zh: "保存配置失败", en: "Failed to save config" },
   imagesSection: { zh: "图床", en: "Images" },
+  iconSubscriptionsTitle: { zh: "JSON 订阅库", en: "JSON icon libraries" },
+  renameImageFailed: { zh: "图片重命名失败", en: "Failed to rename image" },
   imagesTitle: { zh: "图床", en: "Image host" },
   imagesHint: {
     zh: "拖放或 Ctrl/Cmd+V 粘贴截图上传。公开地址只在站点域名：https://<SITES_HOST>/i/{id}",

@@ -17,6 +17,7 @@ import {
   ShareOutlined,
   Language,
   ImageOutlined,
+  CollectionsBookmarkOutlined,
   DeleteOutline,
   SettingsOutlined,
   PushPinOutlined,
@@ -48,7 +49,7 @@ export default function WorkspaceNavigation({
   const { flags, config } = useFeatures();
   const { items, remove } = useFolderShortcuts();
   type Link = {
-    kind: "home" | "bookmarks" | "collections" | "folder" | "shares" | "trash" | "sites" | "images" | "mounts";
+    kind: "home" | "bookmarks" | "collections" | "folder" | "shares" | "trash" | "sites" | "images" | "iconSubscriptions" | "mounts";
     label: string;
     icon: JSX.Element;
   };
@@ -64,8 +65,10 @@ export default function WorkspaceNavigation({
   const apps: Link[] = [];
   if (flags.sites)
     apps.push({ kind: "sites", label: strings.sitesSection, icon: <Language /> });
-  if (flags.imageHost)
+  if (flags.imageHost) {
     apps.push({ kind: "images", label: strings.imagesSection, icon: <ImageOutlined /> });
+    apps.push({ kind: "iconSubscriptions", label: strings.iconSubscriptionsTitle, icon: <CollectionsBookmarkOutlined /> });
+  }
   return (
     <Box
       component="nav"

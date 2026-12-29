@@ -1,4 +1,6 @@
 {
+  "iconSubscriptionsTitle": "JSON アイコンライブラリ",
+  "renameImageFailed": "画像の名前変更に失敗しました",
   "aiOrganize": "AI で整理",
   "aiFilesLimit": "通常のファイルを1～50件選択してください。フォルダーと公開済みサイトは対象外です。",
   "sessionOnly": "このセッションのみ（最長 12 時間）",
