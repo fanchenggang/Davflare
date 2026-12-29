@@ -90,6 +90,7 @@ const McpPlaygroundView = lazy(() => import("./McpPlaygroundView"));
 const TrashView = lazy(() => import("./TrashView"));
 const SitesView = lazy(() => import("./SitesView"));
 const ImagesView = lazy(() => import("./ImagesView"));
+const IconSubscriptionsView = lazy(() => import("./IconSubscriptionsView"));
 
 function SectionLoading() {
   return (
@@ -209,6 +210,7 @@ function Main({
     route.kind === "trash" ||
     route.kind === "sites" ||
     route.kind === "images" ||
+    route.kind === "iconSubscriptions" ||
     route.kind === "settings" ||
     route.kind === "setup" ||
     route.kind === "mcp"
@@ -687,7 +689,7 @@ function Main({
           <ExplorerBar
             onWorkspace={() => navigate({ kind: "home" })}
             onLibrary={() => setLibraryOpen(true)}
-            showSections={compactNavigation}
+            showSections={compactNavigation && route.kind !== "iconSubscriptions"}
             onOpenShortcut={async (item) => {
               try {
                 await fetchPath(item.path);
@@ -819,6 +821,11 @@ function Main({
               onGoFiles={() => navigate({ kind: "folder", path: lastFolderPath.current })}
             />
           </Suspense>
+        </Box>
+      )}
+      {route.kind === "iconSubscriptions" && flags.imageHost && (
+        <Box onScroll={handleContentScroll} sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", pb: { xs: 8, sm: 0 } }}>
+          <Suspense fallback={<SectionLoading />}><IconSubscriptionsView onNotify={onNotify} /></Suspense>
         </Box>
       )}
       {route.kind === "settings" && (

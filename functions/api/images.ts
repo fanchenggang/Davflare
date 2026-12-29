@@ -198,6 +198,32 @@ export const onRequestPost: Handler<ImagesEnv> = async (context) => {
   );
 };
 
+export const onRequestPatch: Handler<ImagesEnv> = async (context) => {
+  context = storageContext(context);
+  const { request, env } = context;
+  if (!(await isSessionOrKeyAuthorized(request, env.BUCKET, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD))) return textResponse("Unauthorized", 401);
+  const flags = await loadFeatureFlags(env.BUCKET);
+  if (!flags.imageHost) return new Response("Not Found", { status: 404 });
+  const id = (new URL(request.url).searchParams.get("id") || "").trim();
+  if (!isImageId(id)) return new Response("Bad id", { status: 400 });
+  const existing = await env.BUCKET.head(imageObjectKey(id));
+  if (!existing) return new Response("Not Found", { status: 404 });
+  let body: { name?: unknown };
+  try { body = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
+  const name = sanitizeName(typeof body.name === "string" ? body.name : "");
+  if (!name) return new Response("图片名字不能为空", { status: 400 });
+  const object = await env.BUCKET.get(imageObjectKey(id));
+  if (!object) return new Response("Not Found", { status: 404 });
+  const contentType = existing.customMetadata?.contentType || existing.httpMetadata?.contentType || "application/octet-stream";
+  await env.BUCKET.put(imageObjectKey(id), object.body, {
+    httpMetadata: { ...(existing.httpMetadata || {}), contentType },
+    customMetadata: { ...(existing.customMetadata || {}), name, contentType },
+  });
+  const sitesHost = normalizeSitesHost(env.SITES_HOST) || null;
+  const url = publicImageUrl(sitesHost, id);
+  return jsonResponse({ id, name, etag: existing.etag, size: Number(existing.size) || 0, uploaded: existing.uploaded.toISOString(), contentType, url, markdown: imageMarkdown(url) });
+};
+
 export const onRequestDelete: Handler<ImagesEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;

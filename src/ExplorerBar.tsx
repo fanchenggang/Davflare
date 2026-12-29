@@ -57,6 +57,7 @@ export type ExplorerSection =
   | "trash"
   | "sites"
   | "images"
+  | "iconSubscriptions"
   | "settings"
   | "setup"
   | "mcp";

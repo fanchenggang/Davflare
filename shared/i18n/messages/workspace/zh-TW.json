@@ -1,4 +1,6 @@
 {
+  "iconSubscriptionsTitle": "JSON 圖示訂閱庫",
+  "renameImageFailed": "圖片重新命名失敗",
   "aiOrganize": "AI 整理",
   "aiFilesLimit": "請選擇 1 至 50 個一般檔案，不含資料夾與已發布的網站。",
   "sessionOnly": "僅限本次工作階段（最長 12 小時）",

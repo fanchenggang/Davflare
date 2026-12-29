@@ -1,4 +1,6 @@
 {
+  "iconSubscriptionsTitle": "JSON icon libraries",
+  "renameImageFailed": "Failed to rename image",
   "aiOrganize": "AI sort",
   "aiFilesLimit": "Select 1–50 files outside published sites. Exclude folders.",
   "sessionOnly": "Session only (up to 12 hours)",
