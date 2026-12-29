@@ -105,5 +105,8 @@
   "iconSubscriptionsLinkDeleted": "Abonnementlink gelöscht",
   "iconSubscriptionsUpdated": "Abonnementlink aktualisiert",
   "iconSubscriptionsNameConflict": "Der Bibliotheksname ist bereits vorhanden",
-  "iconSubscriptionsSaveBeforePublish": "Speichere die Bibliothek, bevor du den Link veröffentlichst oder aktualisierst"
+  "iconSubscriptionsSaveBeforePublish": "Speichere die Bibliothek, bevor du den Link veröffentlichst oder aktualisierst",
+  "iconSubscriptionsEmptyLibraries": "Bibliothek erstellen oder importieren",
+  "iconSubscriptionsImages": "Gehostete Bilder",
+  "iconSubscriptionsSaveFailed": "Bibliothek konnte nicht gespeichert werden"
 }

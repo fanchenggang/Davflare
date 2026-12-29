@@ -105,5 +105,8 @@
   "iconSubscriptionsLinkDeleted": "Ссылка удалена",
   "iconSubscriptionsUpdated": "Ссылка обновлена",
   "iconSubscriptionsNameConflict": "Название библиотеки уже существует",
-  "iconSubscriptionsSaveBeforePublish": "Сначала сохраните библиотеку, затем публикуйте или обновляйте ссылку"
+  "iconSubscriptionsSaveBeforePublish": "Сначала сохраните библиотеку, затем публикуйте или обновляйте ссылку",
+  "iconSubscriptionsEmptyLibraries": "Создайте или импортируйте библиотеку",
+  "iconSubscriptionsImages": "Размещённые изображения",
+  "iconSubscriptionsSaveFailed": "Не удалось сохранить библиотеку"
 }

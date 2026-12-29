@@ -105,5 +105,8 @@
   "iconSubscriptionsLinkDeleted": "購読リンクを削除しました",
   "iconSubscriptionsUpdated": "購読リンクを更新しました",
   "iconSubscriptionsNameConflict": "ライブラリ名は既に存在します",
-  "iconSubscriptionsSaveBeforePublish": "リンクを公開または更新する前にライブラリを保存してください"
+  "iconSubscriptionsSaveBeforePublish": "リンクを公開または更新する前にライブラリを保存してください",
+  "iconSubscriptionsEmptyLibraries": "ライブラリを作成またはインポート",
+  "iconSubscriptionsImages": "画像ホスト",
+  "iconSubscriptionsSaveFailed": "ライブラリを保存できませんでした"
 }

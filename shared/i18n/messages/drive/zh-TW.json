@@ -105,5 +105,8 @@
   "iconSubscriptionsLinkDeleted": "訂閱連結已刪除",
   "iconSubscriptionsUpdated": "訂閱連結已更新",
   "iconSubscriptionsNameConflict": "資料庫名稱已存在",
-  "iconSubscriptionsSaveBeforePublish": "請先儲存目前資料庫，再發布或更新連結"
+  "iconSubscriptionsSaveBeforePublish": "請先儲存目前資料庫，再發布或更新連結",
+  "iconSubscriptionsEmptyLibraries": "新增或匯入訂閱資料庫",
+  "iconSubscriptionsImages": "圖床圖片",
+  "iconSubscriptionsSaveFailed": "訂閱資料庫儲存失敗"
 }

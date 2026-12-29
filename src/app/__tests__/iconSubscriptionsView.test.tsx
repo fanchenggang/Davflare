@@ -18,7 +18,7 @@ const link = { id: "example-id", name: library.name, libraryId: library.id, url:
 
 beforeEach(() => {
   localStorage.clear();
-  vi.mocked(authFetch).mockReset().mockResolvedValue({ ok: true, json: async () => ({ libraries: [], links: [] }), text: async () => "" } as Response);
+  vi.mocked(authFetch).mockReset().mockImplementation(async (input) => String(input).includes("icon-subscriptions") ? ({ ok: true, json: async () => ({ links: [] }), text: async () => "" } as Response) : ({ ok: true, json: async () => ({ libraries: [library] }), text: async () => "" } as Response));
   vi.mocked(listImages).mockReset().mockResolvedValue({ sitesHost: null, images: [] });
   vi.mocked(renameImage).mockReset();
 });
@@ -29,17 +29,25 @@ function hostedImage(id: string, name: string): HostedImage {
   return { id, name, url: `https://example.org/${id}.png`, markdown: "", size: 1, uploaded: "2026-01-01", contentType: "image/png" };
 }
 
-test("a draft can be saved and then published even when the library list starts empty", async () => {
+test("a new cloud library must finish creation and be saved before publishing", async () => {
+  vi.mocked(authFetch).mockReset()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ libraries: [] }), text: async () => "" } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ links: [] }), text: async () => "" } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ library }), text: async () => "" } as Response);
   render(<IconSubscriptionsView onNotify={vi.fn()} />);
   const publish = screen.getByRole("button", { name: "Publish subscription" });
   expect(publish).toBeDisabled();
   expect(screen.getByRole("button", { name: "Export JSON" })).toBeEnabled();
-  fireEvent.change(screen.getByRole("textbox", { name: "Library name" }), { target: { value: library.name } });
-  fireEvent.click(screen.getByRole("button", { name: "Save library" }));
-  expect(JSON.parse(localStorage.getItem(storageKey) || "[]")).toEqual([]);
-  expect(publish).toBeEnabled();
-  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true, json: async () => ({ library: { ...library, id: "library-id" } }), text: async () => "" } as Response).mockResolvedValueOnce({ ok: true, json: async () => link, text: async () => "" } as Response);
+  fireEvent.click(screen.getByRole("button", { name: "New library" }));
+  await waitFor(() => expect(publish).toBeEnabled());
+  fireEvent.change(screen.getByRole("textbox", { name: "Library name" }), { target: { value: "Fresh icons" } });
   fireEvent.click(publish);
+  expect(screen.getByRole("button", { name: "Save before publishing" })).toBeInTheDocument();
+  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true, json: async () => ({ library: { ...library, name: "Fresh icons" } }), text: async () => "" } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => link, text: async () => "" } as Response);
+  fireEvent.click(screen.getByRole("button", { name: "Save library" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Publish subscription" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Publish subscription" }));
   expect(await screen.findByRole("button", { name: "Update subscription" })).toBeEnabled();
 });
 

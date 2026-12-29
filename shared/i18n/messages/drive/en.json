@@ -105,5 +105,8 @@
   "iconSubscriptionsLinkDeleted": "Subscription link deleted",
   "iconSubscriptionsUpdated": "Subscription link updated",
   "iconSubscriptionsNameConflict": "Library name already exists",
-  "iconSubscriptionsSaveBeforePublish": "Save the library before publishing or updating the link"
+  "iconSubscriptionsSaveBeforePublish": "Save the library before publishing or updating the link",
+  "iconSubscriptionsEmptyLibraries": "Create or import a library",
+  "iconSubscriptionsImages": "Hosted images",
+  "iconSubscriptionsSaveFailed": "Could not save library"
 }
