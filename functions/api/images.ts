@@ -98,8 +98,17 @@ async function listImages(
       include: ["httpMetadata", "customMetadata"],
     });
     for (const object of listing.objects) {
+      if (object.key.endsWith(".metadata.json")) continue;
       const record = toRecord(object, sitesHost);
-      if (record) items.push(record);
+      if (!record) continue;
+      const metadata = await bucket.get(`${object.key}.metadata.json`);
+      if (metadata) {
+        try {
+          const saved = await metadata.json() as { name?: unknown };
+          if (typeof saved.name === "string" && saved.name) record.name = saved.name;
+        } catch { /* 忽略损坏的展示名记录 */ }
+      }
+      items.push(record);
     }
     if (!listing.truncated) break;
     cursor = listing.cursor;
@@ -212,16 +221,14 @@ export const onRequestPatch: Handler<ImagesEnv> = async (context) => {
   try { body = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
   const name = sanitizeName(typeof body.name === "string" ? body.name : "");
   if (!name) return new Response("图片名字不能为空", { status: 400 });
-  const object = await env.BUCKET.get(imageObjectKey(id));
-  if (!object) return new Response("Not Found", { status: 404 });
+  const key = imageObjectKey(id);
   const contentType = existing.customMetadata?.contentType || existing.httpMetadata?.contentType || "application/octet-stream";
-  await env.BUCKET.put(imageObjectKey(id), object.body, {
-    httpMetadata: { ...(existing.httpMetadata || {}), contentType },
-    customMetadata: { ...(existing.customMetadata || {}), name, contentType },
-  });
+  const uploaded = existing.uploaded.toISOString();
+  const metadataKey = `${key}.metadata.json`;
+  await env.BUCKET.put(metadataKey, JSON.stringify({ name, uploaded, contentType }), { httpMetadata: { contentType: "application/json" } });
   const sitesHost = normalizeSitesHost(env.SITES_HOST) || null;
   const url = publicImageUrl(sitesHost, id);
-  return jsonResponse({ id, name, etag: existing.etag, size: Number(existing.size) || 0, uploaded: existing.uploaded.toISOString(), contentType, url, markdown: imageMarkdown(url) });
+  return jsonResponse({ id, name, etag: existing.etag, size: Number(existing.size) || 0, uploaded, contentType, url, markdown: imageMarkdown(url) });
 };
 
 export const onRequestDelete: Handler<ImagesEnv> = async (context) => {
@@ -249,6 +256,6 @@ export const onRequestDelete: Handler<ImagesEnv> = async (context) => {
   if (existing === null) {
     return new Response("Not Found", { status: 404 });
   }
-  await env.BUCKET.delete(key);
+  await env.BUCKET.delete([key, `${key}.metadata.json`]);
   return jsonResponse({ id, deleted: true });
 };
