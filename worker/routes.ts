@@ -13,6 +13,7 @@ import * as download from "../functions/api/download";
 import * as history from "../functions/api/history";
 import * as imageReview from "../functions/api/image-review";
 import * as iconSubscriptions from "../functions/api/icon-subscriptions";
+import * as iconLibraries from "../functions/api/icon-libraries";
 import * as images from "../functions/api/images";
 import * as keys from "../functions/api/keys";
 import * as list from "../functions/api/list";
@@ -55,6 +56,7 @@ export const routes: ReadonlyMap<string, Methods> = new Map<string, Methods>([
   ["/api/history", { "*": history.onRequest }],
   ["/api/image-review", { "*": imageReview.onRequest }],
   ["/api/icon-subscriptions", { GET: iconSubscriptions.onRequestGet, POST: iconSubscriptions.onRequestPost, DELETE: iconSubscriptions.onRequestDelete }],
+  ["/api/icon-libraries", { GET: iconLibraries.onRequestGet, POST: iconLibraries.onRequestPost, DELETE: iconLibraries.onRequestDelete }],
   ["/api/images", { GET: images.onRequestGet, POST: images.onRequestPost, PATCH: images.onRequestPatch, DELETE: images.onRequestDelete }],
   ["/api/keys", { GET: keys.onRequestGet, POST: keys.onRequestPost, DELETE: keys.onRequestDelete }],
   ["/api/list", { GET: list.onRequestGet }],

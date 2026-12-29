@@ -103,5 +103,7 @@
   "iconSubscriptionsUpdateFailed": "订阅链接更新失败",
   "iconSubscriptionsImportTitle": "导入 JSON 订阅库",
   "iconSubscriptionsLinkDeleted": "订阅链接已删除",
-  "iconSubscriptionsUpdated": "订阅链接已更新"
+  "iconSubscriptionsUpdated": "订阅链接已更新",
+  "iconSubscriptionsNameConflict": "库名已存在，请使用其他名称",
+  "iconSubscriptionsSaveBeforePublish": "请先保存当前库，再发布或更新链接"
 }

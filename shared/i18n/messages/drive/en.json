@@ -103,5 +103,7 @@
   "iconSubscriptionsUpdateFailed": "Could not update subscription",
   "iconSubscriptionsImportTitle": "Import JSON library",
   "iconSubscriptionsLinkDeleted": "Subscription link deleted",
-  "iconSubscriptionsUpdated": "Subscription link updated"
+  "iconSubscriptionsUpdated": "Subscription link updated",
+  "iconSubscriptionsNameConflict": "Library name already exists",
+  "iconSubscriptionsSaveBeforePublish": "Save the library before publishing or updating the link"
 }

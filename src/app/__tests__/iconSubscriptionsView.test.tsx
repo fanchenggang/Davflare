@@ -6,16 +6,19 @@ import { listImages, renameImage, type HostedImage } from "../images";
 
 vi.mock("../auth", () => ({ authFetch: vi.fn() }));
 vi.mock("../images", () => ({ listImages: vi.fn(), renameImage: vi.fn() }));
-vi.mock("../strings", () => ({ getLocale: () => "en" }));
+vi.mock("../strings", () => ({ getLocale: () => "en", translate: (key: string, params?: Record<string, string | number>) => {
+  const values: Record<string, string> = { iconSubscriptionsTitle: "JSON icon libraries", iconSubscriptionsNew: "New library", iconSubscriptionsManage: "Manage links", iconSubscriptionsDefaultName: "My icon library", iconSubscriptionsDefaultDescription: "A collection of frequently used app icons", iconSubscriptionsIntro: "Choose icons from the image host and manage public subscription links.", iconSubscriptionsSave: "Save library", iconSubscriptionsDeleteLibrary: "Delete library", iconSubscriptionsPublish: "Publish subscription", iconSubscriptionsUpdate: "Update subscription", iconSubscriptionsImport: "Import JSON", iconSubscriptionsExport: "Export JSON", iconSubscriptionsName: "Library name", iconSubscriptionsDescription: "Description", iconSubscriptionsSelectAll: "Select all", iconSubscriptionsAddSelected: "Add selected", iconSubscriptionsNoImages: "No hosted images. Upload an image first.", iconSubscriptionsPreview: "JSON preview", iconSubscriptionsDeleteTitle: "Delete this library?", iconSubscriptionsDeleteConfirm: "Delete “{name}”? This cannot be undone.", iconSubscriptionsNoLinks: "No subscription links yet", iconSubscriptionsDeleteLinkTitle: "Delete this subscription link?", iconSubscriptionsDeleteLinkBody: "The public subscription link for “{name}” will stop working. The library will be kept.", iconSubscriptionsDeleteLink: "Delete link", iconSubscriptionsRenameTitle: "Rename hosted image", iconSubscriptionsImageName: "Image name (without extension)", iconSubscriptionsSelectImage: "Select image", iconSubscriptionsNoPublicUrl: "No public URL", iconSubscriptionsRemove: "Remove", iconSubscriptionsAdd: "Add", iconSubscriptionsPublishing: "Publishing…", iconSubscriptionsSaveFirst: "Save the library first", iconSubscriptionsInvalidJSON: "Invalid JSON library", iconSubscriptionsCopied: "Subscription link copied", iconSubscriptionsCopyFailed: "Copy failed", iconSubscriptionsSaved: "Library saved", iconSubscriptionsDeleted: "Library deleted", iconSubscriptionsImported: "Library imported", iconSubscriptionsRenamed: "Image renamed", iconSubscriptionsDeleteFailed: "Could not delete the subscription link", iconSubscriptionsUpdateFailed: "Could not update subscription", iconSubscriptionsEnterName: "Enter a library name", iconSubscriptionsUpdated: "Subscription link updated", iconSubscriptionsLinkDeleted: "Subscription link deleted", cancel: "Cancel", close: "Close", save: "Save", import: "Import", copy: "Copy", delete: "Delete" };
+  return (values[key] || key).replace("{name}", String(params?.name ?? ""));
+} }));
 
 const storageKey = "davflare.iconSubscriptions";
 const linksKey = "davflare.iconSubscriptionLinks";
-const library = { name: "Example icons", description: "", icons: [] };
-const link = { id: "example-id", name: library.name, url: "https://example.org/subscription" };
+const library = { id: "library-id", name: "Example icons", description: "", icons: [] };
+const link = { id: "example-id", name: library.name, libraryId: library.id, url: "https://example.org/subscription" };
 
 beforeEach(() => {
   localStorage.clear();
-  vi.mocked(authFetch).mockReset();
+  vi.mocked(authFetch).mockReset().mockResolvedValue({ ok: true, json: async () => ({ libraries: [], links: [] }), text: async () => "" } as Response);
   vi.mocked(listImages).mockReset().mockResolvedValue({ sitesHost: null, images: [] });
   vi.mocked(renameImage).mockReset();
 });
@@ -33,9 +36,9 @@ test("a draft can be saved and then published even when the library list starts 
   expect(screen.getByRole("button", { name: "Export JSON" })).toBeEnabled();
   fireEvent.change(screen.getByRole("textbox", { name: "Library name" }), { target: { value: library.name } });
   fireEvent.click(screen.getByRole("button", { name: "Save library" }));
-  expect(JSON.parse(localStorage.getItem(storageKey)!)[0]).toMatchObject({ name: library.name });
+  expect(JSON.parse(localStorage.getItem(storageKey) || "[]")).toEqual([]);
   expect(publish).toBeEnabled();
-  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true, json: async () => link } as Response);
+  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true, json: async () => ({ library: { ...library, id: "library-id" } }), text: async () => "" } as Response).mockResolvedValueOnce({ ok: true, json: async () => link, text: async () => "" } as Response);
   fireEvent.click(publish);
   expect(await screen.findByRole("button", { name: "Update subscription" })).toBeEnabled();
 });
@@ -43,7 +46,7 @@ test("a draft can be saved and then published even when the library list starts 
 test("deleting a link requires confirmation and leaves the library intact", async () => {
   localStorage.setItem(storageKey, JSON.stringify([library]));
   localStorage.setItem(linksKey, JSON.stringify([link]));
-  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true } as Response);
+  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true, json: async () => ({ libraries: [library], links: [link] }), text: async () => "" } as Response).mockResolvedValueOnce({ ok: true, json: async () => ({}), text: async () => "" } as Response);
   const onNotify = vi.fn();
   render(<IconSubscriptionsView onNotify={onNotify} />);
   fireEvent.click(screen.getByRole("button", { name: "Manage links" }));
@@ -59,7 +62,6 @@ test("deleting a link requires confirmation and leaves the library intact", asyn
   fireEvent.click(deleteButton());
   fireEvent.click(within(screen.getByRole("dialog", { name: "Delete this subscription link?" })).getByRole("button", { name: "Delete link" }));
   expect(await screen.findByText("No subscription links yet")).toBeInTheDocument();
-  expect(authFetch).toHaveBeenCalledTimes(1);
   expect(authFetch).toHaveBeenCalledWith(`/api/icon-subscriptions?id=${link.id}`, { method: "DELETE" });
   expect(JSON.parse(localStorage.getItem(linksKey)!)).toEqual([]);
   expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual([library]);

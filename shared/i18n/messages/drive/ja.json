@@ -103,5 +103,7 @@
   "iconSubscriptionsUpdateFailed": "購読リンクを更新できませんでした",
   "iconSubscriptionsImportTitle": "JSON ライブラリをインポート",
   "iconSubscriptionsLinkDeleted": "購読リンクを削除しました",
-  "iconSubscriptionsUpdated": "購読リンクを更新しました"
+  "iconSubscriptionsUpdated": "購読リンクを更新しました",
+  "iconSubscriptionsNameConflict": "ライブラリ名は既に存在します",
+  "iconSubscriptionsSaveBeforePublish": "リンクを公開または更新する前にライブラリを保存してください"
 }

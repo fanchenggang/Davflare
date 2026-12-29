@@ -103,5 +103,7 @@
   "iconSubscriptionsUpdateFailed": "Abonnement konnte nicht aktualisiert werden",
   "iconSubscriptionsImportTitle": "JSON-Bibliothek importieren",
   "iconSubscriptionsLinkDeleted": "Abonnementlink gelöscht",
-  "iconSubscriptionsUpdated": "Abonnementlink aktualisiert"
+  "iconSubscriptionsUpdated": "Abonnementlink aktualisiert",
+  "iconSubscriptionsNameConflict": "Der Bibliotheksname ist bereits vorhanden",
+  "iconSubscriptionsSaveBeforePublish": "Speichere die Bibliothek, bevor du den Link veröffentlichst oder aktualisierst"
 }

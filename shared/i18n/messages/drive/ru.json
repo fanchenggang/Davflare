@@ -103,5 +103,7 @@
   "iconSubscriptionsUpdateFailed": "Не удалось обновить подписку",
   "iconSubscriptionsImportTitle": "Импорт библиотеки JSON",
   "iconSubscriptionsLinkDeleted": "Ссылка удалена",
-  "iconSubscriptionsUpdated": "Ссылка обновлена"
+  "iconSubscriptionsUpdated": "Ссылка обновлена",
+  "iconSubscriptionsNameConflict": "Название библиотеки уже существует",
+  "iconSubscriptionsSaveBeforePublish": "Сначала сохраните библиотеку, затем публикуйте или обновляйте ссылку"
 }

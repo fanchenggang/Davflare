@@ -103,5 +103,7 @@
   "iconSubscriptionsUpdateFailed": "訂閱連結更新失敗",
   "iconSubscriptionsImportTitle": "匯入 JSON 訂閱資料庫",
   "iconSubscriptionsLinkDeleted": "訂閱連結已刪除",
-  "iconSubscriptionsUpdated": "訂閱連結已更新"
+  "iconSubscriptionsUpdated": "訂閱連結已更新",
+  "iconSubscriptionsNameConflict": "資料庫名稱已存在",
+  "iconSubscriptionsSaveBeforePublish": "請先儲存目前資料庫，再發布或更新連結"
 }

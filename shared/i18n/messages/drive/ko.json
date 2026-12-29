@@ -103,5 +103,7 @@
   "iconSubscriptionsUpdateFailed": "구독 링크를 업데이트할 수 없습니다",
   "iconSubscriptionsImportTitle": "JSON 라이브러리 가져오기",
   "iconSubscriptionsLinkDeleted": "구독 링크를 삭제했습니다",
-  "iconSubscriptionsUpdated": "구독 링크를 업데이트했습니다"
+  "iconSubscriptionsUpdated": "구독 링크를 업데이트했습니다",
+  "iconSubscriptionsNameConflict": "라이브러리 이름이 이미 존재합니다",
+  "iconSubscriptionsSaveBeforePublish": "링크를 게시하거나 업데이트하기 전에 라이브러리를 저장하세요"
 }
