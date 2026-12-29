@@ -98,7 +98,7 @@
   "iconSubscriptionsDeleted": "訂閱資料庫已刪除",
   "iconSubscriptionsImported": "訂閱資料庫已匯入",
   "iconSubscriptionsRenamed": "圖片已重新命名",
-  "iconSubscriptionsDeleteFailed": "訂閱連結刪除失敗，資料庫未刪除",
+  "iconSubscriptionsDeleteFailed": "刪除失敗，請重試。",
   "iconSubscriptionsEnterName": "請輸入資料庫名稱",
   "iconSubscriptionsUpdateFailed": "訂閱連結更新失敗",
   "iconSubscriptionsImportTitle": "匯入 JSON 訂閱資料庫",
@@ -108,5 +108,8 @@
   "iconSubscriptionsSaveBeforePublish": "請先儲存目前資料庫，再發布或更新連結",
   "iconSubscriptionsEmptyLibraries": "新增或匯入訂閱資料庫",
   "iconSubscriptionsImages": "圖床圖片",
-  "iconSubscriptionsSaveFailed": "訂閱資料庫儲存失敗"
+  "iconSubscriptionsSaveFailed": "訂閱資料庫儲存失敗",
+  "iconSubscriptionsImportAction": "匯入",
+  "iconSubscriptionsLoadFailed": "無法載入訂閱庫",
+  "iconSubscriptionsConflict": "其他裝置已修改或刪除此庫。已保留目前編輯，可先匯出 JSON。重新整理會捨棄本機編輯並載入遠端版本。"
 }

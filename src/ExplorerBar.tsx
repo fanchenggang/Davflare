@@ -321,6 +321,11 @@ function ExplorerBar({
                 {strings.imagesSection}
               </ToggleButton>
             )}
+            {flags.imageHost && (
+              <ToggleButton value="iconSubscriptions" aria-label={strings.iconSubscriptionsTitle}>
+                {strings.iconSubscriptionsTitle}
+              </ToggleButton>
+            )}
             <ToggleButton value="trash" aria-label={strings.trash}>
               {strings.trash}
             </ToggleButton>

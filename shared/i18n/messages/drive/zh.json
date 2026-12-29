@@ -98,7 +98,7 @@
   "iconSubscriptionsDeleted": "订阅库已删除",
   "iconSubscriptionsImported": "订阅库已导入",
   "iconSubscriptionsRenamed": "图片已重命名",
-  "iconSubscriptionsDeleteFailed": "订阅链接删除失败，未删除订阅库",
+  "iconSubscriptionsDeleteFailed": "删除失败，请重试。",
   "iconSubscriptionsEnterName": "请输入订阅库名字",
   "iconSubscriptionsUpdateFailed": "订阅链接更新失败",
   "iconSubscriptionsImportTitle": "导入 JSON 订阅库",
@@ -108,5 +108,8 @@
   "iconSubscriptionsSaveBeforePublish": "请先保存当前库，再发布或更新链接",
   "iconSubscriptionsEmptyLibraries": "新建或导入一个订阅库",
   "iconSubscriptionsImages": "图床图片",
-  "iconSubscriptionsSaveFailed": "订阅库保存失败"
+  "iconSubscriptionsSaveFailed": "订阅库保存失败",
+  "iconSubscriptionsImportAction": "导入",
+  "iconSubscriptionsLoadFailed": "加载订阅库失败",
+  "iconSubscriptionsConflict": "其他设备已修改或删除此库。当前编辑已保留，可先导出 JSON。刷新会丢弃本地编辑并加载远端版本。"
 }

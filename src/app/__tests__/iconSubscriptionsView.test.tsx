@@ -4,79 +4,190 @@ import { vi } from "vitest";
 import IconSubscriptionsView from "../../IconSubscriptionsView";
 import { authFetch } from "../auth";
 import { listImages, renameImage, type HostedImage } from "../images";
+import { setLang } from "../strings";
+import { InMemoryBucket, basicAuthHeader, makeContext } from "../testInMemoryBucket";
+import * as libraries from "../../../functions/api/icon-libraries";
+import * as subscriptions from "../../../functions/api/icon-subscriptions";
+import type { IconLibrary } from "../../../shared/iconLibrary";
 
 vi.mock("../auth", () => ({ authFetch: vi.fn() }));
 vi.mock("../images", () => ({ listImages: vi.fn(), renameImage: vi.fn() }));
-vi.mock("../strings", () => ({ getLocale: () => "en", translate: (key: string, params?: Record<string, string | number>) => {
-  const values: Record<string, string> = { iconSubscriptionsTitle: "JSON icon libraries", iconSubscriptionsNew: "New library", iconSubscriptionsManage: "Manage links", iconSubscriptionsDefaultName: "My icon library", iconSubscriptionsDefaultDescription: "A collection of frequently used app icons", iconSubscriptionsIntro: "Choose icons from the image host and manage public subscription links.", iconSubscriptionsSave: "Save library", iconSubscriptionsDeleteLibrary: "Delete library", iconSubscriptionsPublish: "Publish subscription", iconSubscriptionsUpdate: "Update subscription", iconSubscriptionsImport: "Import JSON", iconSubscriptionsExport: "Export JSON", iconSubscriptionsName: "Library name", iconSubscriptionsDescription: "Description", iconSubscriptionsSelectAll: "Select all", iconSubscriptionsAddSelected: "Add selected", iconSubscriptionsNoImages: "No hosted images. Upload an image first.", iconSubscriptionsPreview: "JSON preview", iconSubscriptionsDeleteTitle: "Delete this library?", iconSubscriptionsDeleteConfirm: "Delete “{name}”? This cannot be undone.", iconSubscriptionsNoLinks: "No subscription links yet", iconSubscriptionsDeleteLinkTitle: "Delete this subscription link?", iconSubscriptionsDeleteLinkBody: "The public subscription link for “{name}” will stop working. The library will be kept.", iconSubscriptionsDeleteLink: "Delete link", iconSubscriptionsRenameTitle: "Rename hosted image", iconSubscriptionsImageName: "Image name (without extension)", iconSubscriptionsSelectImage: "Select image", iconSubscriptionsNoPublicUrl: "No public URL", iconSubscriptionsRemove: "Remove", iconSubscriptionsAdd: "Add", iconSubscriptionsPublishing: "Publishing…", iconSubscriptionsSaveFirst: "Save the library first", iconSubscriptionsInvalidJSON: "Invalid JSON library", iconSubscriptionsCopied: "Subscription link copied", iconSubscriptionsCopyFailed: "Copy failed", iconSubscriptionsSaved: "Library saved", iconSubscriptionsDeleted: "Library deleted", iconSubscriptionsImported: "Library imported", iconSubscriptionsRenamed: "Image renamed", iconSubscriptionsDeleteFailed: "Could not delete the subscription link", iconSubscriptionsUpdateFailed: "Could not update subscription", iconSubscriptionsEnterName: "Enter a library name", iconSubscriptionsUpdated: "Subscription link updated", iconSubscriptionsLinkDeleted: "Subscription link deleted", cancel: "Cancel", close: "Close", save: "Save", import: "Import", copy: "Copy", delete: "Delete" };
-  return (values[key] || key).replace("{name}", String(params?.name ?? ""));
-} }));
 
-const storageKey = "davflare.iconSubscriptions";
-const linksKey = "davflare.iconSubscriptionLinks";
-const library = { id: "library-id", name: "Example icons", description: "", icons: [] };
-const link = { id: "example-id", name: library.name, libraryId: library.id, url: "https://example.org/subscription" };
+const lib = "/api/icon-libraries";
+const sub = "/api/icon-subscriptions";
+const library = { name: "Example icons", description: "", icons: [] };
+let bucket: InMemoryBucket;
+const send = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const headers = new Headers(init?.headers);
+  headers.set("Authorization", basicAuthHeader());
+  const request = new Request(new URL(String(input), "https://example.org"), { ...init, headers });
+  const api = new URL(request.url).pathname === lib ? libraries : subscriptions;
+  const handler =
+    request.method === "GET"
+      ? api.onRequestGet
+      : request.method === "DELETE"
+        ? api.onRequestDelete
+        : api.onRequestPost;
+  return handler(
+    makeContext(request, {
+      BUCKET: bucket.asBucket(),
+      WEBDAV_USERNAME: "user",
+      WEBDAV_PASSWORD: "pass",
+    }),
+  );
+};
+const saved = async () => ((await (await send(lib)).json()) as { libraries: IconLibrary[] }).libraries;
+async function seed(publish = false) {
+  const { library: item } = (await (
+    await send(lib, { method: "POST", body: JSON.stringify(library) })
+  ).json()) as { library: IconLibrary };
+  if (publish)
+    await send(sub + "?id=" + item.id, {
+      method: "POST",
+      headers: { "If-Match": '"' + item.etag + '"' },
+    });
+  return (await saved())[0];
+}
+const button = (name: string) => screen.getByRole("button", { name });
+const click = (name: string) => fireEvent.click(button(name));
+const input = (name: string) => screen.getByRole("textbox", { name });
+const change = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+async function open(onNotify = vi.fn()) {
+  const result = render(<IconSubscriptionsView onNotify={onNotify} />);
+  await screen.findByRole("button", { name: "New library" });
+  return result;
+}
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.mocked(authFetch).mockReset().mockImplementation(async (input) => String(input).includes("icon-subscriptions") ? ({ ok: true, json: async () => ({ links: [] }), text: async () => "" } as Response) : ({ ok: true, json: async () => ({ libraries: [library] }), text: async () => "" } as Response));
+beforeEach(async () => {
+  await setLang("en", false);
+  bucket = new InMemoryBucket();
+  vi.mocked(authFetch).mockReset().mockImplementation(send);
   vi.mocked(listImages).mockReset().mockResolvedValue({ sitesHost: null, images: [] });
   vi.mocked(renameImage).mockReset();
 });
-
 afterEach(() => vi.restoreAllMocks());
-
 function hostedImage(id: string, name: string): HostedImage {
-  return { id, name, url: `https://example.org/${id}.png`, markdown: "", size: 1, uploaded: "2026-01-01", contentType: "image/png" };
+  return {
+    id,
+    name,
+    url: "https://example.org/" + id + ".png",
+    markdown: "",
+    size: 1,
+    uploaded: "2026-01-01",
+    contentType: "image/png",
+  };
 }
 
-test("a new cloud library must finish creation and be saved before publishing", async () => {
-  vi.mocked(authFetch).mockReset()
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ libraries: [] }), text: async () => "" } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ links: [] }), text: async () => "" } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ library }), text: async () => "" } as Response);
-  render(<IconSubscriptionsView onNotify={vi.fn()} />);
-  const publish = screen.getByRole("button", { name: "Publish subscription" });
-  expect(publish).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Export JSON" })).toBeEnabled();
-  fireEvent.click(screen.getByRole("button", { name: "New library" }));
-  await waitFor(() => expect(publish).toBeEnabled());
-  fireEvent.change(screen.getByRole("textbox", { name: "Library name" }), { target: { value: "Fresh icons" } });
-  fireEvent.click(publish);
-  expect(screen.getByRole("button", { name: "Save before publishing" })).toBeInTheDocument();
-  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true, json: async () => ({ library: { ...library, name: "Fresh icons" } }), text: async () => "" } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => link, text: async () => "" } as Response);
-  fireEvent.click(screen.getByRole("button", { name: "Save library" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Publish subscription" })).toBeEnabled());
-  fireEvent.click(screen.getByRole("button", { name: "Publish subscription" }));
-  expect(await screen.findByRole("button", { name: "Update subscription" })).toBeEnabled();
+test("wait for creation and save, then explicitly publish the saved version", async () => {
+  const view = await open();
+  expect(button("Publish subscription")).toBeDisabled();
+  click("New library");
+  await waitFor(() => expect(button("Publish subscription")).toBeEnabled());
+  change("Library name", "Fresh icons");
+  expect(button("Publish subscription")).toBeDisabled();
+  expect(
+    screen.getByText("Save the library before publishing or updating the link"),
+  ).toBeInTheDocument();
+  click("Save library");
+  await waitFor(() => expect(button("Publish subscription")).toBeEnabled());
+  expect((await saved())[0].url).toBeNull();
+  click("Publish subscription");
+  await screen.findByRole("button", { name: "Update subscription" });
+  const [item] = await saved();
+  expect(await (await send(item.url!)).json()).toMatchObject({ name: "Fresh icons" });
+  view.unmount();
+  await open();
+  expect(input("Library name")).toHaveValue("Fresh icons");
+  expect(button("Update subscription")).toBeEnabled();
 });
 
-test("deleting a link requires confirmation and leaves the library intact", async () => {
-  localStorage.setItem(storageKey, JSON.stringify([library]));
-  localStorage.setItem(linksKey, JSON.stringify([link]));
-  vi.mocked(authFetch).mockResolvedValueOnce({ ok: true, json: async () => ({ libraries: [library], links: [link] }), text: async () => "" } as Response).mockResolvedValueOnce({ ok: true, json: async () => ({}), text: async () => "" } as Response);
-  const onNotify = vi.fn();
-  render(<IconSubscriptionsView onNotify={onNotify} />);
-  fireEvent.click(screen.getByRole("button", { name: "Manage links" }));
-  const deleteButton = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" });
-  fireEvent.click(deleteButton());
+test("cancel never deletes a link, confirmation revokes only the public snapshot", async () => {
+  const item = await seed(true);
+  await open();
+  change("Description", "my unsaved draft");
+  click("Manage links");
+  click("Delete");
   const confirmation = screen.getByRole("dialog", { name: "Delete this subscription link?" });
-  expect(confirmation).toHaveTextContent(library.name);
-  expect(authFetch).not.toHaveBeenCalled();
+  expect(confirmation).toHaveTextContent(item.name);
   fireEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(confirmation).not.toBeInTheDocument());
-  expect(authFetch).not.toHaveBeenCalled();
-  expect(JSON.parse(localStorage.getItem(linksKey)!)).toEqual([link]);
-  fireEvent.click(deleteButton());
-  fireEvent.click(within(screen.getByRole("dialog", { name: "Delete this subscription link?" })).getByRole("button", { name: "Delete link" }));
-  expect(await screen.findByText("No subscription links yet")).toBeInTheDocument();
-  expect(authFetch).toHaveBeenCalledWith(`/api/icon-subscriptions?id=${link.id}`, { method: "DELETE" });
-  expect(JSON.parse(localStorage.getItem(linksKey)!)).toEqual([]);
-  expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual([library]);
-  expect(onNotify).toHaveBeenCalledWith("Subscription link deleted", "success");
+  expect(vi.mocked(authFetch).mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+  click("Delete");
+  click("Delete link");
+  await screen.findByText("No subscription links yet");
+  expect((await send(item.url!)).status).toBe(404);
+  expect((await saved())[0]).toMatchObject({ ...library, url: null });
+  fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(input("Description")).toHaveValue("my unsaved draft");
 });
 
+test("failed creation leaves the previous selection and edited content paired", async () => {
+  const item = await seed(true);
+  const notice = vi.fn();
+  await open(notice);
+  change("Description", "unsaved");
+  vi.mocked(authFetch).mockResolvedValueOnce(new Response("", { status: 409 }));
+  click("New library");
+  await waitFor(() => expect(notice).toHaveBeenCalledWith("Library name already exists", "error"));
+  expect(input("Library name")).toHaveValue(item.name);
+  expect(input("Description")).toHaveValue("unsaved");
+  expect(await saved()).toEqual([item]);
+  click("New library");
+  await screen.findByDisplayValue("My icon library");
+  click("New library");
+  await screen.findByDisplayValue("My icon library 2");
+  expect(await saved()).toHaveLength(3);
+});
+
+test("conflict preserves edits and refresh retrieves the other client's version", async () => {
+  const item = await seed(true);
+  await open();
+  await send(lib + "?id=" + item.id, {
+    method: "POST",
+    headers: { "If-Match": '"' + item.etag + '"' },
+    body: JSON.stringify({ ...library, description: "B" }),
+  });
+  change("Description", "A");
+  click("Save library");
+  await screen.findByText(/This library changed/);
+  expect(input("Description")).toHaveValue("A");
+  expect(button("Update subscription")).toBeDisabled();
+  expect((await saved())[0].description).toBe("B");
+  click("Refresh");
+  await screen.findByDisplayValue("B");
+});
+
+test("failed delete retains both records, a confirmed retry removes both", async () => {
+  const item = await seed(true);
+  const onNotify = vi.fn();
+  await open(onNotify);
+  const remove = async () => {
+    click("Delete library");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete library" }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  };
+  vi.mocked(authFetch).mockResolvedValueOnce(new Response("", { status: 503 }));
+  await remove();
+  expect(onNotify).toHaveBeenCalledWith("Could not delete. Please try again.", "error");
+  expect(await saved()).toEqual([item]);
+  expect((await send(item.url!)).status).toBe(200);
+  await remove();
+  expect(await saved()).toEqual([]);
+  expect((await send(item.url!)).status).toBe(404);
+});
+
+test("Japanese uses the real catalogs for empty state, image actions and link manager", async () => {
+  await setLang("ja", false);
+  vi.mocked(listImages).mockResolvedValue({ sitesHost: null, images: [hostedImage("one", "one.png")] });
+  render(<IconSubscriptionsView onNotify={vi.fn()} />);
+  await screen.findByText("ライブラリを作成またはインポート");
+  expect(screen.getByText("画像ホスト")).toBeInTheDocument();
+  expect(button("名前を変更")).toBeEnabled();
+  click("購読リンクを管理");
+  expect(screen.getByRole("dialog", { name: "購読リンクを管理" })).toBeInTheDocument();
+});
 test("imports a valid JSON library, exports the edited draft and rejects invalid data", async () => {
   const create = vi.fn(() => "blob:example");
   const revoke = vi.fn();
@@ -84,12 +195,14 @@ test("imports a valid JSON library, exports the edited draft and rejects invalid
   const originalRevoke = URL.revokeObjectURL;
   URL.createObjectURL = create;
   URL.revokeObjectURL = revoke;
-  const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+  const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
     expect(this.download).toBe(`${library.name}.json`);
   });
   try {
     const onNotify = vi.fn();
-    render(<IconSubscriptionsView onNotify={onNotify} />);
+    await open(onNotify);
     fireEvent.click(screen.getByRole("button", { name: "Import JSON" }));
     const dialog = within(screen.getByRole("dialog"));
     const input = dialog.getByRole("textbox");
@@ -101,8 +214,10 @@ test("imports a valid JSON library, exports the edited draft and rejects invalid
     fireEvent.change(input, { target: { value: JSON.stringify({ ...library, icons: [icon] }) } });
     fireEvent.click(submit);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual([{ ...library, icons: [{ ...icon, name: "app" }] }]);
-    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Edited draft" } });
+    expect(await saved()).toMatchObject([{ ...library, icons: [{ ...icon, name: "app" }] }]);
+    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
+      target: { value: "Edited draft" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
     expect(download).toHaveBeenCalledOnce();
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: "application/json" }));
@@ -118,8 +233,9 @@ test("adds hosted images individually and in bulk, and can remove and rename the
   const second = hostedImage("two", "two.png");
   vi.mocked(listImages).mockResolvedValue({ sitesHost: null, images: [first, second] });
   vi.mocked(renameImage).mockResolvedValue({ ...second, name: "renamed.png" });
-  render(<IconSubscriptionsView onNotify={vi.fn()} />);
+  await open();
   fireEvent.click(screen.getByRole("button", { name: "New library" }));
+  await screen.findByDisplayValue("My icon library");
   const row = (name: string) => within(screen.getByRole("link", { name }).closest("li")!);
   await screen.findByRole("link", { name: first.name });
   fireEvent.click(row(first.name).getByRole("button", { name: "Add" }));
@@ -128,8 +244,10 @@ test("adds hosted images individually and in bulk, and can remove and rename the
   fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
   fireEvent.click(screen.getByRole("button", { name: "Add selected" }));
   fireEvent.click(screen.getByRole("button", { name: "Save library" }));
-  expect(JSON.parse(localStorage.getItem(storageKey)!)[0].icons).toEqual([
-    { name: "one", url: first.url }, { name: "two", url: second.url },
+  await waitFor(() => expect(button("Publish subscription")).toBeEnabled());
+  expect((await saved())[0].icons).toEqual([
+    { name: "one", url: first.url },
+    { name: "two", url: second.url },
   ]);
   fireEvent.click(row(second.name).getByRole("button", { name: "Rename" }));
   const dialog = within(screen.getByRole("dialog"));
@@ -139,22 +257,38 @@ test("adds hosted images individually and in bulk, and can remove and rename the
   expect(renameImage).toHaveBeenCalledWith(second.id, "renamed");
 });
 
-test("keeps the library if its link cannot be deleted, and removes both on retry", async () => {
-  localStorage.setItem(storageKey, JSON.stringify([library]));
-  localStorage.setItem(linksKey, JSON.stringify([link]));
-  vi.mocked(authFetch).mockResolvedValueOnce({ ok: false } as Response).mockResolvedValueOnce({ ok: true } as Response);
+test("failed fetch and failed save can be retried without losing changes", async () => {
   const onNotify = vi.fn();
+  vi.mocked(authFetch).mockRejectedValueOnce(new Error("offline"));
   render(<IconSubscriptionsView onNotify={onNotify} />);
-  const remove = async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Delete library" }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete library" }));
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-  };
-  await remove();
-  expect(onNotify).toHaveBeenCalledWith("Could not delete the subscription link", "error");
-  expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual([library]);
-  await remove();
-  expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual([]);
-  expect(JSON.parse(localStorage.getItem(linksKey)!)).toEqual([]);
+  await screen.findByText("Could not load libraries");
+  click("Refresh");
+  await screen.findByRole("button", { name: "Save library" });
+  click("Save library");
+  expect(onNotify).toHaveBeenCalledWith("Enter a library name", "error");
+  change("Library name", "First draft");
+  vi.mocked(authFetch).mockRejectedValueOnce(new Error("offline"));
+  click("Save library");
+  await waitFor(() => expect(onNotify).toHaveBeenCalledWith("Could not save library", "error"));
+  expect(input("Library name")).toHaveValue("First draft");
+  expect(await saved()).toEqual([]);
+  click("Save library");
+  await waitFor(() => expect(button("Publish subscription")).toBeEnabled());
+  expect(await saved()).toMatchObject([{ name: "First draft", url: null }]);
+});
+
+test("switching between libraries publishes only the selected revision", async () => {
+  const item = await seed();
+  const onNotify = vi.fn();
+  await open(onNotify);
+  click("New library");
+  await screen.findByDisplayValue("My icon library");
+  fireEvent.mouseDown(screen.getByRole("combobox"));
+  fireEvent.click(await screen.findByRole("option", { name: item.name }));
+  await screen.findByDisplayValue(item.name);
+  click("Publish subscription");
+  await screen.findByRole("button", { name: "Update subscription" });
+  const records = await saved();
+  expect(records.find((x) => x.id === item.id)?.url).toBeTruthy();
+  expect(records.find((x) => x.id !== item.id)?.url).toBeNull();
 });

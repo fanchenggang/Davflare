@@ -61,6 +61,14 @@ describe("useHashRoute", () => {
     expect(result.current[0]).toEqual({ kind: "folder", path: "a b/中文/" });
   });
 
+  test("订阅库导航与直接打开链接使用同一路由", async () => {
+    const { result } = renderHook(() => useHashRoute());
+    act(() => result.current[1]({ kind: "iconSubscriptions" }));
+    expect(window.location.hash).toBe("#/icon-subscriptions");
+    await flushEvents();
+    expect(result.current[0]).toEqual({ kind: "iconSubscriptions" });
+  });
+
   test("navigate 到 settings/images/setup/mcp", async () => {
     const { result } = renderHook(() => useHashRoute());
     act(() => {

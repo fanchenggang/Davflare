@@ -90,6 +90,8 @@ async function listImages(
   sitesHost: string | null
 ): Promise<ImageRecord[]> {
   const items: ImageRecord[] = [];
+  const names = new Map<string, string>();
+  const suffix = ".metadata.json";
   let cursor: string | undefined;
   do {
     const listing = await bucket.list({
@@ -98,21 +100,18 @@ async function listImages(
       include: ["httpMetadata", "customMetadata"],
     });
     for (const object of listing.objects) {
-      if (object.key.endsWith(".metadata.json")) continue;
-      const record = toRecord(object, sitesHost);
-      if (!record) continue;
-      const metadata = await bucket.get(`${object.key}.metadata.json`);
-      if (metadata) {
-        try {
-          const saved = await metadata.json() as { name?: unknown };
-          if (typeof saved.name === "string" && saved.name) record.name = saved.name;
-        } catch { /* 忽略损坏的展示名记录 */ }
+      if (object.key.endsWith(suffix)) {
+        const name = object.customMetadata?.name;
+        if (name) names.set(object.key.slice(0, -suffix.length), name);
+        continue;
       }
-      items.push(record);
+      const record = toRecord(object, sitesHost);
+      if (record) items.push(record);
     }
     if (!listing.truncated) break;
     cursor = listing.cursor;
   } while (true);
+  for (const item of items) item.name = names.get(imageObjectKey(item.id)) ?? item.name;
   items.sort((a, b) => b.uploaded.localeCompare(a.uploaded));
   return items;
 }
@@ -225,7 +224,7 @@ export const onRequestPatch: Handler<ImagesEnv> = async (context) => {
   const contentType = existing.customMetadata?.contentType || existing.httpMetadata?.contentType || "application/octet-stream";
   const uploaded = existing.uploaded.toISOString();
   const metadataKey = `${key}.metadata.json`;
-  await env.BUCKET.put(metadataKey, JSON.stringify({ name, uploaded, contentType }), { httpMetadata: { contentType: "application/json" } });
+  await env.BUCKET.put(metadataKey, JSON.stringify({ name }), { customMetadata: { name }, httpMetadata: { contentType: "application/json" } });
   const sitesHost = normalizeSitesHost(env.SITES_HOST) || null;
   const url = publicImageUrl(sitesHost, id);
   return jsonResponse({ id, name, etag: existing.etag, size: Number(existing.size) || 0, uploaded, contentType, url, markdown: imageMarkdown(url) });

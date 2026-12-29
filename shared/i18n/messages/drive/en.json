@@ -98,7 +98,7 @@
   "iconSubscriptionsDeleted": "Library deleted",
   "iconSubscriptionsImported": "Library imported",
   "iconSubscriptionsRenamed": "Image renamed",
-  "iconSubscriptionsDeleteFailed": "Could not delete the subscription link; the library was kept",
+  "iconSubscriptionsDeleteFailed": "Could not delete. Please try again.",
   "iconSubscriptionsEnterName": "Enter a library name",
   "iconSubscriptionsUpdateFailed": "Could not update subscription",
   "iconSubscriptionsImportTitle": "Import JSON library",
@@ -108,5 +108,8 @@
   "iconSubscriptionsSaveBeforePublish": "Save the library before publishing or updating the link",
   "iconSubscriptionsEmptyLibraries": "Create or import a library",
   "iconSubscriptionsImages": "Hosted images",
-  "iconSubscriptionsSaveFailed": "Could not save library"
+  "iconSubscriptionsSaveFailed": "Could not save library",
+  "iconSubscriptionsImportAction": "Import",
+  "iconSubscriptionsLoadFailed": "Could not load libraries",
+  "iconSubscriptionsConflict": "This library changed or was deleted on another device. Your edits are still here. Export JSON to keep them before refreshing. Refresh discards local edits and loads the latest version."
 }

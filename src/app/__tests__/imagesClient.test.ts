@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { authFetch } from "../auth";
-import { deleteImage, listImages, uploadImage } from "../images";
+import { deleteImage, listImages, renameImage, uploadImage } from "../images";
 import { setLang } from "../strings";
 import { asAuthFetchMock } from "../testUtils";
 
@@ -48,6 +48,20 @@ describe("images client", () => {
     for (const ch of header) {
       expect(ch.charCodeAt(0)).toBeLessThanOrEqual(255);
     }
+  });
+
+  test("rename uses PATCH with a JSON name and reports failed updates", async () => {
+    const id = "ab".repeat(16);
+    mockAuthFetch.mockOk({ id, name: "展示名" });
+    expect(await renameImage(id, "展示名")).toMatchObject({ id, name: "展示名" });
+    expect(mockAuthFetch).toHaveBeenCalledWith("/api/images?id=" + id, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "展示名" }),
+    });
+    mockAuthFetch.mockError(404, "");
+    setLang("zh");
+    await expect(renameImage(id, "新名字")).rejects.toThrow("图片重命名失败");
   });
 
   test("deleteImage DELETEs by id", async () => {

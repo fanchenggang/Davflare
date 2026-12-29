@@ -98,7 +98,7 @@
   "iconSubscriptionsDeleted": "Библиотека удалена",
   "iconSubscriptionsImported": "Библиотека импортирована",
   "iconSubscriptionsRenamed": "Изображение переименовано",
-  "iconSubscriptionsDeleteFailed": "Не удалось удалить ссылку; библиотека сохранена",
+  "iconSubscriptionsDeleteFailed": "Не удалось удалить. Повторите попытку.",
   "iconSubscriptionsEnterName": "Введите название библиотеки",
   "iconSubscriptionsUpdateFailed": "Не удалось обновить подписку",
   "iconSubscriptionsImportTitle": "Импорт библиотеки JSON",
@@ -108,5 +108,8 @@
   "iconSubscriptionsSaveBeforePublish": "Сначала сохраните библиотеку, затем публикуйте или обновляйте ссылку",
   "iconSubscriptionsEmptyLibraries": "Создайте или импортируйте библиотеку",
   "iconSubscriptionsImages": "Размещённые изображения",
-  "iconSubscriptionsSaveFailed": "Не удалось сохранить библиотеку"
+  "iconSubscriptionsSaveFailed": "Не удалось сохранить библиотеку",
+  "iconSubscriptionsImportAction": "Импортировать",
+  "iconSubscriptionsLoadFailed": "Не удалось загрузить библиотеки",
+  "iconSubscriptionsConflict": "Библиотека изменена или удалена на другом устройстве. Ваши правки сохранены в редакторе. При необходимости экспортируйте их в JSON. При обновлении локальные правки будут сброшены и загрузится последняя версия."
 }

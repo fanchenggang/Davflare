@@ -249,7 +249,7 @@ function Main({
     if (route.kind === "sites" && !flags.sites) {
       navigate({ kind: "folder", path: lastFolderPath.current });
     }
-    if (route.kind === "images" && !flags.imageHost) {
+    if ((route.kind === "images" || route.kind === "iconSubscriptions") && !flags.imageHost) {
       navigate({ kind: "folder", path: lastFolderPath.current });
     }
   }, [flags.imageHost, flags.sites, navigate, route.kind]);
@@ -689,7 +689,7 @@ function Main({
           <ExplorerBar
             onWorkspace={() => navigate({ kind: "home" })}
             onLibrary={() => setLibraryOpen(true)}
-            showSections={compactNavigation && route.kind !== "iconSubscriptions"}
+            showSections={compactNavigation}
             onOpenShortcut={async (item) => {
               try {
                 await fetchPath(item.path);

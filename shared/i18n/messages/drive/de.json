@@ -98,7 +98,7 @@
   "iconSubscriptionsDeleted": "Bibliothek gelöscht",
   "iconSubscriptionsImported": "Bibliothek importiert",
   "iconSubscriptionsRenamed": "Bild umbenannt",
-  "iconSubscriptionsDeleteFailed": "Link konnte nicht gelöscht werden; Bibliothek bleibt erhalten",
+  "iconSubscriptionsDeleteFailed": "Löschen fehlgeschlagen. Bitte erneut versuchen.",
   "iconSubscriptionsEnterName": "Bibliotheksnamen eingeben",
   "iconSubscriptionsUpdateFailed": "Abonnement konnte nicht aktualisiert werden",
   "iconSubscriptionsImportTitle": "JSON-Bibliothek importieren",
@@ -108,5 +108,8 @@
   "iconSubscriptionsSaveBeforePublish": "Speichere die Bibliothek, bevor du den Link veröffentlichst oder aktualisierst",
   "iconSubscriptionsEmptyLibraries": "Bibliothek erstellen oder importieren",
   "iconSubscriptionsImages": "Gehostete Bilder",
-  "iconSubscriptionsSaveFailed": "Bibliothek konnte nicht gespeichert werden"
+  "iconSubscriptionsSaveFailed": "Bibliothek konnte nicht gespeichert werden",
+  "iconSubscriptionsImportAction": "Importieren",
+  "iconSubscriptionsLoadFailed": "Bibliotheken konnten nicht geladen werden",
+  "iconSubscriptionsConflict": "Diese Bibliothek wurde auf einem anderen Gerät geändert oder gelöscht. Ihre Änderungen sind noch vorhanden. Exportieren Sie sie bei Bedarf als JSON. Beim Aktualisieren werden lokale Änderungen verworfen und die neueste Version wird geladen."
 }

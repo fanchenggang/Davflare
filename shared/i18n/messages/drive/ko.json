@@ -98,7 +98,7 @@
   "iconSubscriptionsDeleted": "라이브러리를 삭제했습니다",
   "iconSubscriptionsImported": "라이브러리를 가져왔습니다",
   "iconSubscriptionsRenamed": "이미지 이름을 변경했습니다",
-  "iconSubscriptionsDeleteFailed": "링크 삭제 실패: 라이브러리는 유지되었습니다",
+  "iconSubscriptionsDeleteFailed": "삭제하지 못했습니다. 다시 시도하세요.",
   "iconSubscriptionsEnterName": "라이브러리 이름을 입력하세요",
   "iconSubscriptionsUpdateFailed": "구독 링크를 업데이트할 수 없습니다",
   "iconSubscriptionsImportTitle": "JSON 라이브러리 가져오기",
@@ -108,5 +108,8 @@
   "iconSubscriptionsSaveBeforePublish": "링크를 게시하거나 업데이트하기 전에 라이브러리를 저장하세요",
   "iconSubscriptionsEmptyLibraries": "라이브러리를 만들거나 가져오세요",
   "iconSubscriptionsImages": "호스팅 이미지",
-  "iconSubscriptionsSaveFailed": "라이브러리를 저장할 수 없습니다"
+  "iconSubscriptionsSaveFailed": "라이브러리를 저장할 수 없습니다",
+  "iconSubscriptionsImportAction": "가져오기",
+  "iconSubscriptionsLoadFailed": "라이브러리를 불러오지 못했습니다",
+  "iconSubscriptionsConflict": "다른 기기에서 라이브러리를 변경하거나 삭제했습니다. 편집 내용은 유지됩니다. 필요하면 JSON으로 내보내세요. 새로고침하면 로컬 변경 사항을 버리고 최신 버전을 불러옵니다."
 }
