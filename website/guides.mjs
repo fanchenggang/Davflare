@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import MarkdownIt from "markdown-it";
 import { categories, icon } from "./content.mjs";
 import { dictionary, languages } from "./locale.mjs";
+import { calculator } from "./r2-form.mjs";
 
 const md = new MarkdownIt();
 export const escape = md.utils.escapeHtml;
@@ -31,7 +32,8 @@ export function parseGuide(markdown, path) {
 export function guidePages(lang, home, t, topics) {
   const hub = home + "guides/";
   const name = t("guideCenter");
-  const intro = dictionary(lang).site.guideIntro;
+  const { site, r2 } = dictionary(lang);
+  const intro = site.guideIntro;
   const guides = catalog[lang];
   const href = (g) => hub + g.id + "/";
   const forTopic = (slug) => guides.find((g) => g.topic === slug);
@@ -62,6 +64,9 @@ export function guidePages(lang, home, t, topics) {
 
   function article(g) {
     const topic = topics.find((p) => p.slug === g.topic);
+    const estimate = g.id === "r2-storage-costs"
+      ? calculator(key => escape(r2[key]))
+      : "";
     const bookmarks = g.topic === "bookmark-manager";
     const action = bookmarks ? "https://github.com/fanchenggang/Davflare/releases/latest" : home + "deploy/";
     const next = [
@@ -76,7 +81,7 @@ export function guidePages(lang, home, t, topics) {
         <nav class="contents" aria-label="${t("toc")}"><strong>${t("toc")}</strong>
         ${g.toc.map((item) => `<a href="#${item.anchor}">${escape(item.label)}</a>`).join("")}</nav>
         <div class="reading">
-          <article class="prose">${g.html}</article>
+          ${estimate}<article class="prose">${g.html}</article>
           <div class="row guide-actions"><a class="primary" href="${action}">${bookmarks ? t("download") : t("install")} ${icon(bookmarks ? "external" : "arrow")}</a>
           <a class="btn" href="${home}${topic.slug}/">${escape(topic.title)}</a></div>
           ${related(next)}

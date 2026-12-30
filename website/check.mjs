@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { locales, sitePath } from "../shared/i18n/resolve.mjs";
+import { mountCalculator } from "./r2.mjs";
 import { guideSlugs } from "./guides.mjs";
 import { topics } from "./content.mjs";
 import { dest as directory, languages, dictionary } from "./locale.mjs";
@@ -141,6 +142,53 @@ for (const [url, doc] of pages) {
   }
   if (suffix === "demo/" || suffix === "deploy/") await verifyActions(url, lang, suffix);
   const guides = home + "guides/";
+  const hasCalculator = suffix === "guides/r2-storage-costs/";
+  assert.equal(!!doc.querySelector("#r2-estimate"), hasCalculator, url);
+  assert.equal(!!doc.querySelector('script[type="module"][src$="/r2.mjs"]'), hasCalculator, url);
+  if (hasCalculator) {
+    const form = get("#r2-estimate");
+    const money = new Intl.NumberFormat(doc.documentElement.lang, { style: "currency", currency: "USD" });
+    const output = () => form.querySelector("output").textContent;
+    const plan = form.querySelector("select");
+    const [storage, writes, reads, retrieval] = form.querySelectorAll("input");
+    const update = () => form.dispatchEvent(new doc.defaultView.Event("input"));
+    mountCalculator(form, Date.UTC(2026, 11, 31));
+    assert.equal(form.hidden, false);
+    assert.equal(output(), money.format(1.35));
+    plan.value = "ia";
+    storage.value = retrieval.value = "1000";
+    update();
+    assert.equal(retrieval.disabled, false);
+    assert.equal(output(), money.format(29.90));
+    plan.value = "standard";
+    update();
+    assert.equal(retrieval.disabled, true);
+    assert.equal(output(), money.format(18.32));
+    for (const [field, value] of [[storage, ""], [writes, "0.5"], [reads, "-1"], [reads, "1000000000001"]]) {
+      field.value = value;
+      update();
+      assert.equal(output(), "—");
+      assert.equal(form.querySelector("[role=alert]").hidden, false);
+      field.value = field.defaultValue;
+    }
+    form.reset();
+    assert.equal(storage.value, "100");
+    assert.equal(retrieval.disabled, true);
+    assert.equal(output(), money.format(1.35));
+    assert.equal(form.querySelector("[role=alert]").hidden, true);
+    const future = form.cloneNode(true);
+    mountCalculator(future, Date.UTC(2027, 0, 1));
+    assert.equal(future.querySelector("select").value, "standard");
+  }
+  for (const [slug, kind, other] of [
+    ["obsidian-remotely-save", "sync", "publish-obsidian"],
+    ["publish-obsidian", "publish", "obsidian-remotely-save"],
+  ]) {
+    if (suffix !== "guides/" + slug + "/") continue;
+    assert.equal(get(".prose img").src, root + "obsidian-" + kind + "-" + lang + ".png");
+    assert.ok(get(".prose img").alt.trim());
+    assert.equal(get(`.prose a[href$="/${other}/"]`).href, guides + other + "/");
+  }
   if (url === guides) {
     assert.equal(page["@type"], "CollectionPage");
     const links = Array.from(doc.querySelectorAll(".guide-row"), (a) => a.href);

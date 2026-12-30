@@ -269,5 +269,24 @@
         ]
       ]
     }
+  },
+  "r2": {
+    "estimate": "Geschätzte Monatskosten",
+    "plan": "Speicherklasse und Tarif",
+    "standard": "Standard",
+    "ia": "Seltener Zugriff",
+    "rateDates": "Ab 1. Januar 2027 kosten neue und erneute Abos $0,0185. Bestehende Abos wechseln am 15. März 2027. Pro Schätzung gilt ein Tarif.",
+    "source": "R2-Preise",
+    "minimum": "Kein Freikontingent. Rechne je Objekt mindestens 30 Tage ein, auch bei früherer Löschung.",
+    "storage": "Speicher",
+    "writes": "Anfragen der Klasse A",
+    "reads": "Anfragen der Klasse B",
+    "retrieval": "Datenabruf",
+    "invalid": "Gib Werte von 0 bis 10¹² ein. Anfragen müssen ganzzahlig sein.",
+    "charged": "Abgerechnet nach Aufrundung",
+    "units": "Einheiten",
+    "million": "Mio.",
+    "scope": "Lokal berechnet. Ohne Workers, Steuern und zusätzliche Buckets.",
+    "reset": "Zurücksetzen"
   }
 }

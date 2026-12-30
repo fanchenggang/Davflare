@@ -1048,3 +1048,76 @@ pre {
 .trip-cover {color:white;padding:36px 20px;border-radius:14px;background:linear-gradient(90deg,#1d1427d9,transparent),url(./sunset.svg) center 44%/cover}
 .trip-photo {display:block;border-radius:8px;margin-bottom:8px;aspect-ratio:1.8;background:url(./sunset.svg) center/cover}
 .trip-grid > :nth-child(even) .trip-photo {background-image:url(./river.svg)}
+/* Only the R2 guide has a calculator. Keep the totals readable on narrow screens. */
+#r2-estimate {
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  border-radius: 18px;
+  overflow: hidden;
+  margin-bottom: 38px;
+  font-variant-numeric: tabular-nums;
+}
+.r2-head, .r2-tail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.r2-head {
+  background: var(--tint);
+  padding: 16px 5%;
+  font-weight: 650;
+}
+.r2-head output {
+  color: var(--accent);
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+.r2-body { padding: 22px 5%; }
+.r2-body label { font-size: 15px; font-weight: 600; }
+.r2-body input, .r2-body select {
+  display: block;
+  margin-top: 6px;
+  border: 1px solid #a4a8ad;
+  background: var(--surface);
+  color: var(--fg);
+  font: 500 16px/1.4 system-ui, sans-serif;
+  border-radius: 9px;
+  padding: 10px;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+}
+.r2-body input { cursor: text; }
+.r2-note, .r2-tail, .r2-fields label span {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 14px;
+}
+.r2-note { margin: 8px 0 16px; }
+.r2-note a { color: var(--accent); text-decoration: underline; }
+.r2-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr));
+  align-items: end;
+  gap: 14px;
+}
+.r2-body input[aria-invalid="true"] { border-color: #bd2020; }
+.r2-body [role="alert"] { color: #bd2020; }
+.r2-bill { font-size: 14px; margin: 20px 0; }
+.r2-bill > div:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  text-align: right;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.r2-head output, .r2-bill > div > * { overflow-wrap: anywhere; }
+.r2-bill > div > :first-child { text-align: left; }
+.r2-bill small { display: block; font-size: 13px; color: var(--muted); }
+.r2-tail span { flex: 1 1 195px; }
+.prose img[src*="obsidian-"] { width: auto; max-width: 100%; margin: 22px auto; }

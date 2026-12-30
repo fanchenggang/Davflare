@@ -1,18 +1,18 @@
-# Cloudflare R2 free tier and drive storage limits
+# Cloudflare R2 pricing calculator and free tier
 
-Estimate storage and requests, set a capacity limit and find out why deleting a file may leave usage unchanged.
+Estimate monthly storage, requests and retrieval fees for one R2 storage class. Enter account totals across buckets, before free allowances.
 
-## Read account usage
+## How to enter usage
 
-Check monthly storage and operations across the entire R2 account. The [official R2 pricing page](https://developers.cloudflare.com/r2/pricing/) lists the following Standard allowances, checked December 26, 2026. Infrequent Access is excluded. Check the source for changes.
+Use the average of daily storage peaks. Holding 8 GB and 4 GB in two buckets for a full month gives 12 GB-month. Enter actual request counts. LIST and PUT count toward A, GET and HEAD toward B.
 
-| Resource | Monthly free allowance |
-| --- | --- |
-| Standard storage | 10 GB-month |
-| Class A operations such as writes and lists | 1 million |
-| Class B operations such as reads | 10 million |
+## Free tier and rounding
 
-Keeping 8 GB for a full month uses about 8 GB-month. A second bucket holding another 4 GB all month brings the total to about 12 GB-month. Frequent syncs and directory listings also generate requests.
+Standard includes 10 GB-month, 1 million A and 10 million B requests monthly. Round up to whole GB-months and whole millions before applying allowances. With 1,000,001 writes you pay for one million after the allowance.
+
+Per million A / B, Standard costs $4.50 / $0.36 and Infrequent Access costs $9 / $0.90 plus $0.01 per GB retrieved. Internet egress is free. For a rate change within a month or a contract, check your bill.
+
+[Official R2 pricing](https://developers.cloudflare.com/r2/pricing/) · 2026-12-30
 
 ## Set a drive limit
 

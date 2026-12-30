@@ -14,10 +14,15 @@ writeFileSync(dest+"sunset.svg", sunset);
 writeFileSync(dest+"river.svg", river);
 for (const file of readdirSync("website/sponsor"))
   if (/\.(js|css)$/.test(file)) copyFileSync("website/sponsor/" + file, dest + file);
-for (const file of ["style.css", "events.js", "demo.js", "site.js", "guide.pdf", "orbit.webm"])
+for (const file of ["style.css", "events.js", "demo.js", "site.js", "r2.mjs", "guide.pdf", "orbit.webm"])
   copyFileSync("website/" + file, dest + file);
 for (const file of ["workspace", "workspace-en", "drive-home", "bookmark-library", "share", "grid-dark", "social"])
   copyFileSync("docs/screenshots/" + file + ".png", dest + file + ".png");
+for (const lang of languages)
+  for (const kind of ["sync", "publish"]) {
+    const file = `obsidian-${kind}-${lang}.png`;
+    copyFileSync("website/screenshots/" + file, dest + file);
+  }
 copyFileSync("public/logo144.png", dest + "logo.png");
 
 function render(lang, slug) {
@@ -186,6 +191,7 @@ npm run deploy -- --dry-run</code></pre></div>
   ${pageHead({ lang, slug, title, intro, topic, guide, library })}
   <link rel="stylesheet" href="${base}sponsorUi.css"><script type="module" src="${base}sponsorUi.js"></script>
   <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}style.css">
+  ${guide?.id === "r2-storage-costs" ? `<script type="module" src="${base}r2.mjs"></script>` : ""}
   <script src="${base}events.js" defer></script>
   <script src="${base}site.js" defer></script></head>
   <body data-locale="${lang}" data-page="${pageId}"><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>

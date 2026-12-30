@@ -1,10 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { estimate } from "./r2.mjs";
 import { guideSlugs, parseGuide } from "./guides.mjs";
 import { readFileSync } from "node:fs";
 import { ids, locales, sitePath } from "../shared/i18n/resolve.mjs";
 import { dictionary } from "./locale.mjs";
 import { parseLocale, validateDocs, validateCopy } from "./validate.mjs";
+
+test("R2 monthly examples in ten-thousandths of a dollar", () => {
+  assert.equal(estimate("standard", 1000, 1000, 1e6).total, 183150);
+  assert.equal(estimate("legacy", 1000, 1000, 1e6).total, 148500);
+  assert.equal(estimate("ia", 1000, 1000, 1e6, 1000).total, 299000);
+  assert.equal(estimate("standard", 10, 1e5, 3e8).total, 1044000);
+});
+
+test("R2 rounds each metric up and grants free usage only to Standard", () => {
+  for (const plan of ["legacy", "standard"]) {
+    assert.equal(estimate(plan, 10, 1e6, 1e7, 100).total, 0);
+    assert.deepEqual(estimate(plan, 10.01, 1000001, 10000001).units, [1, 1, 1, 0]);
+  }
+  assert.equal(estimate("ia", 0, 0, 0).total, 0);
+  assert.deepEqual(estimate("ia", 0.1, 1, 1, 1.1).costs, [100, 90000, 9000, 200]);
+});
 
 test("all locale catalogs, command samples and repository cross-links agree", validateDocs);
 

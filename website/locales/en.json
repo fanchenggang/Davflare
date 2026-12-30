@@ -269,5 +269,24 @@
         ]
       ]
     }
+  },
+  "r2": {
+    "estimate": "Estimated monthly cost",
+    "plan": "Storage class and rate",
+    "standard": "Standard",
+    "ia": "Infrequent Access",
+    "rateDates": "New or restarted plans use $0.0185 from Jan 1, 2027. Earlier plans switch on Mar 15, 2027. Choose one rate per estimate.",
+    "source": "R2 pricing",
+    "minimum": "No free tier. Include at least 30 days of storage for each object, even after deletion.",
+    "storage": "Storage",
+    "writes": "Class A requests",
+    "reads": "Class B requests",
+    "retrieval": "Data retrieved",
+    "invalid": "Enter a number from 0 to 10¹² in each field. Use whole request counts.",
+    "charged": "Billable after rounding",
+    "units": "Units",
+    "million": "million",
+    "scope": "Calculated locally. Excludes Workers, tax and extra bucket charges.",
+    "reset": "Reset"
   }
 }
