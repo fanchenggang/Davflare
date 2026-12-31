@@ -87,6 +87,27 @@ try {
       (await fetch(base + "/webdav/check.txt", { method: "PUT", headers, body: "persist" })).status,
       201,
     );
+    const scoped = await fetch(base + "/api/keys", {
+      method: "POST", headers,
+      body: JSON.stringify({ policyName: "monitor", policy: {
+        directories: ["inbox"], permissions: ["read", "modify", "share"], confirm: false,
+      } }),
+    });
+    assert.equal(scoped.status, 200);
+    const { key } = await scoped.json();
+    const action = async (name, args = {}) => {
+      const res = await fetch(base + "/api/actions", {
+        method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: name, args }),
+      });
+      assert.equal(res.status, 200);
+      return res.json();
+    };
+    const created = await action("schedule_create", { event: "expiring", intervalMinutes: 5 });
+    assert.equal(created.results[0].ok, true);
+    assert.equal((await action("schedule_tick"))[0].last.count, 0);
+    assert.equal((await action("job_list")).items[0].state, "done");
+    console.log("PASS scoped API key, external scheduler and job log on S3");
     const child = spawn(process.execPath, ["scripts/storage-share-e2e.mjs"], {
       env: { ...env, BASE: base, WEBDAV_USER: "test", WEBDAV_PASS: password },
       stdio: "inherit",

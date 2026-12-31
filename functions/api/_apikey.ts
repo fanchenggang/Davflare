@@ -1,3 +1,4 @@
+import { validPolicy, inScope, type KeyPolicy } from "../../shared/keyPolicy";
 import { loadFeatureFlags } from "../_flags";
 
 export const KEYS_PREFIX = "_$flaredrive$/apikeys/";
@@ -8,6 +9,7 @@ export interface StoredApiKey {
   name: string;
   prefix: string;
   keyHash: string;
+  policy?: KeyPolicy;
   createdAt: string;
   expiresAt: string | null;
   createdBy?: string;
@@ -129,6 +131,15 @@ function isExpired(expiresAt: string | null | undefined) {
   return Number.isFinite(ts) && ts <= Date.now();
 }
 
+export function validStoredKey(key: StoredApiKey, username: string) {
+  return (
+    !isExpired(key.expiresAt) &&
+    (key.policy === undefined
+      ? !key.keyHash.startsWith("policy-v1:")
+      : validPolicy(key.policy) && key.keyHash.startsWith("policy-v1:") && key.createdBy === username)
+  );
+}
+
 export async function listStoredKeys(bucket: R2Bucket): Promise<StoredApiKey[]> {
   const jsonKeys: string[] = [];
   let cursor: string | undefined;
@@ -158,14 +169,30 @@ export async function listStoredKeys(bucket: R2Bucket): Promise<StoredApiKey[]> 
   return settled.filter((record): record is StoredApiKey => record !== null);
 }
 
+// In-process subrequests are bound by object identity, never a client header.
+const internalKeys = new WeakMap<Request, StoredApiKey>();
+const internalRecords = new WeakSet<StoredApiKey>();
+export function boundActionPolicy(request: Request) {
+  return internalKeys.get(request)?.policy;
+}
+export function bindActionRequest(request: Request, key: StoredApiKey) {
+  const approved = { ...key, policy: key.policy && { ...key.policy, confirm: false } };
+  internalRecords.add(approved);
+  internalKeys.set(request, approved);
+}
+
 export async function authorizeApiKey(
   request: Request,
-  bucket: R2Bucket
+  bucket: R2Bucket,
+  mode: "legacy" | "policy-aware" = "legacy",
+  username?: string
 ): Promise<StoredApiKey | Response> {
   const flags = await loadFeatureFlags(bucket);
   if (!flags.apiKey) {
     return textResponse("API 密钥已关闭", 401);
   }
+  const internal = internalKeys.get(request);
+  if (internal) return internal;
   const rawKey = extractApiKey(request);
   if (!rawKey) {
     return textResponse("缺少 API 密钥", 401);
@@ -174,7 +201,9 @@ export async function authorizeApiKey(
   const records = await listStoredKeys(bucket);
   let matched: StoredApiKey | null = null;
   for (const record of records) {
-    if (record.keyHash && timingSafeEqual(record.keyHash, incomingHash)) {
+    // Older builds must not interpret a policy-bound key as unrestricted.
+    const expected = record.policy === undefined ? incomingHash : "policy-v1:" + incomingHash;
+    if (record.keyHash && timingSafeEqual(record.keyHash, expected)) {
       matched = record;
       break;
     }
@@ -185,6 +214,12 @@ export async function authorizeApiKey(
   if (isExpired(matched.expiresAt)) {
     return textResponse("API 密钥已过期", 401);
   }
+  if (
+    matched.policy !== undefined &&
+    (mode !== "policy-aware" || !username || !validStoredKey(matched, username))
+  ) {
+    return textResponse("This key requires a policy-aware endpoint. Use /api/actions.", 403);
+  }
   return matched;
 }
 
@@ -192,13 +227,18 @@ export async function authorizeApiKey(
 const LAST_USED_WRITE_INTERVAL_MS = 60_000;
 
 export async function touchLastUsed(bucket: R2Bucket, record: StoredApiKey) {
+  if (internalRecords.has(record)) return;
   try {
     const last = record.lastUsedAt ? Date.parse(record.lastUsedAt) : NaN;
     if (Number.isFinite(last) && Date.now() - last < LAST_USED_WRITE_INTERVAL_MS) {
       return;
     }
     const next = { ...record, lastUsedAt: new Date().toISOString() };
-    await bucket.put(`${KEYS_PREFIX}${record.id}.json`, JSON.stringify(next), {
+    const path = KEYS_PREFIX + record.id + ".json";
+    const current = await bucket.head(path);
+    if (!current) return;
+    await bucket.put(path, JSON.stringify(next), {
+      onlyIf: { etagMatches: current.etag },
       httpMetadata: { contentType: "application/json" },
     });
   } catch {
@@ -424,15 +464,17 @@ export async function isPrefixOnlyFolder(
   return listing.objects.length > 0 || Boolean(prefixes && prefixes.length > 0);
 }
 
-export async function ensureFolderMarkers(bucket: R2Bucket, folder: string) {
+export async function ensureFolderMarkers(bucket: R2Bucket, folder: string, policy?: KeyPolicy) {
   if (!folder) return;
   const parts = folder.replace(/\/$/, "").split("/").filter(Boolean);
   let current = "";
   for (const part of parts) {
     current = current ? `${current}/${part}` : part;
+    if (!inScope(policy, current)) continue;
     const head = await bucket.head(current);
     if (head === null) {
       await bucket.put(current, new Uint8Array(), {
+        onlyIf: { etagDoesNotMatch: "*" },
         httpMetadata: { contentType: "application/x-directory" },
         customMetadata: { resourcetype: "<collection />" },
       });
@@ -462,19 +504,22 @@ export async function copyObject(
   if (isCollectionObject(source)) {
     return textResponse("只能操作文件，不能操作目录", 400);
   }
-  await bucket.put(to, source.body, {
+  const saved = await bucket.put(to, source.body, {
+    ...(!options?.overwrite ? { onlyIf: { etagDoesNotMatch: "*" } } : {}),
     httpMetadata: options?.httpMetadata ?? source.httpMetadata,
     customMetadata: source.customMetadata,
   });
+  if (saved === null) return textResponse("目标已存在", 409);
   return null;
 }
 
 export async function copyThenDelete(
   bucket: R2Bucket,
   from: string,
-  to: string
+  to: string,
+  overwrite = true
 ): Promise<Response | null> {
-  const error = await copyObject(bucket, from, to, { overwrite: true });
+  const error = await copyObject(bucket, from, to, { overwrite });
   if (error) return error;
   await bucket.delete(from);
   return null;

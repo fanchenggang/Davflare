@@ -1,6 +1,6 @@
 # Official Davflare Agent Skill
 
-Teach Cursor / Claude / Codex how to use Davflare over existing **MCP `/mcp`** (~26 tools) and **Open API** — files, shares, `publish_site`, image host. **No new APIs.**
+Teach Cursor, Claude and Codex to discover authorized operations through the MCP `workspace` tool or `POST /api/actions`.
 
 Canonical skill: [`skills/davflare/SKILL.md`](../../../skills/davflare/SKILL.md)  
 Settings card: `#/settings` → **Agents skill (official)** (copy / download `SKILL.md`)

@@ -1,7 +1,9 @@
+import { direct } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
   authorizeApiKey,
+  ensureFolderMarkers,
   INTERNAL_PREFIX,
   isCollectionObject,
   isInternalKey,
@@ -13,6 +15,7 @@ import {
 
 interface UploadEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -95,22 +98,6 @@ async function listTakenNames(bucket: R2Bucket, folder: string) {
   return taken;
 }
 
-async function ensureFolders(bucket: R2Bucket, folder: string) {
-  if (!folder) return;
-  const parts = folder.replace(/\/$/, "").split("/").filter(Boolean);
-  let current = "";
-  for (const part of parts) {
-    current = current ? `${current}/${part}` : part;
-    const head = await bucket.head(current);
-    if (head === null) {
-      await bucket.put(current, new Uint8Array(), {
-        httpMetadata: { contentType: "application/x-directory" },
-        customMetadata: { resourcetype: "<collection />" },
-      });
-    }
-  }
-}
-
 async function readUpload(
   request: Request
 ): Promise<{ name: string; body: ArrayBuffer; contentType: string } | Response> {
@@ -189,7 +176,7 @@ function parsePartNumber(raw: string | null): number | Response {
 export const onRequestPost: Handler<UploadEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const url = new URL(request.url);
@@ -198,8 +185,10 @@ export const onRequestPost: Handler<UploadEnv> = async (context) => {
   if (url.searchParams.has("uploads")) {
     const key = multipartFileKey(url.searchParams.get("path"));
     if (key instanceof Response) return key;
+    // Multipart completion can replace existing keys.
+    if (!direct(auth.policy, "upload", key) || !direct(auth.policy, "modify", key)) return textResponse("Multipart requires upload and modify", 403);
     const slash = key.lastIndexOf("/");
-    if (slash > 0) await ensureFolders(env.BUCKET, key.slice(0, slash + 1));
+    if (slash > 0) await ensureFolderMarkers(env.BUCKET, key.slice(0, slash + 1), auth.policy);
     const contentType = request.headers.get("Content-Type") || "";
     const multipart = await env.BUCKET.createMultipartUpload(key, {
       httpMetadata: {
@@ -218,6 +207,8 @@ export const onRequestPost: Handler<UploadEnv> = async (context) => {
   if (completeUploadId) {
     const key = multipartFileKey(url.searchParams.get("path"));
     if (key instanceof Response) return key;
+    // Multipart completion can replace existing keys.
+    if (!direct(auth.policy, "upload", key) || !direct(auth.policy, "modify", key)) return textResponse("Multipart requires upload and modify", 403);
     let body: unknown;
     try {
       body = await request.json();
@@ -275,7 +266,29 @@ export const onRequestPost: Handler<UploadEnv> = async (context) => {
 
   const overwrite = isTruthyParam(url.searchParams.get("overwrite"));
 
-  await ensureFolders(env.BUCKET, folder);
+  const target = folder + upload.name;
+  if (!direct(auth.policy, "upload", target)) return textResponse("Upload not permitted", 403);
+  if (auth.policy && !auth.policy.permissions.includes("modify")) {
+    if ((await env.BUCKET.list({ prefix: target + "/", limit: 1 })).objects.length)
+      return textResponse("Cannot create file", 409);
+    const saved = await env.BUCKET.put(target, upload.body, {
+      onlyIf: { etagDoesNotMatch: "*" },
+      httpMetadata: { contentType: upload.contentType },
+    });
+    if (!saved) return textResponse("Cannot create file", 409);
+    await touchLastUsed(env.BUCKET, auth);
+    return jsonResponse(
+      {
+        key: target,
+        name: upload.name,
+        path: folder || "/",
+        size: upload.body.byteLength,
+        overwritten: false,
+      },
+      201
+    );
+  }
+  await ensureFolderMarkers(env.BUCKET, folder, auth.policy);
   let fileName = upload.name;
   let overwritten = false;
   if (overwrite) {
@@ -298,6 +311,7 @@ export const onRequestPost: Handler<UploadEnv> = async (context) => {
     fileName = uniqueName(upload.name, taken);
   }
   const key = `${folder}${fileName}`;
+  if (!direct(auth.policy, "upload", key)) return textResponse("Upload not permitted", 403);
   if (key.startsWith(INTERNAL_PREFIX)) {
     return textResponse("禁止写入内部目录", 400);
   }
@@ -323,12 +337,15 @@ export const onRequestPost: Handler<UploadEnv> = async (context) => {
 export const onRequestPut: Handler<UploadEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const url = new URL(request.url);
   const key = multipartFileKey(url.searchParams.get("path"));
   if (key instanceof Response) return key;
+  // Multipart completion can replace existing keys.
+  if (!direct(auth.policy, "upload", key) || !direct(auth.policy, "modify", key))
+    return textResponse("Multipart requires upload and modify", 403);
   const uploadId = url.searchParams.get("uploadId");
   if (!uploadId) return textResponse("缺少 uploadId", 400);
   const partNumber = parsePartNumber(url.searchParams.get("partNumber"));
@@ -349,12 +366,15 @@ export const onRequestPut: Handler<UploadEnv> = async (context) => {
 export const onRequestDelete: Handler<UploadEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const url = new URL(request.url);
   const key = multipartFileKey(url.searchParams.get("path"));
   if (key instanceof Response) return key;
+  // Multipart completion can replace existing keys.
+  if (!direct(auth.policy, "upload", key) || !direct(auth.policy, "modify", key))
+    return textResponse("Multipart requires upload and modify", 403);
   const uploadId = url.searchParams.get("uploadId");
   if (!uploadId) return textResponse("缺少 uploadId", 400);
 

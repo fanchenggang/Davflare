@@ -46,6 +46,37 @@ function fail(error: unknown): never {
 }
 
 program
+  .command("action")
+  .description("调用工作区操作，默认列出可用能力。参数为 JSON，使用 - 从标准输入读取")
+  .argument("[name]", "capabilities、find、batch、job 等", "capabilities")
+  .argument("[json]", "操作参数或批量数组", "{}")
+  .option("--dry-run", "仅预览")
+  .option("--revision <revision>", "核对预览版本")
+  .option("--request-id <id>", "重试时沿用相同编号")
+  .option("--consume", "领取已批准的正文结果")
+  .action(
+    async (
+      action: string,
+      json: string,
+      opts: { dryRun?: boolean; revision?: string; requestId?: string; consume?: boolean }
+    ) => {
+      try {
+        const args = JSON.parse(json === "-" ? fs.readFileSync(0, "utf8") : json);
+        const result = await client().action({
+          action,
+          ...(action === "job" ? { id: args.id } : action === "batch" ? { items: args } : { args }),
+          ...opts,
+        });
+        console.log(JSON.stringify(result));
+        if ((result as { results?: { ok?: boolean }[] })?.results?.some((row) => row.ok === false))
+          process.exitCode = 2;
+      } catch (error) {
+        fail(error);
+      }
+    }
+  );
+
+program
   .command("login")
   .description("登录并在本机创建专用 API 密钥（存 ~/.config/davflare/config.json）")
   .option("--server <url>", "服务地址（默认 https://<你的域名>）")

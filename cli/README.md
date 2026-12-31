@@ -31,6 +31,22 @@ export DAVFLARE_SERVER=https://drive.example.com
 export DAVFLARE_KEY=fd_xxx
 ```
 
+## 外部助手操作
+
+网页「开放接口」可创建全部目录密钥，或勾选多个目录。通过环境变量 DAVFLARE_SERVER 和 DAVFLARE_KEY 使用指定密钥。原有 login 仍创建通用密钥。
+
+```sh
+davflare action capabilities
+davflare action find '{"source":"files","path":"docs","query":"report"}'
+davflare action batch '[{"action":"file_move","args":{"path":"docs/old","to":"docs/new"}}]' --dry-run
+davflare action batch '[{"action":"file_move","args":{"path":"docs/old","to":"docs/new"}}]' --revision "$REVISION" --request-id "$REQUEST_ID"
+davflare action job '{"id":"任务编号"}'
+davflare action storage_report '{"path":"docs"}'
+davflare action schedule_list '{"timeZone":"Asia/Shanghai"}'
+```
+
+用 `-` 代替 JSON 参数从标准输入读取。智能确认任务在网页审批。仅在领取已批准的正文时为 job 添加 `--consume`。逐项结果含失败时退出码为 2。详见[操作手册](../docs/AI-actions.zh-CN.md)。
+
 ## 命令
 
 | 命令 | 说明 |

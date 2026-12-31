@@ -4,6 +4,8 @@
 
 ← [README](../README.zh-CN.md)
 
+**外部助手**　参阅[双范围密钥、智能确认和混合调度](AI-actions.zh-CN.md)。MCP 的 `workspace`、CLI 的 `davflare action` 和 `POST /api/actions` 共享操作目录。下方传统接口取决于密钥权限和服务端版本。
+
 在网页端创建密钥：资源管理栏「API」，或账号菜单「开放接口」。完整密钥只展示一次，服务端仅保存 SHA-256 哈希。鉴权方式为 `Authorization: Bearer <apiKey>` 或 `X-Api-Key: <apiKey>`（不走网页会话）。通过已登录会话调用 `GET` / `POST` / `DELETE` `/api/keys` 管理密钥。API 设置页也有使用说明。
 
 若 **API Key** 功能开关关闭，Bearer / `X-Api-Key` 调用返回 **401**。网页会话（Basic）接口不受影响。**MCP 依赖 API Key**：MCP 开关或 API Key 开关任一关闭时，`POST /mcp` 返回 **404**。

@@ -12,8 +12,15 @@ export async function createApiKey(input: {
   name: string;
   expiresInHours?: number | null;
   key?: string;
+  policy?: ApiKeyInfo["policy"];
 }): Promise<ApiKeyInfo & { key: string }> {
   const body: Record<string, unknown> = { name: input.name };
+  // Older servers require "name". They must reject, not silently issue an unrestricted key.
+  if (input.policy) {
+    delete body.name;
+    body.policyName = input.name;
+    body.policy = input.policy;
+  }
   if (input.expiresInHours) body.expiresInHours = input.expiresInHours;
   const custom = input.key?.trim();
   if (custom) body.key = custom;
@@ -97,6 +104,8 @@ const API_GUIDE: Record<Lang, (ctx: { origin: string; key: string }) => string[]
   zh: ({ origin, key }) => [
     "调用说明",
     "",
+    "外部助手可用 davflare action capabilities 或 POST /api/actions 传入 {\"action\":\"capabilities\"} 查看当前权限。",
+    "开启智能确认后，请在待确认任务中审核写入、内容读取和分享。下方传统接口示例受密钥权限限制。",
     "鉴权（所有开放接口相同，二选一，无需网页登录）：",
     `  Authorization: Bearer ${key}`,
     `  X-Api-Key: ${key}`,
@@ -105,7 +114,7 @@ const API_GUIDE: Record<Lang, (ctx: { origin: string; key: string }) => string[]
     "—— MCP / Cursor ——",
     "",
     `远程 MCP（Streamable HTTP）：POST ${origin}/mcp`,
-    "鉴权同上；v1 工具：list / upload / download / mkdir / delete。",
+    "在 workspace 工具中传入 action=capabilities 可查询授权操作。",
     "单文件约 1 MiB 上限，更大请用网页端。delete 默认进回收站，hard=true 永久删除。",
     "",
     "Cursor mcp.json：",
@@ -266,6 +275,8 @@ const API_GUIDE: Record<Lang, (ctx: { origin: string; key: string }) => string[]
   en: ({ origin, key }) => [
     "Usage",
     "",
+    'Use davflare action capabilities or POST /api/actions with {"action":"capabilities"} to check access.',
+    "Review changes, content reads and sharing in Pending requests. Direct examples below depend on key permissions.",
     "Auth (same for every open API endpoint, either header; no web session):",
     `  Authorization: Bearer ${key}`,
     `  X-Api-Key: ${key}`,
@@ -274,7 +285,7 @@ const API_GUIDE: Record<Lang, (ctx: { origin: string; key: string }) => string[]
     "— MCP / Cursor —",
     "",
     `Remote MCP (Streamable HTTP): POST ${origin}/mcp`,
-    "Same auth as above. v1 tools: list / upload / download / mkdir / delete.",
+    "Use the workspace tool with action=capabilities to discover allowed operations.",
     "About 1 MiB per file; use the web UI for larger files. delete defaults to trash; hard=true permanently deletes.",
     "",
     "Cursor mcp.json:",

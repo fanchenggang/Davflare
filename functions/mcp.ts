@@ -1,4 +1,5 @@
-import type { Handler, RequestContext } from "../worker/http";
+import { requestAction } from "./actions/jobs";
+import type { Env, Handler, RequestContext } from "../worker/http";
 import { StorageError, storageContext } from "./_storage";
 import { onRequestPost as bookmarksOnPost } from "./api/bookmarks";
 import { authorizeApiKey } from "./api/_apikey";
@@ -47,6 +48,7 @@ import {
 } from "./_mcp";
 
 interface McpEnv {
+  WEBDAV_USERNAME?: string;
   BUCKET: R2Bucket;
 }
 
@@ -379,14 +381,28 @@ export const onRequest: Handler<McpEnv> = async (context) => {
     );
   }
 
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return withCors(auth);
 
   const raw = await request.text();
   const parsed = parseJsonRpcBody(raw);
   if (!parsed.ok) return rpcResponse(parsed.body);
 
-  const result = await dispatchMcpRequest(parsed.rpc, makeApis(context)).catch((error) => {
+  const apis = makeApis(context);
+  apis.workspace = (input) => requestAction(context as RequestContext<Env>, auth, input);
+  if (auth.policy) {
+    const { permissions, confirm } = auth.policy;
+    apis.availableTools = ["workspace"];
+    if (permissions.includes("read")) apis.availableTools.push("list", "search", "stat");
+    if (!confirm) {
+      if (permissions.includes("read")) apis.availableTools.push("download");
+      if (permissions.includes("modify")) apis.availableTools.push("move");
+      if (permissions.includes("delete")) apis.availableTools.push("delete");
+      if (permissions.includes("upload")) apis.availableTools.push("mkdir", "upload");
+      if (permissions.includes("read") && permissions.includes("upload")) apis.availableTools.push("copy");
+    }
+  }
+  const result = await dispatchMcpRequest(parsed.rpc, apis).catch((error) => {
     if (!(error instanceof StorageError)) throw error;
     return { kind: "rpc" as const, body: rpcResult(parsed.rpc.id ?? null, toolError(error.message)) };
   });

@@ -1,5 +1,14 @@
 # Davflare Open API
 
+## External assistant actions
+
+Use `POST /api/actions` with a Bearer key and JSON body `{"action":"capabilities"}` to discover permitted operations. MCP exposes the same payload via `workspace`. The CLI equivalent is `davflare action capabilities`. See the [operation guide in Chinese](AI-actions.zh-CN.md) and [Agent Skill examples](../skills/davflare/SKILL.md).
+
+The owner can create an all-folder or selected-folder key via `POST /api/keys` with `{"policyName":"Assistant","policy":{"directories":["docs","inbox"],"permissions":["read","upload"],"confirm":true}}`. Use `"all"` for the entire drive. Choose read, upload, modify, delete, share and publish independently. The web UI defaults to all folders, read only, review enabled. Use policyName for new keys so older servers reject unsupported grants. Existing general keys retain their original permissions and expiry.
+
+Use `dryRun` for previews. Submit the returned `revision` with a unique `requestId`. Keep the same request ID and payload on a lost response. Pending jobs are reviewed by the owner within 15 minutes. Poll with `{"action":"job","id":"<job-id>"}`. For approved content use `consume:true` once. Check each result for failures or skipped items. Direct endpoints listed below depend on key policy. A policy-bound key cannot use unrestricted legacy endpoints.
+
+
 [English](API.md) | [中文](API.zh-CN.md)
 
 ← [README](../README.md)
