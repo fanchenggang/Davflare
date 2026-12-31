@@ -1,3 +1,4 @@
+import { validPolicy } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -44,7 +45,7 @@ function generateApiKey() {
 }
 
 function keyPrefix(key: string) {
-  return key.slice(0, Math.min(8, key.length));
+  return key.slice(0, Math.min(8, Math.floor(key.length / 2)));
 }
 
 function publicKey(record: StoredApiKey) {
@@ -52,6 +53,7 @@ function publicKey(record: StoredApiKey) {
     id: record.id,
     name: record.name,
     prefix: record.prefix,
+    policy: record.policy,
     createdAt: record.createdAt,
     expiresAt: record.expiresAt,
     createdBy: record.createdBy || null,
@@ -84,14 +86,16 @@ export const onRequestPost: Handler<KeysEnv> = async (context) => {
     return textResponse("Unauthorized", 401);
   }
 
-  let body: { name?: string; expiresInHours?: number | null; key?: string };
+  let body: { name?: string; policyName?: string; expiresInHours?: number | null; key?: string; policy?: unknown };
   try {
     body = await request.json();
   } catch {
     return new Response("Bad Request", { status: 400 });
   }
 
-  const name = String(body.name || "").trim().slice(0, 64);
+  if (!body || typeof body !== "object" || (body.policy !== undefined && !validPolicy(body.policy)))
+    return textResponse("Invalid API key policy", 400);
+  const name = String((body.policy ? body.policyName ?? body.name : body.name) || "").trim().slice(0, 64);
   if (!name) {
     return new Response("请填写密钥名称", { status: 400 });
   }
@@ -106,6 +110,12 @@ export const onRequestPost: Handler<KeysEnv> = async (context) => {
   }
 
   const expiresInHours = Number(body.expiresInHours);
+  const hash = await sha256Hex(rawKey);
+  if (
+    body.key &&
+    (await listStoredKeys(env.BUCKET)).some((r) => r.keyHash === hash || r.keyHash === "policy-v1:" + hash)
+  )
+    return textResponse("Key already in use", 409);
   const expiresAt =
     Number.isFinite(expiresInHours) && expiresInHours > 0
       ? new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString()
@@ -117,10 +127,11 @@ export const onRequestPost: Handler<KeysEnv> = async (context) => {
     id,
     name,
     prefix: keyPrefix(rawKey),
-    keyHash: await sha256Hex(rawKey),
+    keyHash: body.policy ? "policy-v1:" + hash : hash,
+    policy: body.policy,
     createdAt,
     expiresAt,
-    createdBy: usernameFromBasic(request) || env.WEBDAV_USERNAME || "",
+    createdBy: env.WEBDAV_USERNAME || usernameFromBasic(request),
     lastUsedAt: null,
   };
 

@@ -1,7 +1,9 @@
+import { listMetadata } from "./_scope";
+import { permits } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
-  isSessionOrKeyAuthorized,
+  authorizeApiKey, verifyBasicAuth, isInternalKey,
   textResponse,
 } from "./_apikey";
 
@@ -15,17 +17,10 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
 
-  if (
-    !(await isSessionOrKeyAuthorized(
-      request,
-      env.BUCKET,
-      env.WEBDAV_USERNAME,
-      env.WEBDAV_PASSWORD
-    ))
-  ) {
-    return textResponse("Unauthorized", 401);
-  }
-
+  const auth = verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)
+    ? undefined : await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
+  if (auth instanceof Response) return auth;
+  if (!permits(auth?.policy, "read")) return textResponse("Read permission required", 403);
   const url = new URL(request.url);
   const query = (url.searchParams.get("q") || "").trim();
   const requestedLimit = Number(url.searchParams.get("limit") || "100");
@@ -65,15 +60,10 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   // Opt-in scan budget keeps existing exact-name and API clients compatible.
   let pages = url.searchParams.get("paged") === "1" ? 5 : Infinity;
   while (!done) {
-    const listing = await env.BUCKET.list({
-      cursor,
-      prefix,
-      limit: SCAN_PAGE,
-      include: ["httpMetadata", "customMetadata"],
-    });
+    const listing = await listMetadata(env.BUCKET, auth?.policy, prefix ?? "", SCAN_PAGE, cursor);
 
     for (const object of listing.objects) {
-      if (object.key.startsWith("_$flaredrive$/")) continue;
+      if (isInternalKey(object.key) || !permits(auth?.policy, "read", object.key)) continue;
       const keyLower = object.key.toLowerCase();
       if (exactName) {
         if (keyLower.slice(keyLower.lastIndexOf("/") + 1) !== lower) continue;
@@ -84,7 +74,7 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
         size: object.size,
         uploaded: object.uploaded.toISOString(),
         contentType: object.httpMetadata?.contentType || "",
-        thumbnail: object.customMetadata?.thumbnail || "",
+        thumbnail: auth?.policy?.confirm ? "" : object.customMetadata?.thumbnail || "",
       });
     }
 

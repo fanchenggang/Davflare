@@ -67,7 +67,12 @@ async function callTool(
   args: Record<string, unknown>,
   apis: ToolCallApis
 ): Promise<McpToolResult> {
+  if (apis.availableTools && !apis.availableTools.includes(name))
+    return toolError("Tool unavailable for this key. Call workspace with action=capabilities.");
   switch (name) {
+    case "workspace":
+      if(!apis.workspace)return toolError("Workspace unavailable");
+      return wrapApiResponse(await apis.workspace(args));
     case "bookmarks":
       if (!apis.bookmarks) return toolError("Bookmarks API unavailable");
       return wrapApiResponse(await apis.bookmarks(args));
@@ -487,7 +492,11 @@ export async function dispatchMcpRequest(
   if (method === "tools/list") {
     return {
       kind: "rpc",
-      body: rpcResult(id, { tools: MCP_TOOLS }),
+      body: rpcResult(id, {
+        tools: apis.availableTools
+          ? MCP_TOOLS.filter((t) => apis.availableTools!.includes(t.name))
+          : MCP_TOOLS,
+      }),
     };
   }
 

@@ -2,6 +2,7 @@ import type { Handler } from "../../worker/http";
 import { storageBucket, storageContext } from "../_storage";
 import {
   ensureFolderMarkers,
+  boundActionPolicy,
   isInternalKey,
   isSessionOrKeyAuthorized,
   sha256Hex,
@@ -109,7 +110,8 @@ export const onRequestGet: Handler<TrashEnv> = async (context) => {
   ))) {
     return textResponse("Unauthorized", 401);
   }
-  return listTrashItems(env.BUCKET, retentionDaysFrom(env), new URL(request.url).searchParams);
+  // A scoped listing must never purge expired items in another directory.
+  return listTrashItems(env.BUCKET, boundActionPolicy(request) ? -1 : retentionDaysFrom(env), new URL(request.url).searchParams);
 };
 
 export const onRequestPost: Handler<TrashEnv> = async (context) => {
@@ -364,7 +366,7 @@ async function handleRestore(request: Request, env: TrashEnv) {
     const parent = originalKey.includes("/")
       ? originalKey.slice(0, originalKey.lastIndexOf("/"))
       : "";
-    if (parent) await ensureFolderMarkers(env.BUCKET, parent);
+    if (parent) await ensureFolderMarkers(env.BUCKET, parent, boundActionPolicy(request));
     if (
       metadata.virtualDir &&
       (await env.BUCKET.head(originalKey)) === null

@@ -1,3 +1,4 @@
+import { direct } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -13,6 +14,7 @@ import {
 
 interface CopyEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 async function readCopyInput(request: Request): Promise<
@@ -66,11 +68,17 @@ async function readCopyInput(request: Request): Promise<
 export const onRequestPost: Handler<CopyEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const input = await readCopyInput(request);
   if (input instanceof Response) return input;
+  if (
+    !direct(auth.policy, "read", input.from) ||
+    !direct(auth.policy, "upload", input.to) ||
+    (input.overwrite && !direct(auth.policy, "modify", input.to))
+  )
+    return textResponse("Outside key permissions or requires /api/actions", 403);
 
   const result = await copyObject(env.BUCKET, input.from, input.to, {
     overwrite: input.overwrite,

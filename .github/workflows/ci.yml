@@ -165,5 +165,8 @@ jobs:
       - name: API, WebDAV, bookmark interoperability and Litmus
         run: SKIP_BUILD=1 npm run test:e2e
 
+      - name: Scoped keys, approvals and workspace actions via MCP, CLI and API
+        run: SKIP_BUILD=1 npm run test:actions
+
       - name: Isolated service binding and mount shares
         run: SKIP_BUILD=1 npm run test:mounts

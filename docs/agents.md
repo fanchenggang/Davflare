@@ -80,7 +80,7 @@ v3 may add other agents and conflict policy. Do not auto-sync and do not watch t
 
 ## Official skill
 
-Installable playbook so Cursor / Claude / Codex use existing `/mcp` (~26 tools) and Open API — **no new APIs**.
+The installable playbook supports Cursor, Claude and Codex. Discover allowed operations through `workspace` with `action=capabilities`, or use the [Open API](API.md).
 
 ```bash
 npx skills add fanchenggang/Davflare --skill davflare

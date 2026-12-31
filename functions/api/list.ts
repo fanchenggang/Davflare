@@ -1,3 +1,4 @@
+import { permits } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -13,6 +14,7 @@ import {
 
 interface ListEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 const LIST_LIMIT_MAX = 1000;
@@ -120,12 +122,36 @@ function sortItems(items: ListItem[]): ListItem[] {
 export const onRequestGet: Handler<ListEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const url = new URL(request.url);
   const folder = normalizeFolder(url.searchParams.get("path"));
   if (folder instanceof Response) return folder;
+
+  if (auth.policy) {
+    if (!permits(auth.policy, "read")) return textResponse("Read permission required", 403);
+    const roots = auth.policy.directories;
+    if (roots !== "all" && !permits(auth.policy, "read", folder.slice(0, -1))) {
+      const children = new Set(
+        roots
+          .filter((root) => root.startsWith(folder))
+          .map((root) => root.slice(folder.length).split("/")[0])
+      );
+      if (!children.size) return textResponse("Outside key scope", 403);
+      return jsonResponse({
+        items: [...children].map((name) => ({
+          key: folder + name,
+          name,
+          isDir: true,
+          size: 0,
+          uploaded: null,
+          updated: null,
+          etag: null,
+        })),
+      });
+    }
+  }
 
   // 分页模式：limit + cursor 单页透传（nextCursor 以 truncated 为准）
   const limitParam = url.searchParams.get("limit");

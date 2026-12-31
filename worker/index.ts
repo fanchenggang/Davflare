@@ -1,4 +1,5 @@
 import { onRequest as middleware } from "../functions/_middleware";
+import { runSchedules } from "../functions/actions/schedule";
 import { dispatch } from "./routes";
 import type { Assets, Env } from "./http";
 
@@ -14,6 +15,9 @@ export function handleRequest(request: Request, env: Env, assets: Assets) {
 
 type WorkerEnv = Env & { ASSETS: Fetcher };
 export default {
+  async scheduled(event, env) {
+    await runSchedules(env, event.scheduledTime);
+  },
   fetch(request: Request, env: WorkerEnv) {
     return handleRequest(request, env, (asset) => env.ASSETS.fetch(asset));
   },

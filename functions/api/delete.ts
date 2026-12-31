@@ -1,3 +1,4 @@
+import { direct } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -16,18 +17,21 @@ import { softDeleteKeys } from "./trash";
 
 interface DeleteEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 export const onRequestDelete: Handler<DeleteEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const url = new URL(request.url);
   const soft = isTruthyParam(url.searchParams.get("soft"));
   const key = normalizeDirKey(url.searchParams.get("path"));
   if (key instanceof Response) return key;
+  if (!direct(auth.policy, "delete", key))
+    return textResponse("Outside key permissions or requires /api/actions", 403);
   if (isInternalKey(key)) return textResponse("禁止访问内部目录", 400);
 
   const head = await env.BUCKET.head(key);

@@ -18,6 +18,10 @@ WEBDAV_PUBLIC_READ = "0"
 binding = "BUCKET"
 bucket_name = "webdav"
 
+# Optional automation. Only enable when using scheduled workspace checks.
+# [triggers]
+# crons = ["*/5 * * * *"]
+
 # Optional overwrite history. Never reuse BUCKET for this private archive.
 # [[r2_buckets]]
 # binding = "HISTORY"

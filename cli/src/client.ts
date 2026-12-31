@@ -95,6 +95,11 @@ export class DavflareClient {
     return response;
   }
 
+  async action(body: Record<string, unknown>): Promise<unknown> {
+    const response=await this.request("POST","/api/actions",undefined,{json:body});
+    return response.json();
+  }
+
   async bookmarks(body: Record<string, unknown>): Promise<Record<string, unknown>> {
     const response = await this.request("POST", "/api/bookmarks", undefined, { json: body });
     return await response.json() as Record<string, unknown>;

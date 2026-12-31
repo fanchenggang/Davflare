@@ -14,6 +14,7 @@
 | `npm run typecheck` | TypeScript 与 `tsconfig.extension.json` 中的 6 个扩展共享脚本 |
 | `npm run build` | 先执行类型检查，再生成 Web 生产构建 |
 | `npm run test:e2e` | 本地 Workers、域名隔离、静态资源、R2、API、分享、书签跨端读写与版本冲突、WebDAV 协议测试 |
+| `npm run test:actions` | 隔离实例验证密钥范围、任务确认、MCP、CLI、分享、版本和调度。设置 `DAVFLARE_TARGET=pages` 复用同一套检查 |
 | `npm run test:e2e:pages` | 构建 Pages 兼容入口并执行同一套回归 |
 | `DAVFLARE_TARGET=pages npm run test:mounts` | 使用 Pages 复测外部服务绑定 |
 | `npm run build && npm run test:deploy` | 检查一键部署按钮、密钥模板、默认 Worker 入口、静态文件与 R2 绑定，不上传 |

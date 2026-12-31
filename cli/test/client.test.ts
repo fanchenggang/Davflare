@@ -32,6 +32,14 @@ afterEach(() => {
 });
 
 describe("DavflareClient 元操作（URL/方法/鉴权）", () => {
+  it("posts workspace actions as JSON", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonRes({ state: "pending" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const body = { action: "file_read", args: { path: "notes", purpose: "summary" } };
+    expect(await new DavflareClient(SERVER, "k").action(body)).toEqual({ state: "pending" });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(SERVER + "/api/actions");
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "POST", body: JSON.stringify(body) });
+  });
   it("listPage 带 path/limit/cursor 参数并解析 JSON", async () => {
     const fetchMock = vi.fn(async () =>
       jsonRes({ items: [{ key: "a.txt", name: "a.txt", isDir: false, size: 1, uploaded: "" }] })

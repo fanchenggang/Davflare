@@ -1,10 +1,16 @@
 import { vi, type Mock } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { authFetch } from "../auth";
 import ApiKeysPanel from "../../ApiKeysPanel";
 import { createApiKey, listApiKeys, revokeApiKey } from "../apikeys";
 import { DEFAULT_FEATURE_FLAGS, useFeatures } from "../features";
 import { setLang, strings, translate } from "../strings";
+
+vi.mock("../auth", async () => ({
+  ...(await vi.importActual<typeof import("../auth")>("../auth")),
+  authFetch: vi.fn(),
+}));
 
 vi.mock("../features", async () => {
   const actual = await vi.importActual("../features");
@@ -28,6 +34,7 @@ const mockRevoke = revokeApiKey as unknown as Mock;
 
 beforeEach(() => {
   setLang("zh");
+  vi.mocked(authFetch).mockReset();
   mockUseFeatures.mockReset();
   mockList.mockReset();
   mockCreate.mockReset();
@@ -45,6 +52,64 @@ beforeEach(() => {
 });
 
 describe("ApiKeysPanel", () => {
+  test("limits a new key to selected folders, with inherited children", async () => {
+    vi.mocked(authFetch)
+      .mockResolvedValueOnce(Response.json({ items: ["work", "drop"] }))
+      .mockResolvedValueOnce(Response.json({ items: ["work/notes"] }));
+    mockCreate.mockResolvedValue({ key: "temporary", id: "1" });
+    render(<ApiKeysPanel open onClose={vi.fn()} onNotify={vi.fn()} />);
+    await screen.findByText(strings.apiNoKeys);
+    fireEvent.change(screen.getByLabelText(strings.apiKeyName), { target: { value: "bot" } });
+    fireEvent.click(screen.getByText("指定目录"));
+    const create = screen.getByRole("button", { name: strings.createApiKey });
+    expect(create).toBeDisabled();
+    fireEvent.click(await screen.findByText("work"));
+    fireEvent.click(await screen.findByLabelText("work/notes"));
+    fireEvent.click(screen.getByLabelText("work"));
+    expect(screen.getByLabelText("work/notes")).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("drop"));
+    fireEvent.click(screen.getByLabelText("上传"));
+    fireEvent.click(screen.getByLabelText("智能确认"));
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          policy: { directories: ["work", "drop"], permissions: ["read", "upload"], confirm: false },
+        })
+      )
+    );
+    await screen.findByText("temporary");
+  });
+  test("retries failed review loading and approves only the selected file", async () => {
+    const pending = {
+      id: "task",
+      keyName: "QA",
+      kind: "content",
+      expires: Date.now() + 10000,
+      items: ["one", "two"].map((path) => ({ action: "file_read", summary: { path, purpose: "摘要" } })),
+    };
+    vi.mocked(authFetch)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(Response.json({ items: [pending] }))
+      .mockResolvedValueOnce(Response.json({ state: "approved" }))
+      .mockResolvedValueOnce(Response.json({ items: [] }));
+    render(<ApiKeysPanel open onClose={vi.fn()} onNotify={vi.fn()} />);
+    const refresh = await screen.findByRole("button", { name: /待确认任务/ });
+    fireEvent.click(refresh);
+    await screen.findByText("offline");
+    fireEvent.click(refresh);
+    const approve = await screen.findByRole("button", { name: /确认所选/ });
+    expect(approve).toBeDisabled();
+    fireEvent.click(screen.getByText("全选"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /one/ }));
+    fireEvent.click(approve);
+    await screen.findByText("已授权本次读取");
+    expect(JSON.parse(String(vi.mocked(authFetch).mock.calls[2][1]?.body))).toEqual({
+      action: "approve",
+      id: "task",
+      selected: [1],
+    });
+  });
   test("loads empty list", async () => {
     render(<ApiKeysPanel open onClose={vi.fn()} onNotify={vi.fn()} />);
     await waitFor(() => expect(screen.getByText(strings.apiNoKeys)).toBeInTheDocument());
@@ -123,6 +188,7 @@ describe("ApiKeysPanel", () => {
     expect(mockCreate).toHaveBeenCalledWith({
       name: "k",
       expiresInHours: 12,
+      policy: { directories: "all", permissions: ["read"], confirm: true },
       key: undefined,
     });
   });
@@ -206,7 +272,12 @@ describe("ApiKeysPanel", () => {
     fireEvent.click(screen.getByText(strings.apiExpiry1d));
     fireEvent.click(screen.getByRole("button", { name: strings.createApiKey }));
     await waitFor(() => {
-      expect(mockCreate).toHaveBeenCalledWith({ name: "k", expiresInHours: 24, key: undefined });
+      expect(mockCreate).toHaveBeenCalledWith({
+        name: "k",
+        expiresInHours: 24,
+        policy: { directories: "all", permissions: ["read"], confirm: true },
+        key: undefined,
+      });
       expect(onNotify).toHaveBeenCalledWith(translate("keyCreatedToast"), "success");
     });
   });

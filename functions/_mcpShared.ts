@@ -48,6 +48,8 @@ export type McpHttpResult =
   | { kind: "accepted" };
 
 export type ToolCallApis = {
+  workspace?: (input: Record<string, unknown>) => Promise<Response>;
+  availableTools?: string[];
   bookmarks?: (body: Record<string, unknown>) => Promise<Response>;
   list: (query: {
     path: string;
