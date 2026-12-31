@@ -51,6 +51,20 @@ export class DailyCounts {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Serve the host proof only at the matching root URL, outside the static bundle.
+    if (url.pathname.startsWith("/indexnow-")) {
+      const key = env.INDEXNOW_KEY;
+      if (url.origin !== "https://davflare.com" || !key ||
+          url.pathname !== `/indexnow-${key}.txt` || url.search ||
+          !["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 404 });
+      return new Response(request.method === "HEAD" ? null : key, {
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex",
+        },
+      });
+    }
     if (url.pathname !== "/events") return env.ASSETS.fetch(request);
     const empty = (status) =>
       new Response(null, { status, headers: { "Cache-Control": "no-store" } });

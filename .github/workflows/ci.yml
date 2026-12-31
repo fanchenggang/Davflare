@@ -89,7 +89,7 @@ jobs:
           npm run build:site
           node website/check.mjs
           npm run test:site:i18n
-          node --test website/events.test.mjs
+          node --test website/events.test.mjs website/indexnow.test.mjs
           npx wrangler deploy --dry-run --config website/wrangler.toml
           npm ci --prefix adapters
           npm ci --prefix deployment

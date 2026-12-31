@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const file = "website/lastmod.json";
+const published = new Set();
 const records = JSON.parse(readFileSync(file, "utf8"));
 const date = process.argv.find(arg => arg.startsWith("--record-date="))?.slice(14);
 if (date !== undefined && new Date(date).toISOString().slice(0, 10) !== date)
@@ -19,6 +20,7 @@ export function fingerprint(html) {
 }
 
 export function lastModified(path, html) {
+  published.add(path);
   const hash = fingerprint(html);
   if (records[path]?.[1] === hash) return records[path][0];
   if (!date) throw Error("Review content for /" + path + " and run node website/build.mjs --record-date=YYYY-MM-DD");
@@ -27,6 +29,12 @@ export function lastModified(path, html) {
 }
 
 export function saveDates() {
+  // The published inventory also drives removal notifications to IndexNow.
+  for (const path of Object.keys(records)) {
+    if (published.has(path)) continue;
+    if (!date) throw Error("Removed page /" + path + " needs a --record-date build");
+    delete records[path];
+  }
   if (!date) return;
   const lines = Object.entries(records).map(([path, [day, hash]]) =>
     '  ' + JSON.stringify(path) + ': ["' + day + '", "' + hash + '"]');

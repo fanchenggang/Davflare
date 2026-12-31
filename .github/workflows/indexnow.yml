@@ -1,0 +1,71 @@
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: [website/lastmod.json]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Full SHA of the previous published site
+        required: true
+        type: string
+      additions_only:
+        description: Only notify new pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+
+concurrency:
+  group: davflare-indexnow
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.repository == 'fanchenggang/Davflare' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Wait for the official site deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..48}; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
+              --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages" and .name == "Workers Builds: davflare-site")] | max_by(.id) | .conclusion // "waiting"')
+            case "$state" in
+              success) exit 0 ;;
+              waiting) sleep 10 ;;
+              *) echo "Cloudflare build: $state"; exit 1 ;;
+            esac
+          done
+          echo "No successful davflare-site deployment for $GITHUB_SHA"
+          exit 1
+      - name: Find the last successful notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ inputs.base }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ -z "$BASE" ]]; then
+            BASE=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/indexnow.yml/runs?branch=main&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty')
+          fi
+          BASE=${BASE:-$BEFORE}
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$BASE" HEAD || exit 1
+          echo "BASE_SHA=$BASE" >> "$GITHUB_ENV"
+      - name: Verify live pages and notify IndexNow
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          ADDITIONS_ONLY: ${{ inputs.additions_only }}
+        run: node website/indexnow.mjs --send

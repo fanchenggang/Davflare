@@ -83,3 +83,24 @@ Run `node --test website/events.test.mjs` and `npx wrangler deploy -c website/wr
 For local reporting, use a private directory outside this repository. Read the official `/events` endpoint with a Bearer token from a trusted client and save the returned aggregate JSON as `counts.json`. Keep a separate `stars.json` object mapping UTC dates to observed GitHub star totals. For example, `{"2026-05-01":10,"2026-05-29":13}` uses fictional snapshots. Run `node website/report.mjs /private/counts.json /private/stars.json 2026-05-29` with the first day **excluded** from the report as the final argument. The default excludes today.
 
 Record snapshots every 14 days. Compare the last 28 complete days with the preceding 28. Match the dates to the sponsor admin report. Missing star snapshots and empty windows are unknown. Check daysWithCounts for partial data and document outages or campaigns before comparing. Counts include repeated visits and can include bots. Demo starts and completions count once per guided task round. Clicks indicate outbound intent only. A GitHub click cannot establish a Star, a successful deployment or a payment.
+
+## IndexNow for davflare.com
+
+The IndexNow workflow runs on main when the published inventory in
+`website/lastmod.json` changes. It waits for the official Cloudflare check,
+compares page fingerprints with the last successful notification, then verifies
+the public proof file, sitemap and changed HTML before posting to IndexNow.
+Removed URLs must leave the sitemap and return a permanent redirect, 404 or 410.
+CSS or script cache changes alone do not trigger notifications.
+
+Store the same random 32-character lowercase hexadecimal `INDEXNOW_KEY` in
+GitHub Actions and the **davflare-site** Worker secrets. The Worker serves
+the exact proof URL at the site root. Keep the value out of commits and logs.
+
+For a local preview run `BASE_SHA=<full-commit> node website/indexnow.mjs`.
+To backfill, run **Actions → IndexNow → Run workflow** on the deployed main
+commit with the previous published SHA. Select additions only for new URLs
+without edits or removals. For a failed notification, rerun its workflow
+after checking the deployment and response. HTTP 202 means key verification
+is pending. Check the [Bing IndexNow report](https://www.bing.com/webmasters/indexnow?siteUrl=https://davflare.com/)
+for processing. Acceptance does not guarantee indexing.
