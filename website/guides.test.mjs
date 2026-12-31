@@ -1,11 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { fingerprint } from "./lastmod.mjs";
 import { estimate } from "./r2.mjs";
 import { guideSlugs, parseGuide } from "./guides.mjs";
 import { readFileSync } from "node:fs";
 import { ids, locales, sitePath } from "../shared/i18n/resolve.mjs";
 import { dictionary } from "./locale.mjs";
 import { parseLocale, validateDocs, validateCopy } from "./validate.mjs";
+
+test("sitemap dates track copy and destinations independently of markup and file endings", () => {
+  const html = '<title>Title</title><meta name="description" content="Desc"><main class="old"><a href="/a/">Go\nthere</a><img src="a.png"></main>';
+  const hash = fingerprint(html);
+  assert.equal(fingerprint(html.replace("old", "new").replace("\n", "\r\n")), hash);
+  for (const field of ["Title", "Desc", "/a/", "Go", "a.png"])
+    assert.notEqual(fingerprint(html.replace(field, "changed")), hash);
+  assert.notEqual(fingerprint(html + '<script id="demo-copy">{"task":"Upload"}</script>'), hash);
+});
 
 test("R2 monthly examples in ten-thousandths of a dollar", () => {
   assert.equal(estimate("standard", 1000, 1000, 1e6).total, 183150);

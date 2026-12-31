@@ -4,7 +4,9 @@ Turn synced Markdown notes into a public site with navigation, backlinks and ima
 
 ## Separate public material
 
-If the files are still on your device, [sync the vault over WebDAV](../obsidian-remotely-save/) first. Publishing creates a separate public copy.
+Davflare hosts the storage and the published pages. You edit notes in the Obsidian app. For a private vault, set up [WebDAV sync](../obsidian-remotely-save/).
+
+For public reading, continue below. Publishing copies selected notes and their referenced images to a separate site.
 
 Create a `Public` folder with two linked test notes and a shareable image.
 

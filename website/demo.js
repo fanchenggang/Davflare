@@ -269,7 +269,8 @@ function selectTask(id) {
     ...Object.entries(tasks).map(([key, [title]]) => {
       const b = button(title, () => {
         const url = new URL(location.href);
-        url.searchParams.set("view", key);
+        if (key === "files") url.searchParams.delete("view");
+        else url.searchParams.set("view", key);
         history.replaceState(null, "", url);
         selectTask(key);
       });

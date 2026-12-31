@@ -91,7 +91,8 @@
     "manual": "Bitte manuell kopieren",
     "deployCategory": "Einrichtung und Speicher",
     "syncCategory": "Synchronisierung und Umzug",
-    "publishCategory": "Veröffentlichung und Automatisierung"
+    "publishCategory": "Veröffentlichung und Automatisierung",
+    "calculator": "R2-Kostenrechner"
   },
   "demo": {
     "files": "Dateien",
@@ -174,7 +175,7 @@
       "title": "Obsidian synchronisieren",
       "intro": "Gleiche deinen Tresor mit Remotely Save über WebDAV ab und veröffentliche ausgewählte Notizen.",
       "steps": [
-        "Sichere den Tresor und trage die Adresse mit /webdav/ ein.",
+        "Sichere deinen Tresor. Für einen eigenen Server richtest du Davflare mit einem privaten R2-Bucket, Benutzernamen und Passwort ein. Aktiviere WebDAV und trage die URL mit /webdav/ in Remotely Save ein.",
         "Synchronisiere nacheinander und prüfe eine Testnotiz.",
         "Richte SITES_HOST separat ein und prüfe alle Bilder."
       ],
@@ -287,6 +288,29 @@
     "units": "Einheiten",
     "million": "Mio.",
     "scope": "Lokal berechnet. Ohne Workers, Steuern und zusätzliche Buckets.",
-    "reset": "Zurücksetzen"
+    "reset": "Zurücksetzen",
+    "presets": "Monatliche Beispiele",
+    "drive": "Privater Speicher",
+    "notes": "Obsidian-Sync",
+    "images": "Bildhosting",
+    "comparison": "Monatskosten nach Speichergröße",
+    "assumptions": "Die Datenmenge bleibt 30 Tage konstant. Pro Monat fallen 100.000 Anfragen der Klasse A und 1 Mio. der Klasse B an, ohne Datenabruf. Im Tabellenkopf stehen die Preise in USD pro GB-Monat. 1 TB entspricht 1.000 GB.",
+    "overage": "Bei Standard sind 10 GB-Monate, 1 Mio. A- und 10 Mio. B-Anfragen frei. Bei 1,2 Mio. A- und 15 Mio. B-Anfragen kosten die aufgerundeten zusätzlichen Anfragen 4,50 + 1,80 = 6,30 USD. Der Speicher kommt hinzu.",
+    "tradeoff": "Bei seltenem Zugriff entfällt die Freimenge. Allein die Anfragen kosten hier 9,90 USD. Der ausgehende Verkehr ist kostenlos, der Abruf von 300 GB kostet zusätzlich 3 USD. Wähle Bildhosting und vergleiche die Klassen."
+  },
+  "notes": {
+    "choose": "Was möchtest du mit deinen Notizen tun?",
+    "sync": "Computer und Handy synchronisieren",
+    "move": "Notizen auf ein neues Gerät übertragen",
+    "host": "Eigenen Sync-Server einrichten",
+    "publish": "Einzelne Notizen veröffentlichen",
+    "example": "Veröffentlichtes Beispiel öffnen",
+    "back": "Zurück zur Anleitung",
+    "title": "Abendnotizen",
+    "start": "Das letzte Licht",
+    "map": "Der Weg zum Kamm",
+    "alt": "Eine fünfstöckige Pagode vor der untergehenden Sonne",
+    "story": "Um sechs schlossen die Läden in der Gasse. Oben auf der Steintreppe sah ich noch einen Streifen Licht zwischen den Dächern. Ich zeichnete die Silhouette, bevor die Vögel verschwanden.",
+    "route": "Geh von der Steinbrücke am Teehaus vorbei und folge den Stufen zum Kamm. Dreh dich kurz vor dem Gipfel um. Zwischen den beiden Bergen steht die Pagode."
   }
 }

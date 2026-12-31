@@ -8,6 +8,8 @@ Aktiviere R2 und erstelle einen eigenen leeren Bucket. Lass den öffentlichen Zu
 
 [Cloudflare](https://dash.cloudflare.com/)
 
+[R2-Kostenrechner](../r2-storage-costs/)
+
 ## Worker bereitstellen
 
 1. Verbinde GitHub und wähle den Bucket aus. Verwende genau diesen Namen für die Bindung: `BUCKET`

@@ -1,4 +1,4 @@
-// Run with repository dev dependencies. The website build itself only needs markdown-it.
+// Run with repository dev dependencies. The release build uses the dependencies in website/package.json.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";

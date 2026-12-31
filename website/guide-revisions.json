@@ -1,11 +1,11 @@
 {
   "deploy-cloudflare-workers.md": {
-    "zh": "c31e78aa4e731445",
-    "zh-TW": "c31e78aa4e731445",
-    "ja": "c31e78aa4e731445",
-    "ko": "c31e78aa4e731445",
-    "de": "c31e78aa4e731445",
-    "ru": "c31e78aa4e731445"
+    "zh": "afa25d3500963d60",
+    "zh-TW": "afa25d3500963d60",
+    "ja": "afa25d3500963d60",
+    "ko": "afa25d3500963d60",
+    "de": "afa25d3500963d60",
+    "ru": "afa25d3500963d60"
   },
   "docker-s3.md": {
     "zh": "3d124858aff8b5cc",
@@ -32,12 +32,12 @@
     "ru": "b11e14c26583d422"
   },
   "obsidian-remotely-save.md": {
-    "zh": "e3dcfc44693b9bda",
-    "zh-TW": "e3dcfc44693b9bda",
-    "ja": "e3dcfc44693b9bda",
-    "ko": "e3dcfc44693b9bda",
-    "de": "e3dcfc44693b9bda",
-    "ru": "e3dcfc44693b9bda"
+    "zh": "37b1574e07086820",
+    "zh-TW": "37b1574e07086820",
+    "ja": "37b1574e07086820",
+    "ko": "37b1574e07086820",
+    "de": "37b1574e07086820",
+    "ru": "37b1574e07086820"
   },
   "picgo-r2.md": {
     "zh": "72a8cf331383fe04",
@@ -48,12 +48,12 @@
     "ru": "72a8cf331383fe04"
   },
   "publish-obsidian.md": {
-    "zh": "e97a45abc61fbb1c",
-    "zh-TW": "e97a45abc61fbb1c",
-    "ja": "e97a45abc61fbb1c",
-    "ko": "e97a45abc61fbb1c",
-    "de": "e97a45abc61fbb1c",
-    "ru": "e97a45abc61fbb1c"
+    "zh": "3afdc2bd5f077737",
+    "zh-TW": "3afdc2bd5f077737",
+    "ja": "3afdc2bd5f077737",
+    "ko": "3afdc2bd5f077737",
+    "de": "3afdc2bd5f077737",
+    "ru": "3afdc2bd5f077737"
   },
   "r2-storage-costs.md": {
     "zh": "f75d416ce447ba01",

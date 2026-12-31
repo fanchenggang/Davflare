@@ -8,6 +8,8 @@
 
 [Cloudflare](https://dash.cloudflare.com/)
 
+[R2 費用試算](../r2-storage-costs/)
+
 ## 部署 Worker
 
 1. 連接 GitHub，選取儲存桶並將繫結名稱設為 `BUCKET`

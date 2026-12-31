@@ -6,7 +6,11 @@
 
 ### Seven-language review
 
-Run `npm run test:site:i18n` from the repository root. The review build writes 168 pages to `redesign-artifacts/i18n/site/` and checks locale navigation, SEO, path prefixes, guide anchors, clipboard failure and the four interactive demos in JSDOM. Serve that directory over loopback for browser review. The release build follows `released` and writes the same 168 pages to `dist-site/`. The five new README files link to their intended public URLs. Publish those links only after the corresponding website and sponsor routes are available.
+Run `npm run test:site:i18n` from the repository root. The review build writes 168 indexable pages and 21 public sample pages to `redesign-artifacts/i18n/site/` and checks locale navigation, SEO, path prefixes, guide anchors, clipboard failure and the four interactive demos in JSDOM. Serve that directory over loopback for browser review. The release build follows `released` and writes the same pages to `dist-site/`. The five new README files link to their intended public URLs. Publish those links only after the corresponding website and sponsor routes are available.
+
+The seven `field-notes/` examples use the product’s Markdown renderer with fictional notes. The directory and the two articles per language are deliberately marked `noindex,follow` and omitted from the sitemap.
+
+After reviewing content changes, run `node website/build.mjs --record-date=YYYY-MM-DD` from the repository root with the actual publication date. Review and commit the changed entries in `website/lastmod.json`. Normal builds verify the content hashes without advancing dates. CSS and script cache versions are independent of the sitemap dates.
 
 Translations are in `website/locales/`. Only the active language's demo dictionary is embedded. English and Simplified Chinese retain the shared bilingual PDF. The other five examples are in `website/samples/`. Regenerate samples with `python website/sample-pdf.py` on Windows with ReportLab and the listed fonts. Review the resulting PDFs visually before committing them.
 

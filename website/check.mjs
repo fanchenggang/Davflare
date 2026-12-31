@@ -13,6 +13,11 @@ const read = (path) => readFileSync(directory + path, "utf8");
 const sitemap = new JSDOM(read("sitemap.xml"), { contentType: "application/xml" });
 const urls = Array.from(sitemap.window.document.querySelectorAll("loc"), (node) => node.textContent);
 const pages = new Map();
+for (const entry of sitemap.window.document.querySelectorAll("url")) {
+  const date = entry.querySelector("lastmod")?.textContent;
+  assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(new Date(date).toISOString().slice(0, 10), date);
+}
 const titles = new Set();
 const descriptions = new Set();
 async function verifyActions(url, id, suffix) {
@@ -77,11 +82,44 @@ const expected = languages.flatMap(id =>
 assert.deepEqual([...urls].sort(), expected.sort(), "sitemap must cover every released locale and slug");
 const generated = readdirSync(directory, { recursive: true })
   .filter(file => file.endsWith(".html")).map(file => file.replaceAll("\\", "/")).sort();
-assert.deepEqual(generated, expected.map(url => url.slice(root.length) + "index.html").sort(), "unexpected or missing HTML files");
+const samples = languages.flatMap(id => ["", "start/", "map/"].map(part =>
+  root + sitePath(id, "field-notes/" + part).slice(1)));
+assert.deepEqual(generated, [...expected, ...samples].map(url => url.slice(root.length) + "index.html").sort(), "unexpected or missing HTML files");
 for (const url of urls) {
   assert.ok(url.startsWith(root) && url.endsWith("/"), url);
   const dom = new JSDOM(read(url.slice(root.length) + "index.html"), { url });
   pages.set(url, dom.window.document);
+}
+// The public example uses the product's own publishing template. Its tiny
+// notes are intentionally excluded from search, unlike the full guide.
+for (const url of samples) {
+  const doc = new JSDOM(read(url.slice(root.length) + "index.html"), { url }).window.document;
+  const id = languages.find(key => url.startsWith(root + sitePath(key, "field-notes/").slice(1)));
+  const section = url.split("field-notes/")[1];
+  const home = root + sitePath(id).slice(1);
+  assert.equal(doc.documentElement.lang, locales[id].tag);
+  assert.equal(doc.querySelector("meta[name=robots]").content, "noindex,follow");
+  assert.equal(doc.querySelector(".sample-bar > a").href, home + "guides/publish-obsidian/");
+  for (const lang of languages)
+    assert.equal(doc.querySelector(`.sample-bar a[lang="${locales[lang].tag}"]`).href,
+      root + sitePath(lang, "field-notes/" + section).slice(1));
+  assert.equal(doc.querySelector(".toc .home").href, home + "field-notes/");
+  if (section) {
+    const other = section === "map/" ? "start/" : "map/";
+    for (const link of ["article p a", "article ul a"])
+      assert.equal(doc.querySelector(link).href, home + "field-notes/" + other);
+    if (section === "start/") {
+      assert.equal(doc.querySelector("article img").src, root + "field-notes-cover.png");
+      assert.ok(existsSync(directory + "field-notes-cover.png"));
+    }
+  } else {
+    assert.equal(doc.querySelectorAll(".doc-list a").length, 2);
+    assert.equal(doc.querySelectorAll("main svg a").length, 2);
+  }
+  for (const a of doc.querySelectorAll("a[href]")) {
+    const link = new URL(a.getAttribute("href"), url).href;
+    assert.ok(samples.includes(link) || pages.has(link), link);
+  }
 }
 for (const [url, doc] of pages) {
   const lang = doc.body.dataset.locale;
@@ -140,11 +178,16 @@ for (const [url, doc] of pages) {
     assert.ok(existsSync(directory + sample.pathname.slice(1)), sample.href);
     assert.deepEqual(JSON.parse(get("#demo-copy").textContent), dictionary(lang).demo);
   }
+  if (["", "cloudflare-r2-drive/", "deploy/", "guides/deploy-cloudflare-workers/"].includes(suffix))
+    assert.equal(get('main a[href$="/r2-storage-costs/"]').href, home + "guides/r2-storage-costs/");
+  if (!suffix) assert.equal(get(".copy .primary").href, home + "demo/");
+  assert.ok(!doc.querySelector('a[href*="demo/?view=files"]'));
+  if (suffix === "obsidian-sync/") assert.equal(doc.querySelectorAll(".note-paths a").length, 5);
   if (suffix === "demo/" || suffix === "deploy/") await verifyActions(url, lang, suffix);
   const guides = home + "guides/";
   const hasCalculator = suffix === "guides/r2-storage-costs/";
   assert.equal(!!doc.querySelector("#r2-estimate"), hasCalculator, url);
-  assert.equal(!!doc.querySelector('script[type="module"][src$="/r2.mjs"]'), hasCalculator, url);
+  assert.equal(!!doc.querySelector('script[type="module"][src*="/r2.mjs?v="]'), hasCalculator, url);
   if (hasCalculator) {
     const form = get("#r2-estimate");
     const money = new Intl.NumberFormat(doc.documentElement.lang, { style: "currency", currency: "USD" });
@@ -155,7 +198,19 @@ for (const [url, doc] of pages) {
     mountCalculator(form, Date.UTC(2026, 11, 31));
     assert.equal(form.hidden, false);
     assert.equal(output(), money.format(1.35));
+    const prices = [...doc.querySelectorAll("#cost-examples tbody tr")].map(row =>
+      [...row.querySelectorAll("td")].map(cell => cell.textContent));
+    assert.deepEqual(prices, [[0, 0, 10], [0.6, 0.74, 10.4], [1.35, 1.67, 10.9],
+      [7.35, 9.07, 14.9], [14.85, 18.32, 19.9]].map(row => row.map(n => money.format(n))));
+    get('[data-preset="notes"]').click();
+    assert.equal(output(), money.format(0));
+    get('[data-preset="images"]').click();
+    assert.equal(output(), money.format(6.9));
     plan.value = "ia";
+    update();
+    assert.equal(output(), money.format(35));
+    get('[data-preset="drive"]').click();
+    assert.equal(output(), money.format(11.1));
     storage.value = retrieval.value = "1000";
     update();
     assert.equal(retrieval.disabled, false);
@@ -217,6 +272,10 @@ for (const [url, doc] of pages) {
     const rel = el.getAttribute(el.hasAttribute("href") ? "href" : "src");
     const prefixed = new URL(rel, url.replace(root, root + "project/"));
     assert.equal(prefixed.pathname, "/project" + target.pathname, url + " loses Pages prefix " + rel);
+    if (samples.includes(target.href)) {
+      assert.equal(target.href, home + "field-notes/");
+      continue;
+    }
     if (el.tagName === "A" && !el.hasAttribute("hreflang"))
       assert.equal(pages.get(root + target.pathname.slice(1))?.body.dataset.locale, lang, url + " → " + target.href);
     const dest = root + target.pathname.slice(1);

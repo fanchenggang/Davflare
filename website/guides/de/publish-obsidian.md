@@ -4,7 +4,9 @@ Erstelle eine öffentliche Website mit Verweisen und Bildern aus ausgewählten M
 
 ## Inhalte trennen
 
-Liegen die Dateien noch auf deinem Gerät, [synchronisiere den Tresor über WebDAV](../obsidian-remotely-save/). Beim Veröffentlichen entsteht eine eigene öffentliche Kopie.
+Zum Schreiben verwendest du die Obsidian-App. Mit Davflare betreibst du den Speicher und die öffentliche Website selbst. Für private Notizen auf eigenen Geräten genügt der folgende Weg. [Privater Abgleich über WebDAV](../obsidian-remotely-save/)
+
+Für Leser kopierst du die ausgewählten Notizen und verknüpften Bilder wie unten beschrieben auf eine eigene Website.
 
 Lege zwei verlinkte Notizen und ein öffentliches Bild in `Public` ab.
 

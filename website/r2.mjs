@@ -1,9 +1,16 @@
 // USD in ten-thousandths, so totals round only once. Rates checked 2026-12-30.
 // https://developers.cloudflare.com/r2/pricing/
-const rates = {
+export const rates = {
   standard: [185, 45000, 3600, 0],
   legacy: [150, 45000, 3600, 0],
   ia: [100, 90000, 9000, 100],
+};
+
+// Monthly examples: GB-month, number of Class A and B operations, GB read.
+export const scenarios = {
+  drive: [100, 100000, 1000000, 20],
+  notes: [5, 30000, 150000, 2],
+  images: [50, 1200000, 15000000, 300],
 };
 
 export function estimate(plan, storage, writes, reads, retrieval = 0) {
@@ -40,10 +47,20 @@ export function mountCalculator(form, now = Date.now()) {
     });
     error.hidden = !invalid;
     const result = invalid ? null : estimate(plan.value, ...values);
+    for (const button of form.querySelectorAll("[data-preset]")) {
+      const match = scenarios[button.dataset.preset].every((v, i) => inputs[i].disabled || v === values[i]);
+      button.setAttribute("aria-pressed", String(match));
+    }
     total.textContent = result ? money(result.total) : "—";
     rows.forEach((row, i) => {
       row.querySelector("span").textContent = result ? count.format(result.units[i]) : "—";
       row.querySelector("strong").textContent = result ? money(result.costs[i]) : "—";
+    });
+  }
+  for (const button of form.querySelectorAll("[data-preset]")) {
+    button.addEventListener("click", () => {
+      scenarios[button.dataset.preset].forEach((value, i) => { inputs[i].value = String(value); });
+      update();
     });
   }
   form.addEventListener("input", update);

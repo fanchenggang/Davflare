@@ -8,6 +8,8 @@
 
 [Cloudflare](https://dash.cloudflare.com/)
 
+[Калькулятор R2](../r2-storage-costs/)
+
 ## Разверните Worker
 
 1. Подключите GitHub и выберите бакет. Укажите точное имя привязки: `BUCKET`

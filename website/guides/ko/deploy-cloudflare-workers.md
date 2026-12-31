@@ -8,6 +8,8 @@ R2를 활성화하고 전용 빈 버킷을 만드세요. 공개 액세스는 비
 
 [Cloudflare](https://dash.cloudflare.com/)
 
+[R2 요금 계산기](../r2-storage-costs/)
+
 ## Worker 배포
 
 1. GitHub를 연결하고 버킷을 선택하세요. 바인딩 이름은 다음과 같이 설정합니다. `BUCKET`

@@ -17,8 +17,9 @@ if (languages) {
       const view = new URLSearchParams(location.search).get("view");
       for (const link of languages.querySelectorAll("a")) {
         const url = new URL(link.href);
-        if (["files", "bookmarks", "share", "collection"].includes(view))
+        if (["bookmarks", "share", "collection"].includes(view))
           url.searchParams.set("view", view);
+        else url.searchParams.delete("view");
         if (document.documentElement.classList.contains("dark")) url.searchParams.set("theme", "dark");
         else url.searchParams.delete("theme");
         link.href = url.href;
@@ -36,14 +37,9 @@ for (const button of choices) {
       item.setAttribute("aria-pressed", String(item === button));
     shot.src = button.dataset.shot;
     const link = new URL(shot.parentElement.href);
-    link.searchParams.set(
-      "view",
-      shot.src.endsWith("bookmark-library.png")
-        ? "bookmarks"
-        : shot.src.endsWith("share.png")
-          ? "share"
-          : "files",
-    );
+    if (shot.src.endsWith("bookmark-library.png")) link.searchParams.set("view", "bookmarks");
+    else if (shot.src.endsWith("share.png")) link.searchParams.set("view", "share");
+    else link.searchParams.delete("view");
     if (shot.src.endsWith("grid-dark.png"))
       link.searchParams.set("theme", "dark");
     else link.searchParams.delete("theme");

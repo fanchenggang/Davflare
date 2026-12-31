@@ -6,6 +6,8 @@
 
 登录 [Cloudflare 控制台](https://dash.cloudflare.com/)，开通 R2。首次部署建议使用独立空桶，保留私有访问设置。分享文件时由 Davflare 检查提取码和有效期，无需开放整个桶。存储与请求可能产生费用。
 
+[R2 费用计算器](../r2-storage-costs/)
+
 ## 连接 GitHub 并部署
 
 1. 点击[部署到 Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)，按提示连接 GitHub，确认 Worker 名称。

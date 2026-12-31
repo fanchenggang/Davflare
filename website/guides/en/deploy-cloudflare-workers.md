@@ -6,6 +6,8 @@ Connect a private R2 bucket to Davflare, configure sign-in and test file sharing
 
 Enable R2 in the [Cloudflare dashboard](https://dash.cloudflare.com/). Start with a dedicated empty bucket and keep public access disabled. Davflare checks passcodes and expiration dates on share links, so recipients never need direct bucket access. Storage and requests may incur charges.
 
+[R2 cost calculator](../r2-storage-costs/)
+
 ## Connect GitHub and deploy
 
 1. Select [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare), connect GitHub and choose a Worker name.

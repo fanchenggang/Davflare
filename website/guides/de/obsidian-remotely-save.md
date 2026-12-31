@@ -37,3 +37,12 @@ Lies im Quellmodus den Anhangspfad ab. Vergleiche ihn im Weblaufwerk einschließ
 ## Was tun, wenn auf beiden Geräten schon Notizen liegen?
 
 Pausiere den automatischen Abgleich und sichere beide Tresore getrennt. Teste mit einem leeren Tresor und einem ungenutzten Remote-Ordner. Vergleiche gleichnamige Dateien, führe die gewünschten Änderungen zusammen und prüfe beide Geräte, bevor du den automatischen Abgleich wieder einschaltest.
+
+## Einmaliger Umzug oder laufende Synchronisierung?
+
+Beende die Bearbeitung am alten Gerät und pausiere den automatischen Abgleich auf beiden Geräten. Sichere den ganzen Tresor mit Anhängen und dem versteckten Ordner `.obsidian` außerhalb des synchronisierten Ordners.
+
+- **Notizen auf ein neues Gerät übertragen** — Für einen einmaligen Umzug kopierst du den Tresor in einen neuen Ordner. Wähle am Computer „Ordner als Tresor öffnen“. Erstelle am Handy einen leeren Tresor und kopiere die Dateien mit der Dateiverwaltung hinein. Nach der Kontrolle bist du fertig.
+- **Computer und Handy synchronisieren** — Für dauerhaften Abgleich wählst du denselben WebDAV-Basisordner und startest am neuen Gerät mit einem leeren Tresor. Warte vor dem Download auf den vollständigen Upload. Nutze nur einen Synchronisierungsdienst pro Ordner.
+
+Prüfe eine neue und eine alte Notiz, ein eingebettetes Bild und einen internen Link. Teste beim Abgleich auch eine Änderung in Gegenrichtung. Fehlt etwas, stoppe beide Clients, behalte die Teilkopie und öffne vor dem nächsten Versuch die Sicherung in einem neuen Ordner.

@@ -1,5 +1,8 @@
+import { buildFieldNotes } from "./field-notes.mjs";
+import { lastModified, saveDates } from "./lastmod.mjs";
 import { sunset, river } from "../shared/collectionArt.mjs";
-import { readdirSync, mkdirSync, copyFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, mkdirSync, copyFileSync, writeFileSync } from "node:fs";
 import { topics as sections, icon } from "./content.mjs";
 import { guidePages, guideSlugs, escape } from "./guides.mjs";
 import { origin, pageHead } from "./seo.mjs";
@@ -8,6 +11,12 @@ import { dest, languages, dictionary } from "./locale.mjs";
 
 const repo = "https://github.com/fanchenggang/Davflare";
 
+// When a visitor has cached yesterday's scripts, the current markup must
+// still load the matching calculator and demo behavior.
+const assets = Object.fromEntries(["style.css", "r2.mjs", "site.js", "demo.js"].map(name => {
+  const version = createHash("sha256").update(readFileSync("website/" + name, "utf8").replace(/\r\n?/g, "\n")).digest("hex").slice(0, 12);
+  return [name, name + "?v=" + version];
+}));
 const urls = [];
 mkdirSync(dest, { recursive: true });
 writeFileSync(dest+"sunset.svg", sunset);
@@ -23,13 +32,14 @@ for (const lang of languages)
     const file = `obsidian-${kind}-${lang}.png`;
     copyFileSync("website/screenshots/" + file, dest + file);
   }
+copyFileSync("website/samples/field-notes-cover.png", dest + "field-notes-cover.png");
 copyFileSync("public/logo144.png", dest + "logo.png");
 
 function render(lang, slug) {
   const zh = lang === "zh";
   if (slug === "demo" && lang !== "en" && !zh)
     copyFileSync("website/samples/" + lang + ".pdf", dest + "guide-" + lang + ".pdf");
-  const { site, demo: demoCopy, topics: translated } = dictionary(lang);
+  const { site, notes, demo: demoCopy, topics: translated } = dictionary(lang);
   const t = key => {
     if (!Object.hasOwn(site, key)) throw Error("Missing site translation " + lang + "/" + key);
     return escape(site[key]);
@@ -69,7 +79,9 @@ function render(lang, slug) {
     }[slug];
 
   const scenario = slug==="bookmark-manager"?"bookmarks":slug?.includes("shar")?"share":"files";
-  const demoLink = `<a class="primary" href="${home}demo/?view=${scenario}">${icon("play")}${t("tryDemo")}</a>`;
+  const demoUrl = home + "demo/" + (scenario === "files" ? "" : "?view=" + scenario);
+  const priceLink = `<a class="price-link" href="${hub}r2-storage-costs/">${t("calculator")} →</a>`;
+  const demoLink = `<a class="primary" href="${demoUrl}">${icon("play")}${t("tryDemo")}</a>`;
   const deployLink = `<a class="btn" href="${deploy}">${t("selfHost")}${icon("arrow")}</a>`;
   const extension = `<a href="${repo}/releases/latest">${t("extension")} ${icon("external")}</a>`;
 
@@ -86,8 +98,22 @@ function render(lang, slug) {
       <div class="switcher" role="group" aria-label="${t("screenshots")}">
       ${shots.map(([file, label], i) => `<button type="button" data-shot="${base}${file}.png" aria-pressed="${i === 0}">${label}</button>`).join("")}
       </div>
-      <a class="frame" href="${home}demo/?view=${scenario}" aria-label="${t("openDemo")}"><img id="shot" fetchpriority="high" src="${base}${shots[0][0]}.png" alt="Davflare · ${shots[0][1]}"></a>
+      <a class="frame" href="${demoUrl}" aria-label="${t("openDemo")}"><img id="shot" fetchpriority="high" src="${base}${shots[0][0]}.png" alt="Davflare · ${shots[0][1]}"></a>
     </div>`;
+  }
+
+  function notePaths() {
+    const choices = [
+      ["sync", hub + "obsidian-remotely-save/"],
+      ["move", hub + "obsidian-remotely-save/#step-7"],
+      ["host", hub + "deploy-cloudflare-workers/"],
+      ["publish", hub + "publish-obsidian/"],
+      ["example", home + "field-notes/"],
+    ];
+    return `<nav class="note-paths" aria-label="${escape(notes.choose)}">
+      <h2>${escape(notes.choose)}</h2>
+      ${choices.map(([label, href]) => `<a href="${href}">${escape(notes[label])} ${icon("arrow")}</a>`).join("")}
+    </nav>`;
   }
 
   function landing() {
@@ -99,14 +125,15 @@ function render(lang, slug) {
       <div class="copy">
         <small>${topic ? `<a href="${home}#features">← ${t("allFeatures")}</a>` : t("hero")}</small>
         <h1>${topic ? escape(topic.seo) : t("heading")}</h1>
-        <p>${escape(intro)}</p><div class="row">${buttons}</div>
+        <p>${escape(intro)}</p><div class="row">${buttons}${!topic || slug === "cloudflare-r2-drive" ? priceLink : ""}</div>
         ${topic ? "" : `<div class="hint">${t("sandbox")}</div>`}
       </div>
       ${preview()}
     </section>
+    ${slug === "obsidian-sync" ? notePaths() : ""}
     ${topic?"":`<nav class="scenarios" aria-label="${t("workflow")}">
     <a href="${home}demo/?view=collection">${t("collection")} ↗</a>
-    <a href="${home}demo/?view=files">${t("find")} ↗</a>
+    <a href="${home}demo/">${t("find")} ↗</a>
     <a href="${home}demo/?view=bookmarks">${t("merge")} ↗</a>
     <a href="${home}demo/?view=share">${t("album")} ↗</a></nav>`}
     ${
@@ -134,7 +161,7 @@ function render(lang, slug) {
     <details><summary>${t("sponsorQ")}</summary><p>${t("sponsorA")} <a href="${sponsor}" rel="noreferrer">${t("sponsor")} ↗</a></p></details>
     <details><summary>${t("accountQ")}</summary><p>${t("accountA")}</p></details>
     <details><summary>${t("extensionQ")}</summary><p>${t("extensionA")} ${extension}</p></details>
-    <details><summary>${t("storageQ")}</summary><p>${t("storageA")} <a href="https://developers.cloudflare.com/r2/pricing/">${t("pricing")} ↗</a></p></details>
+    <details><summary>${t("storageQ")}</summary><p>${t("storageA")} ${priceLink} · <a href="https://developers.cloudflare.com/r2/pricing/">${t("pricing")} ↗</a></p></details>
     </section>`
     }
     </main>`;
@@ -164,6 +191,7 @@ npm ci
 npm run build
 npm run deploy -- --dry-run</code></pre></div>
         <p>${t("secret")}</p>
+        <p>${priceLink}</p>
         <div class="row">
           <a class="btn" href="${hub}deploy-cloudflare-workers/">${t("walkthrough")} ${icon("arrow")}</a>
           <a class="btn" href="${doc("deploy")}">${t("migration")} ${icon("external")}</a>
@@ -182,18 +210,17 @@ npm run deploy -- --dry-run</code></pre></div>
  <div class="bar"><h1 id="heading">${escape(title)}</h1><div class="row"><button id="theme">${t("theme")}</button><button id="reset">${t("reset")}</button><button class="primary" id="upload">${t("upload")} ↑</button></div></div>
  <input hidden type="file" multiple id="picker"><div class="bar"><nav id="tabs"></nav><input type="search" id="search" aria-label="${t("search")}" placeholder="${t("placeholder")}"></div>
  <div id="files"></div><p role="status" id="status"></p><dialog><form method="dialog"><button>✕ ${t("close")}</button></form><section id="preview"></section></dialog>
- </main><script id="demo-copy" type="application/json">${JSON.stringify(demoCopy).replaceAll("<", "\\u003c")}</script><script src="${base}demo.js" defer></script>`;
+ </main><script id="demo-copy" type="application/json">${JSON.stringify(demoCopy).replaceAll("<", "\\u003c")}</script><script src="${base}${assets["demo.js"]}" defer></script>`;
   const pageId = guide ? "guide:" + guide.id : topic ? "feature" : slug === "guides" ? "guide" : slug || "home";
   const url = origin + prefix;
-  urls.push(url);
   const html = `<!doctype html><html lang="${locales[lang].tag}"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   ${pageHead({ lang, slug, title, intro, topic, guide, library })}
   <link rel="stylesheet" href="${base}sponsorUi.css"><script type="module" src="${base}sponsorUi.js"></script>
-  <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}style.css">
-  ${guide?.id === "r2-storage-costs" ? `<script type="module" src="${base}r2.mjs"></script>` : ""}
+  <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}${assets["style.css"]}">
+  ${guide?.id === "r2-storage-costs" ? `<script type="module" src="${base}${assets["r2.mjs"]}"></script>` : ""}
   <script src="${base}events.js" defer></script>
-  <script src="${base}site.js" defer></script></head>
+  <script src="${base}${assets["site.js"]}" defer></script></head>
   <body data-locale="${lang}" data-page="${pageId}"><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>
   <nav><a class="wide" href="${home}#features">${t("features")}</a><a class="guide-nav" href="${hub}"${slug === "guides" ? ' aria-current="page"' : ""}>${t("guides")}</a>
   <a data-sponsor href="${sponsor}" rel="noreferrer">${t("sponsorNav")}</a>
@@ -204,19 +231,23 @@ npm run deploy -- --dry-run</code></pre></div>
   ${guide ? library.article(guide) : slug === "guides" ? library.index() : slug === "demo" ? demo() : slug === "deploy" ? install() : landing()}
   <footer><span>${t("license")}<br>${t("privacy")}</span><a href="${sponsor}" rel="noreferrer">${t("sponsor")} ↗</a><nav>${extension}<a href="${hub}">${t("guides")}</a><a href="${repo}">GitHub</a></nav></footer>
   </body></html>`;
+  urls.push({ url, date: lastModified(prefix, html) });
   mkdirSync(dest + prefix, { recursive: true });
   writeFileSync(dest + prefix + "index.html", html);
 }
 
-for (const lang of languages)
+for (const lang of languages) {
+  buildFieldNotes(lang);
   for (const slug of ["", "demo", "deploy", "guides", ...guideSlugs, ...sections.map((p) => p.slug)])
     render(lang, slug);
+}
 
 writeFileSync(
   dest + "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((url) => `<url><loc>${url}</loc></url>`).join("\n")}
+${urls.map(({ url, date }) => `<url><loc>${url}</loc><lastmod>${date}</lastmod></url>`).join("\n")}
 </urlset>`,
 );
+saveDates();
 writeFileSync(dest + "robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}sitemap.xml\n`);

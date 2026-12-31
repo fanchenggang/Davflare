@@ -91,7 +91,8 @@
     "manual": "Copy manually",
     "deployCategory": "Deployment & storage",
     "syncCategory": "Sync & migration",
-    "publishCategory": "Publishing & automation"
+    "publishCategory": "Publishing & automation",
+    "calculator": "R2 cost calculator"
   },
   "demo": {
     "files": "Files",
@@ -174,7 +175,7 @@
       "title": "Obsidian sync",
       "intro": "Sync your Obsidian vault over WebDAV with Remotely Save. Publish selected notes as a linked site while keeping the rest private.",
       "steps": [
-        "Back up your vault. Connect Remotely Save to your drive’s /webdav/ address.",
+        "Back up your vault. For a self-hosted server, deploy Davflare with a private R2 bucket, set a username and password, then enable WebDAV. Enter the /webdav/ URL in Remotely Save.",
         "Sync one device at a time and verify a test note on both devices.",
         "To publish, set a separate SITES_HOST. Review selected notes and linked images before going live."
       ],
@@ -287,6 +288,29 @@
     "units": "Units",
     "million": "million",
     "scope": "Calculated locally. Excludes Workers, tax and extra bucket charges.",
-    "reset": "Reset"
+    "reset": "Reset",
+    "presets": "Try a monthly workload",
+    "drive": "Personal drive",
+    "notes": "Obsidian sync",
+    "images": "Image hosting",
+    "comparison": "Monthly cost by storage class",
+    "assumptions": "Each column uses 100,000 Class A requests, 1 million Class B requests and no data retrieval. Storage is constant for 30 days. Prices are in USD per GB-month. 1 TB = 1,000 GB.",
+    "overage": "Standard includes 10 GB-month, 1 million A and 10 million B requests. With 1,200,000 A and 15 million B requests, the excess costs $4.50 + $1.80 = $6.30 before storage.",
+    "tradeoff": "Infrequent Access has no free tier. Here requests alone cost $9.90. Retrieving 300 GB adds $3 even though internet egress is free. Try the image hosting example and switch classes."
+  },
+  "notes": {
+    "choose": "What do you want to do with your notes?",
+    "sync": "Sync a phone and computer",
+    "move": "Move to a new device",
+    "host": "Host your own sync server",
+    "publish": "Publish selected notes",
+    "example": "Explore the published notebook",
+    "back": "Back to the publishing guide",
+    "title": "Evening field notes",
+    "start": "The last light",
+    "map": "A walk to the ridge",
+    "alt": "A five-storey pagoda silhouetted against an orange sunset",
+    "story": "At six the shop shutters came down. From the top of the steps I could still see a thread of sunlight between the roofs. I drew the skyline before the birds disappeared.",
+    "route": "Start by the stone bridge. Take the lane past the tea shop, then climb the steps to the ridge. The best view of the pagoda is a few steps before the top."
   }
 }

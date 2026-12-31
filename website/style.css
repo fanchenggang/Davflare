@@ -1121,3 +1121,55 @@ pre {
 .r2-bill small { display: block; font-size: 13px; color: var(--muted); }
 .r2-tail span { flex: 1 1 195px; }
 .prose img[src*="obsidian-"] { width: auto; max-width: 100%; margin: 22px auto; }
+
+.price-link { font-weight: 650; color: var(--accent); }
+.price-link:hover, .note-paths a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.r2-presets {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.r2-presets span { width: 100%; font-size: 15px; font-weight: 600; }
+.r2-presets button { padding: 10px 12px; min-height: 44px; }
+.r2-presets button[aria-pressed=true] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+}
+.r2-examples { margin-bottom: 40px; scroll-margin-top: 18px; }
+.r2-examples small { display: block; font-size: 13px; color: var(--muted); }
+.r2-examples table { table-layout: fixed; font-variant-numeric: tabular-nums; }
+.r2-examples th:first-child { width: 17%; }
+.r2-examples thead { background: var(--tint); }
+.r2-examples td, .r2-examples th:not(:first-child) { text-align: right; }
+@media (max-width: 540px) {
+  .r2-examples table, .r2-examples small { font-size: 13px; }
+  .r2-examples table :is(th, td) { padding: 9px 4px; overflow-wrap: anywhere; }
+}
+.sample-link { margin-top: 20px; }
+.note-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 5%;
+  margin: 0 auto 48px;
+  padding: 26px 4%;
+  background: var(--tint);
+  border-radius: 18px;
+}
+.note-paths h2 { grid-column: 1/-1; margin: 0 0 12px; font-size: clamp(21px, 3vw, 28px); }
+.note-paths a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--edge);
+  padding: 14px 0;
+  font-weight: 600;
+}
+.note-paths a:last-child { color: var(--accent); }
+.note-paths svg { flex-shrink: 0; }
+@media (max-width: 700px) {
+  .note-paths { grid-template-columns: minmax(0, 1fr); }
+}

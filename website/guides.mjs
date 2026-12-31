@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import MarkdownIt from "markdown-it";
 import { categories, icon } from "./content.mjs";
 import { dictionary, languages } from "./locale.mjs";
-import { calculator } from "./r2-form.mjs";
+import { calculator, examples } from "./r2-form.mjs";
 
 const md = new MarkdownIt();
 export const escape = md.utils.escapeHtml;
@@ -32,7 +32,7 @@ export function parseGuide(markdown, path) {
 export function guidePages(lang, home, t, topics) {
   const hub = home + "guides/";
   const name = t("guideCenter");
-  const { site, r2 } = dictionary(lang);
+  const { site, r2, notes } = dictionary(lang);
   const intro = site.guideIntro;
   const guides = catalog[lang];
   const href = (g) => hub + g.id + "/";
@@ -64,9 +64,8 @@ export function guidePages(lang, home, t, topics) {
 
   function article(g) {
     const topic = topics.find((p) => p.slug === g.topic);
-    const estimate = g.id === "r2-storage-costs"
-      ? calculator(key => escape(r2[key]))
-      : "";
+    const pricing = g.id === "r2-storage-costs";
+    const rateText = key => escape(r2[key]);
     const bookmarks = g.topic === "bookmark-manager";
     const action = bookmarks ? "https://github.com/fanchenggang/Davflare/releases/latest" : home + "deploy/";
     const next = [
@@ -76,12 +75,15 @@ export function guidePages(lang, home, t, topics) {
       .filter((other) => other !== g)
       .slice(0, 2);
     return `<main class="handbook">${breadcrumb(g)}
-      <div class="guide-title"><h1>${escape(g.title)}</h1><p>${escape(g.intro)}</p></div>
+      <div class="guide-title"><h1>${escape(g.title)}</h1><p>${escape(g.intro)}</p>
+        ${g.id === "publish-obsidian" ? `<a class="primary sample-link" href="${home}field-notes/">${escape(notes.example)} ${icon("arrow")}</a>` : ""}
+      </div>
       <div class="guide-layout">
         <nav class="contents" aria-label="${t("toc")}"><strong>${t("toc")}</strong>
+        ${pricing ? `<a href="#cost-examples">${rateText("comparison")}</a>` : ""}
         ${g.toc.map((item) => `<a href="#${item.anchor}">${escape(item.label)}</a>`).join("")}</nav>
         <div class="reading">
-          ${estimate}<article class="prose">${g.html}</article>
+          ${pricing ? calculator(rateText) : ""}<article class="prose">${pricing ? examples(rateText, lang) : ""}${g.html}</article>
           <div class="row guide-actions"><a class="primary" href="${action}">${bookmarks ? t("download") : t("install")} ${icon(bookmarks ? "external" : "arrow")}</a>
           <a class="btn" href="${home}${topic.slug}/">${escape(topic.title)}</a></div>
           ${related(next)}

@@ -45,3 +45,12 @@ Open the note in source mode and find the attachment path. Look for that exact f
 ## What if both devices already have notes?
 
 Pause automatic sync and back up each vault separately. Test with an empty vault and an unused remote folder. Compare conflicting files side by side, merge the edits into one copy and verify it on both devices before turning automation back on.
+
+## Move your vault once or keep syncing?
+
+On the old device, finish editing and pause automatic sync on both devices. Back up the whole vault, including attachments and the hidden `.obsidian` folder. Keep this copy separate from the sync folder.
+
+- **Move to a new device** — For a one-time move, copy the vault into a new folder on the destination. On desktop, choose **Open folder as vault**. On a phone, create an empty vault and transfer the files into it using the device’s file manager. You can stop here after verification.
+- **Sync a phone and computer** — For ongoing sync, use the same WebDAV base folder and start with an empty destination vault. Let the first upload finish before downloading. Avoid running two sync services on the same folder.
+
+Open the newest note, an older note, an embedded image and an internal link. For ongoing sync, make a test edit and check it on the original device. If files are missing, pause both clients, keep the partial copy and open your backup in a fresh folder before retrying.

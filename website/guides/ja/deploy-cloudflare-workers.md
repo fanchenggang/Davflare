@@ -8,6 +8,8 @@ R2 を有効にし、専用の空のバケットを作成します。公開ア�
 
 [Cloudflare](https://dash.cloudflare.com/)
 
+[R2 料金計算機](../r2-storage-costs/)
+
 ## Worker をデプロイする
 
 1. GitHub を接続し、バケットを選択します。バインディング名は次のとおりです。 `BUCKET`
