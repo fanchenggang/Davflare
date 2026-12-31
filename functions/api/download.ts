@@ -1,3 +1,4 @@
+import { direct } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import { contentDisposition } from "./_disposition";
@@ -14,6 +15,7 @@ import {
 
 interface DownloadEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 function basename(key: string) {
@@ -73,11 +75,12 @@ function calcContentRange(object: R2ObjectBody) {
 export const onRequestGet: Handler<DownloadEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const key = normalizeObjectKey(new URL(request.url).searchParams.get("path"));
   if (key instanceof Response) return key;
+  if (!direct(auth.policy, "read", key)) return textResponse("Outside key permissions or requires /api/actions", 403);
 
   // Range 请求（断点续传/分片读取）：非法 Range 回退全量，避免 500
   let object: R2ObjectBody | null;

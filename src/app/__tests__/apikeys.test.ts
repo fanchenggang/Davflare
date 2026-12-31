@@ -42,6 +42,15 @@ describe("apikeys / listApiKeys", () => {
 });
 
 describe("apikeys / createApiKey", () => {
+  test("policy payload fails closed on older servers requiring name", async () => {
+    mockAuthFetch.mockOk({ id: "1" });
+    const policy = { directories: ["work"], confirm: true, permissions: ["read" as const] };
+    await createApiKey({ name: "bot", policy });
+    expect(JSON.parse(String(vi.mocked(authFetch).mock.calls[0][1]?.body))).toEqual({
+      policyName: "bot",
+      policy,
+    });
+  });
   test("携带可选参数与自定义 key", async () => {
     const created = { id: "1", name: "k", prefix: "fd_", createdAt: "", expiresAt: null, key: "fd_xxx" };
     mockAuthFetch.mockOk(created);

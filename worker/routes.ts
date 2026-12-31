@@ -1,5 +1,6 @@
 import { onRequest as collections } from "../functions/api/collections";
 import { showcase } from "../functions/collections/visitor";
+import * as actions from "../functions/api/actions";
 import * as archive from "../functions/api/archive";
 import * as backup from "../functions/api/backup";
 import * as bookmarkDelta from "../functions/api/bookmark-delta";
@@ -43,6 +44,7 @@ type Methods = Record<string, Handler<Env>>;
 
 // A wildcard delegates method checks to the protocol handler itself.
 export const routes: ReadonlyMap<string, Methods> = new Map<string, Methods>([
+  ["/api/actions", { POST: actions.onRequestPost }],
   ["/api/collections", { "*": collections }],
   ["/api/collection-shares", { "*": collections }],
   ["/api/archive", { POST: archive.onRequestPost, GET: archive.onRequestGet }],

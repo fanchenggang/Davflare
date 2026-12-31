@@ -10,6 +10,7 @@ import { ApiError } from "../src/client.js";
 
 const mocks = vi.hoisted(() => {
   const api = {
+    action: vi.fn(),
     listPage: vi.fn(),
     bookmarks: vi.fn(),
     mkdir: vi.fn(),
@@ -436,4 +437,36 @@ it("forwards only the selected library and failed revision to repair", async () 
   mocks.api.bookmarks.mockResolvedValue({ repaired: true });
   await runCli("bm", "repair", "--library", "work", "--revision", "attempt-1");
   expect(mocks.api.bookmarks).toHaveBeenCalledWith({action:"repair", library:"work", revision:"attempt-1"});
+});
+
+it("forwards workspace previews, request IDs and approved content retrieval", async () => {
+  mocks.api.action.mockResolvedValue({ state: "pending" });
+  await runCli(
+    "action",
+    "batch",
+    '[{"action":"file_delete","args":{"path":"in/a"}}]',
+    "--dry-run",
+    "--request-id",
+    "demo"
+  );
+  expect(mocks.api.action).toHaveBeenCalledWith({
+    action: "batch",
+    items: [{ action: "file_delete", args: { path: "in/a" } }],
+    dryRun: true,
+    requestId: "demo",
+  });
+  await runCli("action", "job", '{"id":"job1"}', "--consume");
+  expect(mocks.api.action).toHaveBeenLastCalledWith({ action: "job", id: "job1", consume: true });
+});
+
+it("sets an unsuccessful exit code when one workspace operation failed", async () => {
+  const original = process.exitCode;
+  try {
+    mocks.api.action.mockResolvedValue({ state: "done", results: [{ ok: true }, { ok: false }] });
+    await runCli("action", "folder_create", '{"path":"demo"}');
+    expect(process.exitCode).toBe(2);
+    expect(mocks.api.action).toHaveBeenCalledWith({ action: "folder_create", args: { path: "demo" } });
+  } finally {
+    process.exitCode = original;
+  }
 });

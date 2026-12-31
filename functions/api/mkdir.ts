@@ -1,3 +1,4 @@
+import { direct } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -15,6 +16,7 @@ import {
 
 interface MkdirEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 interface MkdirBody {
@@ -35,7 +37,7 @@ function normalizeDirKey(raw: string | null): string | Response {
 export const onRequestPost: Handler<MkdirEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   let rawPath: string | null = context.request.headers.get("X-File-Path");
@@ -54,6 +56,8 @@ export const onRequestPost: Handler<MkdirEnv> = async (context) => {
 
   const key = normalizeDirKey(rawPath);
   if (key instanceof Response) return key;
+  if (!direct(auth.policy, "upload", key))
+    return textResponse("Outside key permissions or requires /api/actions", 403);
 
   const existing = await env.BUCKET.head(key);
   if (existing !== null) {
@@ -70,11 +74,13 @@ export const onRequestPost: Handler<MkdirEnv> = async (context) => {
   }
 
   const slash = key.lastIndexOf("/");
-  await ensureFolderMarkers(env.BUCKET, slash >= 0 ? key.slice(0, slash) : "");
-  await env.BUCKET.put(key, new Uint8Array(), {
+  await ensureFolderMarkers(env.BUCKET, slash >= 0 ? key.slice(0, slash) : "", auth.policy);
+  const saved = await env.BUCKET.put(key, new Uint8Array(), {
+    onlyIf: { etagDoesNotMatch: "*" },
     httpMetadata: { contentType: "application/x-directory" },
     customMetadata: { resourcetype: "<collection />" },
   });
+  if (saved === null) return textResponse("目标已存在", 409);
   await touchLastUsed(env.BUCKET, auth);
 
   return jsonResponse({ key, created: true }, 201);

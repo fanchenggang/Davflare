@@ -486,6 +486,18 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "workspace",
+    description: "Davflare actions. First call action=capabilities to discover permitted operations and argument shapes. Pass action and args. Use dryRun and then revision for changes. Submit same-kind items with action=batch. For pending tasks ask the owner to review in API keys, then call action=job with id. Use consume=true only to retrieve approved content once.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: { type:"string" }, args:{type:"object"}, items:{type:"array",items:{type:"object"}},
+        id:{type:"string"}, dryRun:{type:"boolean"}, consume:{type:"boolean"}, revision:{type:"string"}, requestId:{type:"string"}
+      },
+      required:["action"],additionalProperties:false,
+    },
+  },
 ] as const;
 
 export const MCP_TOOL_NAMES = MCP_TOOLS.map((tool) => tool.name);

@@ -17,7 +17,7 @@ const runtime = new Miniflare(
     host: "127.0.0.1",
     port: 0,
     script: "export default {fetch(){return new Response()}}",
-    d1Databases: ["index", "toggle"],
+    d1Databases: ["index", "toggle", "scoped"],
     compatibilityDate: "2024-06-20",
   }),
 );
@@ -294,4 +294,34 @@ test("public counters include the daily trend only after opting in and preserve 
   expect((await send(link + "?download=1")).status).toBe(410);
   expect(await bytes()).toBe(before);
   expect((await get()).trend.at(-1)).toMatchObject({ views: 1, downloads: 1 });
+});
+
+test.each([false, true])("policy-bound search cannot return global MCP data or other folders with D1=%s", async enabled => {
+  const { raw, env, send } = drive(enabled ? await runtime.getD1Database("scoped") as unknown as D1Database : undefined);
+  const token = "fd_scoped";
+  const auth = "Bearer " + token;
+  raw.seed([
+    { key: "_$flaredrive$/apikeys/grant.json", body: JSON.stringify({
+      id: "grant", keyHash: "policy-v1:" + await sha256Hex(token), createdBy: "pilot",
+      policy: { directories: ["team"], permissions: ["read"], confirm: true },
+    }) },
+    { key: "team/旅行.txt", customMetadata: { thumbnail: "private" } },
+    { key: "other/旅行.txt" },
+  ]);
+  env.MCP_WORKSPACE = "1";
+  expect((await send("/api/workspace", "PUT", { marks: [mark], folders: [filter], version: null })).ok).toBe(true);
+  if (enabled) expect(await (await send("/api/storage")).json()).toMatchObject({ fileIndex: { phase: "ready" } });
+  const expected = { items: [{ key: "team/旅行.txt", thumbnail: "" }] };
+  expect(await (await send("/api/search?q=旅行", "GET", undefined, auth)).json()).toMatchObject(expected);
+  const call = async (scope: string) => {
+    const result = await send("/mcp", "POST", {
+      jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "search", arguments: { query: "旅行", scope } },
+    }, auth);
+    return JSON.parse(await result.text()).result;
+  };
+  expect((await call("marks")).isError).toBe(true);
+  const all = JSON.parse((await call("all")).content[0].text);
+  expect(all).toMatchObject(expected);
+  for (const field of ["bookmarks", "marks", "folders"]) expect(all).not.toHaveProperty(field);
 });

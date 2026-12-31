@@ -80,6 +80,7 @@ export interface TrashItem {
 }
 
 export interface ApiKeyInfo {
+  policy?: import("../../shared/keyPolicy").KeyPolicy;
   id: string;
   name: string;
   prefix: string;

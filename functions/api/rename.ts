@@ -1,3 +1,4 @@
+import { direct, isSitePath } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -17,6 +18,7 @@ import {
 
 interface RenameEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 async function readRenameInput(request: Request): Promise<
@@ -66,11 +68,16 @@ async function readRenameInput(request: Request): Promise<
 export const onRequestPost: Handler<RenameEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const input = await readRenameInput(request);
   if (input instanceof Response) return input;
+  if (
+    !direct(auth.policy, "modify", input.from, input.to) ||
+    (isSitePath(input.to) && !direct(auth.policy, "read", input.from))
+  )
+    return textResponse("Outside key permissions or requires /api/actions", 403);
 
   const sourceHead = await env.BUCKET.head(input.from);
   const sourceIsDir =
@@ -96,10 +103,10 @@ export const onRequestPost: Handler<RenameEnv> = async (context) => {
 
     const slash = input.to.lastIndexOf("/");
     if (slash > 0) {
-      await ensureFolderMarkers(env.BUCKET, input.to.slice(0, slash + 1));
+      await ensureFolderMarkers(env.BUCKET, input.to.slice(0, slash + 1), auth.policy);
     }
 
-    const copied = await copyThenDelete(env.BUCKET, input.from, input.to);
+    const copied = await copyThenDelete(env.BUCKET, input.from, input.to, input.overwrite);
     if (copied) return copied;
 
     await touchLastUsed(env.BUCKET, auth);
@@ -119,7 +126,7 @@ export const onRequestPost: Handler<RenameEnv> = async (context) => {
   }
   const slash = input.to.lastIndexOf("/");
   if (slash > 0) {
-    await ensureFolderMarkers(env.BUCKET, input.to.slice(0, slash + 1));
+    await ensureFolderMarkers(env.BUCKET, input.to.slice(0, slash + 1), auth.policy);
   }
 
   const moved = await moveDirectory(env.BUCKET, input.from, input.to);

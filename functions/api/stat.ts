@@ -1,3 +1,4 @@
+import { permits } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -13,13 +14,14 @@ import {
 
 interface StatEnv {
   BUCKET: R2Bucket;
+  WEBDAV_USERNAME?: string;
 }
 
 /** 单对象元数据：供 MCP stat 工具与脚本判断存在性/大小/类型 */
 export const onRequestGet: Handler<StatEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return auth;
 
   const keyResult = normalizeDirKey(
@@ -29,6 +31,8 @@ export const onRequestGet: Handler<StatEnv> = async (context) => {
     return keyResult;
   }
   const key = keyResult;
+  if (!permits(auth.policy, "read", key))
+    return textResponse("Outside key permissions or requires /api/actions", 403);
   if (isInternalKey(key)) {
     return textResponse("禁止访问内部目录", 400);
   }

@@ -11,6 +11,8 @@ export interface Env {
   SITES_HOST?: string;
   TRASH_RETENTION_DAYS?: string;
   AUDIT_LOG?: string;
+  BOOKMARK_CHECK_HOSTS?: string;
+  ACTION_WEBHOOK_URL?: string;
   MOUNTS_KEY?: string;
   MOUNTS_PREVIOUS_KEY?: string;
 }

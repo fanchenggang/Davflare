@@ -44,6 +44,9 @@ import { getLocale, strings, translate } from "./app/strings";
 import { ApiKeyInfo } from "./app/types";
 import { errorMessage } from "./app/utils";
 
+import { defaults, describe, KeyAccess, PendingRequests } from "./KeyAccess";
+import { validPolicy } from "../shared/keyPolicy";
+
 function formatExpiry(expiresAt: string | null) {
   if (!expiresAt) return strings.apiNever;
   const date = new Date(expiresAt);
@@ -69,6 +72,7 @@ function ApiKeysPanel({
   onClose: () => void;
   onNotify: NotifyFn;
 }) {
+  const [policy, setPolicy] = useState(defaults);
   const [keys, setKeys] = useState<ApiKeyInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -102,6 +106,7 @@ function ApiKeysPanel({
   useEffect(() => {
     if (!open) return;
     setCreated(null);
+    setPolicy(defaults());
     setName("");
     setExpiry("never");
     setCustomHours("");
@@ -139,10 +144,12 @@ function ApiKeysPanel({
     try {
       const result = await createApiKey({
         name: trimmed,
+        policy,
         expiresInHours,
         key: customKey.trim() || undefined,
       });
       setCreated(result);
+      setPolicy(defaults());
       setName("");
       setCustomKey("");
       setCustomHours("");
@@ -181,6 +188,7 @@ function ApiKeysPanel({
             <Typography variant="body2" color="text.secondary">
               {strings.apiKeysHint}
             </Typography>
+            <PendingRequests />
 
             <Box>
               <Typography variant="subtitle2" sx={{ mb: 1 }}>
@@ -229,8 +237,10 @@ function ApiKeysPanel({
                   onChange={(event) => setCustomKey(event.target.value)}
                   helperText={strings.apiKeyCustomHint}
                 />
+                <KeyAccess policy={policy} change={setPolicy} />
                 <Button
                   variant="contained"
+                  disabled={!validPolicy(policy)}
                   loading={creating}
                   onClick={handleCreate}
                   startIcon={<VpnKeyIcon />}
@@ -301,8 +311,9 @@ function ApiKeysPanel({
                       }}
                     >
                       <ListItemText
-                        primary={`${item.name} · ${item.prefix}…`}
-                        secondary={`${strings.apiKeyExpiry}：${formatExpiry(
+                        primary={`${item.name} · ${item.prefix}…${item.policy ? " · #" + item.id.slice(-8) : ""}`}
+                        sx={{ overflowWrap: "anywhere" }}
+                        secondary={`${describe(item.policy)} · ${strings.apiKeyExpiry}：${formatExpiry(
                           item.expiresAt
                         )} · ${strings.apiLastUsed}：${formatLastUsed(
                           item.lastUsedAt

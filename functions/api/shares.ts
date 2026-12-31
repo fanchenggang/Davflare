@@ -229,6 +229,8 @@ export const onRequestPatch: Handler<SharesEnv> = async (context) => {
   const key = SHARES_PREFIX + token + ".json";
   const object = await env.BUCKET.get(key);
   if (!object) return textResponse("Not found", 404);
+  const expected = request.headers.get("If-Match");
+  if (expected && expected !== object.httpEtag) return textResponse("Share changed", 412);
   const data = await object.json<Record<string, unknown>>();
   if (patch.extendDays === 7) {
     data.expiresAt = new Date(

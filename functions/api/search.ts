@@ -1,8 +1,10 @@
+import { listMetadata } from "./_scope";
+import { permits } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { canQueryIndex, afterKey, searchIndex } from "../_fileIndex";
 import { indexed, storageContext } from "../_storage";
 import {
-  isSessionOrKeyAuthorized,
+  authorizeApiKey, verifyBasicAuth, isInternalKey,
   textResponse,
 } from "./_apikey";
 
@@ -18,17 +20,10 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   context = storageContext(context);
   const { request, env } = context;
 
-  if (
-    !(await isSessionOrKeyAuthorized(
-      request,
-      env.BUCKET,
-      env.WEBDAV_USERNAME,
-      env.WEBDAV_PASSWORD
-    ))
-  ) {
-    return textResponse("Unauthorized", 401);
-  }
-
+  const auth = verifyBasicAuth(request, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)
+    ? undefined : await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
+  if (auth instanceof Response) return auth;
+  if (!permits(auth?.policy, "read")) return textResponse("Read permission required", 403);
   const url = new URL(request.url);
   const query = (url.searchParams.get("q") || "").trim();
   const requestedLimit = Number(url.searchParams.get("limit") || "100");
@@ -57,8 +52,10 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   const exactName = url.searchParams.get("match") === "name";
   const items: Array<Record<string, unknown>> = [];
   let cursor: string | undefined = url.searchParams.get("cursor") || undefined;
-  let startAfter = afterKey(cursor);
-  if (canQueryIndex(env, request) && (!cursor || startAfter !== undefined)) {
+  // Scoped keys must enumerate only their grants, including pagination cursors.
+  // D1 holds the full drive and remains reserved for unrestricted searches.
+  let startAfter = auth?.policy ? undefined : afterKey(cursor);
+  if (!auth?.policy && canQueryIndex(env, request) && (!cursor || startAfter !== undefined)) {
     const result = await indexed(env, index => searchIndex(index, lower, exactName, prefixRaw, startAfter ?? "", Math.ceil(limit)));
     if (result) return Response.json(result);
   }
@@ -74,17 +71,15 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   // Opt-in scan budget keeps existing exact-name and API clients compatible.
   let pages = url.searchParams.get("paged") === "1" ? 5 : Infinity;
   while (!done) {
-    const listing = await env.BUCKET.list({
-      cursor,
-      ...(startAfter !== undefined ? { startAfter } : {}),
-      prefix,
-      limit: SCAN_PAGE,
-      include: ["httpMetadata", "customMetadata"],
-    });
-
+    const listing = startAfter === undefined
+      ? await listMetadata(env.BUCKET, auth?.policy, prefix ?? "", SCAN_PAGE, cursor)
+      : await env.BUCKET.list({
+          startAfter, prefix, limit: SCAN_PAGE,
+          include: ["httpMetadata", "customMetadata"],
+        });
     startAfter = undefined;
     for (const object of listing.objects) {
-      if (object.key.startsWith("_$flaredrive$/")) continue;
+      if (isInternalKey(object.key) || !permits(auth?.policy, "read", object.key)) continue;
       const keyLower = object.key.toLowerCase();
       if (exactName) {
         if (keyLower.slice(keyLower.lastIndexOf("/") + 1) !== lower) continue;
@@ -95,7 +90,7 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
         size: object.size,
         uploaded: object.uploaded.toISOString(),
         contentType: object.httpMetadata?.contentType || "",
-        thumbnail: object.customMetadata?.thumbnail || "",
+        thumbnail: auth?.policy?.confirm ? "" : object.customMetadata?.thumbnail || "",
       });
     }
 

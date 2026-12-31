@@ -4,6 +4,8 @@
 
 ← [README](../README.zh-CN.md)
 
+**外部助手**　参阅[双范围密钥、智能确认和混合调度](AI-actions.zh-CN.md)。MCP 的 `workspace`、CLI 的 `davflare action` 和 `POST /api/actions` 共享操作目录。下方传统接口取决于密钥权限和服务端版本。
+
 在网页端创建密钥：资源管理栏「API」，或账号菜单「开放接口」。完整密钥只展示一次，服务端仅保存 SHA-256 哈希。鉴权方式为 `Authorization: Bearer <apiKey>` 或 `X-Api-Key: <apiKey>`（不走网页会话）。通过已登录会话调用 `GET` / `POST` / `DELETE` `/api/keys` 管理密钥。API 设置页也有使用说明。
 
 若 **API Key** 功能开关关闭，Bearer / `X-Api-Key` 调用返回 **401**。网页会话（Basic）接口不受影响。**MCP 依赖 API Key**：MCP 开关或 API Key 开关任一关闭时，`POST /mcp` 返回 **404**。
@@ -239,7 +241,7 @@ Markdown 编辑器：设置页 **图床客户端** 可导出 ShareX `.sxcu` 与 
 
 ### MCP
 
-`search` 默认按 `scope=files` 查找文件。`scope=all` 在第一页附带书签搜索结果，`library` 默认是 `bookmarks`。设置 `MCP_WORKSPACE=1` 并重新部署后，所有有效 MCP 密钥也可以通过 `all` 或 `marks` 搜索已同步的路径、标签和智能文件夹。关闭时 `all` 省略这些数据，`marks` 返回工具错误。游标只对文件分页。
+`search` 默认按 `scope=files` 查找文件。`scope=all` 在第一页附带书签搜索结果，`library` 默认是 `bookmarks`。设置 `MCP_WORKSPACE=1` 并重新部署后，不受目录和操作策略限制的 MCP 密钥也可以通过 `all` 或 `marks` 搜索已同步的路径、标签和智能文件夹。关闭时 `all` 省略这些数据，`marks` 返回工具错误。游标只对文件分页。
 
 同源 Streamable HTTP MCP：`POST /mcp`（JSON-RPC 2.0）。鉴权与其它开放接口相同（`Authorization: Bearer <apiKey>` 或 `X-Api-Key`；不走网页会话，无 OAuth）。**MCP 依赖 API Key 开关** —— API Key 关闭（或 MCP 关闭）时 `/mcp` 返回 **404**。密钥缺失或无效返回 **HTTP 401**。工具：`list`、`upload`、`download`、`zip`、`mkdir`、`delete`、`search`、`move`、`copy`、`stat`、`share_create`、`share_list`、`share_revoke`、`trash_list`、`trash_restore`、`trash_empty`、`sites_list`、`sites_config`、`sites_delete`、`pull`、`push`、`publish_site`、`image_upload`、`image_list`、`image_delete`、`bookmarks`（包装上方 Open API）。超过 1 MiB 的上传自动改走分块（上限 **25 MB**；再大返回工具错误，请用网页端或 davflare-cli）。下载超过 1 MiB 用 `part` / `partSize` 分页。`zip` 走 `/api/archive` 打包目录（base64；同样 1 MiB / `part` 分页；硬上限 25 MB —— 再大请用 curl 调 `/api/archive`）。`delete` 默认进回收站；`hard=true` 为永久删除。可用 `trash_list` / `trash_restore` 捞回；`trash_empty` 永久清空回收站。`sites_*` 管理 `sites/` 下的静态站；`upload` / `delete` 也可以直接操作 `sites/<slug>/`。`pull` 走 `agents/{global|agent|agent/project}/{skills|rules|mcp}/` 并返回分层文件（合并：project 覆盖 agent 覆盖 global）；大文件与 `download` 一样分页。`push` 写入该树（`mcp.json` 只能用 `${env:...}`，不要明文密钥）。`publish_site` 把网盘目录同步到 `sites/{slug}/`（同名覆盖，不删 SPA 配置；站点开关关闭时 404）。 `image_upload` / `image_list` / `image_delete` 包装 `/api/images`（公开地址 `https://<SITES_HOST>/i/{id}` 和 Markdown；上限 20 MB；图床开关关闭时 404）。
 

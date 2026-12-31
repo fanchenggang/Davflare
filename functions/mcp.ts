@@ -1,5 +1,6 @@
 import { readWorkspace } from "./api/workspace";
-import type { Handler, RequestContext } from "../worker/http";
+import { requestAction } from "./actions/jobs";
+import type { Env, Handler, RequestContext } from "../worker/http";
 import { StorageError, storageContext } from "./_storage";
 import { onRequestPost as bookmarksOnPost } from "./api/bookmarks";
 import { authorizeApiKey } from "./api/_apikey";
@@ -49,6 +50,7 @@ import {
 
 interface McpEnv {
   MCP_WORKSPACE?: string;
+  WEBDAV_USERNAME?: string;
   BUCKET: R2Bucket;
 }
 
@@ -122,7 +124,7 @@ function withRequest<T extends { BUCKET: R2Bucket }>(
   return { ...context, request } as RequestContext<T>;
 }
 
-function makeApis(context: McpContext): ToolCallApis {
+function makeApis(context: McpContext, restricted: boolean): ToolCallApis {
   const origin = new URL(context.request.url).origin;
   return {
     async bookmarks(args) {
@@ -185,6 +187,9 @@ function makeApis(context: McpContext): ToolCallApis {
       return deleteOnDelete(withRequest(context, request));
     },
     async search({ query, limit, cursor, scope, library }) {
+      // Global labels and bookmark libraries are outside directory-scoped grants.
+      if (restricted && scope === "marks") return new Response("Workspace access denied", { status: 403 });
+      if (restricted) scope = undefined;
       const extras: Record<string, unknown> = {};
       const maximum = Math.min(100, Math.max(1, Math.floor(limit ?? 25)));
       if (scope && context.env.MCP_WORKSPACE === "1" && !cursor) {
@@ -408,14 +413,28 @@ export const onRequest: Handler<McpEnv> = async (context) => {
     );
   }
 
-  const auth = await authorizeApiKey(request, env.BUCKET);
+  const auth = await authorizeApiKey(request, env.BUCKET, "policy-aware", env.WEBDAV_USERNAME);
   if (auth instanceof Response) return withCors(auth);
 
   const raw = await request.text();
   const parsed = parseJsonRpcBody(raw);
   if (!parsed.ok) return rpcResponse(parsed.body);
 
-  const result = await dispatchMcpRequest(parsed.rpc, makeApis(context)).catch((error) => {
+  const apis = makeApis(context, !!auth.policy);
+  apis.workspace = (input) => requestAction(context as RequestContext<Env>, auth, input);
+  if (auth.policy) {
+    const { permissions, confirm } = auth.policy;
+    apis.availableTools = ["workspace"];
+    if (permissions.includes("read")) apis.availableTools.push("list", "search", "stat");
+    if (!confirm) {
+      if (permissions.includes("read")) apis.availableTools.push("download");
+      if (permissions.includes("modify")) apis.availableTools.push("move");
+      if (permissions.includes("delete")) apis.availableTools.push("delete");
+      if (permissions.includes("upload")) apis.availableTools.push("mkdir", "upload");
+      if (permissions.includes("read") && permissions.includes("upload")) apis.availableTools.push("copy");
+    }
+  }
+  const result = await dispatchMcpRequest(parsed.rpc, apis).catch((error) => {
     if (!(error instanceof StorageError)) throw error;
     return { kind: "rpc" as const, body: rpcResult(parsed.rpc.id ?? null, toolError(error.message)) };
   });
