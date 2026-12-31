@@ -1048,8 +1048,8 @@ pre {
 .trip-cover {color:white;padding:36px 20px;border-radius:14px;background:linear-gradient(90deg,#1d1427d9,transparent),url(./sunset.svg) center 44%/cover}
 .trip-photo {display:block;border-radius:8px;margin-bottom:8px;aspect-ratio:1.8;background:url(./sunset.svg) center/cover}
 .trip-grid > :nth-child(even) .trip-photo {background-image:url(./river.svg)}
-/* Only the R2 guide has a calculator. Keep the totals readable on narrow screens. */
-#r2-estimate {
+/* Shared controls for the two pricing guides. */
+#r2-estimate, #r2-vs-s3 {
   border: 1px solid var(--edge);
   background: var(--surface);
   border-radius: 18px;
@@ -1172,4 +1172,25 @@ pre {
 .note-paths svg { flex-shrink: 0; }
 @media (max-width: 700px) {
   .note-paths { grid-template-columns: minmax(0, 1fr); }
+}
+
+#r2-vs-s3 .r2-head button { margin-left: auto; min-height: 44px; }
+#r2-vs-s3 fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+#r2-vs-s3 legend { font-size: 15px; font-weight: 600; padding: 0 0 8px; }
+#r2-vs-s3 .r2-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#r2-vs-s3 .r2-fields label:first-child { grid-column: 1 / -1; }
+#r2-vs-s3 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
+#r2-vs-s3 :is(th,td) { padding: 10px 4px; text-align: right; overflow-wrap: anywhere; border-bottom: 1px solid var(--edge); }
+#r2-vs-s3 th:first-child { width: 30%; text-align: left; }
+#r2-vs-s3 small { display: block; font-weight: 500; color: var(--muted); }
+#r2-vs-s3 tfoot { background: var(--tint); font-weight: 700; color: var(--accent); }
+#r2-vs-s3 p:last-child { margin: 14px 0 0; }
+@media (max-width: 540px) {
+  #r2-vs-s3 .r2-head { padding: 8px 12px; }
+  #r2-vs-s3 .r2-presets button { flex: 1 1 auto; }
+  #r2-vs-s3 .r2-body { padding: 16px 12px; }
+  #r2-vs-s3 table { font-size: 13px; }
+  #r2-vs-s3 :is(th,td) { padding: 9px 2px; }
+  #r2-vs-s3 th:first-child { width: 26%; }
+  #r2-vs-s3 small { font-size: 12px; }
 }

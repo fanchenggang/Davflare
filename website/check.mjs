@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { locales, sitePath } from "../shared/i18n/resolve.mjs";
-import { mountCalculator } from "./r2.mjs";
+import { mountCalculator, mountComparison } from "./r2.mjs";
 import { guideSlugs } from "./guides.mjs";
 import { topics } from "./content.mjs";
 import { dest as directory, languages, dictionary } from "./locale.mjs";
@@ -187,7 +187,51 @@ for (const [url, doc] of pages) {
   const guides = home + "guides/";
   const hasCalculator = suffix === "guides/r2-storage-costs/";
   assert.equal(!!doc.querySelector("#r2-estimate"), hasCalculator, url);
-  assert.equal(!!doc.querySelector('script[type="module"][src*="/r2.mjs?v="]'), hasCalculator, url);
+  const comparing = suffix === "guides/r2-vs-s3/";
+  assert.equal(!!doc.querySelector('script[type="module"][src*="/r2.mjs?v="]'), hasCalculator || comparing, url);
+  assert.equal(!!doc.querySelector("#r2-vs-s3"), comparing, url);
+  if (hasCalculator || suffix === "guides/deploy-cloudflare-workers/")
+    assert.equal(get('.prose a[href$="/r2-vs-s3/"]').href, guides + "r2-vs-s3/");
+  if (suffix === "guides/deploy-cloudflare-workers/") {
+    for (const term of ["Private", "Exchange", "check.txt", "Hello R2", "/#/setup", "/webdav/"])
+      assert.ok(get(".prose").textContent.includes(term), url + " " + term);
+    for (const path of ["webdav-mount", "webdav-errors"])
+      assert.equal(get(`.prose a[href$="/${path}/"]`).href, guides + path + "/");
+  }
+  if (comparing) {
+    for (const path of ["r2-storage-costs", "deploy-cloudflare-workers", "docker-s3"])
+      assert.equal(get(`.prose a[href$="/${path}/"]`).href, guides + path + "/");
+    const form = get("#r2-vs-s3");
+    const money = new Intl.NumberFormat(doc.documentElement.lang, { style: "currency", currency: "USD" });
+    const totals = (...values) => assert.deepEqual(
+      [...form.querySelectorAll("tfoot td")].map(td => td.textContent),
+      values.map(n => n === null ? "—" : money.format(n)), url);
+    const edit = (name, value) => {
+      const input = form.elements.namedItem(name);
+      input.value = value;
+      input.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
+    };
+    assert.equal(get("fieldset").hidden, true);
+    totals(1.35, 1.67, 3.20);
+    mountComparison(form);
+    assert.equal(get("fieldset").hidden, false);
+    get('[data-workload="notes"]').click();
+    totals(0, 0, 0.33);
+    get('[data-workload="images"]').click();
+    totals(6.90, 7.04, 31.15);
+    edit("remaining", 0);
+    totals(6.90, 7.04, 40.15);
+    get('[data-workload="drive"]').click();
+    totals(1.35, 1.67, 5);
+    for (const [field, bad] of [["storage", ""], ["outbound", 10001], ["reads", -1], ["writes", 0.1], ["remaining", 101]]) {
+      edit(field, bad);
+      totals(null, null, null);
+      assert.equal(get('[role="alert"]').hidden, false);
+      form.reset();
+      totals(1.35, 1.67, 3.20);
+      assert.equal(get('[role="alert"]').hidden, true);
+    }
+  }
   if (hasCalculator) {
     const form = get("#r2-estimate");
     const money = new Intl.NumberFormat(doc.documentElement.lang, { style: "currency", currency: "USD" });

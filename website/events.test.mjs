@@ -83,13 +83,13 @@ test("only fixed public events reach the daily totals", async () => {
     await (await worker.fetch(new Request(host + "/zh/"), env)).text(),
     "static",
   );
-  for (const page of ["guide", "guide:webdav-errors", "guide:webdav-server"]) {
+  for (const page of ["guide", "guide:webdav-errors", "guide:webdav-server", "guide:r2-vs-s3"]) {
     assert.equal((await post({ ...data, event: "page_view", page })).status, 204);
   }
   const daily = await (await counter.fetch(new Request(host))).json();
   const [period] = report(daily, {}, new Date(Date.now() + 86400000).toISOString().slice(0, 10));
-  assert.equal(period.pageViews, 3);
-  assert.deepEqual(Object.keys(period.guides).sort(), ["guide:webdav-errors", "guide:webdav-server"]);
+  assert.equal(period.pageViews, 4);
+  assert.deepEqual(Object.keys(period.guides).sort(), ["guide:r2-vs-s3", "guide:webdav-errors", "guide:webdav-server"]);
   assert.equal(period.guides["guide:webdav-server"].views, 1);
   db.close();
 });

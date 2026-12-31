@@ -6,6 +6,8 @@ Estimate monthly storage, requests and retrieval fees for one R2 storage class. 
 
 Use the average of daily storage peaks. Holding 8 GB and 4 GB in two buckets for a full month gives 12 GB-month. Enter actual request counts. LIST and PUT count toward A, GET and HEAD toward B.
 
+[Compare R2 and S3 costs](../r2-vs-s3/)
+
 ## Free tier and rounding
 
 Standard includes 10 GB-month, 1 million A and 10 million B requests monthly. Round up to whole GB-months and whole millions before applying allowances. With 1,000,001 writes you pay for one million after the allowance.

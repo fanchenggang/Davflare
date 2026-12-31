@@ -6,6 +6,8 @@ Schätze die Monatskosten für Speicher, Anfragen und Abrufe. Addiere alle Bucke
 
 Verwende den Durchschnitt der täglichen Höchstwerte. Zwei Buckets mit 8 und 4 GB über den ganzen Monat ergeben 12 GB-Monate. Trage die Anzahl der Anfragen ein. LIST und PUT gehören zu A, GET und HEAD zu B.
 
+[Kosten von R2 und S3 vergleichen](../r2-vs-s3/)
+
 ## Freimengen und Rundung
 
 Standard enthält monatlich 10 GB-Monate, 1 Mio. A- und 10 Mio. B-Anfragen. Runde erst auf volle GB-Monate und Millionen auf und ziehe dann die Freimenge ab. Bei 1.000.001 Schreibvorgängen wird eine Million berechnet.

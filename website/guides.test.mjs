@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fingerprint } from "./lastmod.mjs";
-import { estimate } from "./r2.mjs";
+import { estimate, compareStandard } from "./r2.mjs";
 import { guideSlugs, parseGuide } from "./guides.mjs";
 import { readFileSync } from "node:fs";
 import { ids, locales, sitePath } from "../shared/i18n/resolve.mjs";
@@ -31,6 +31,19 @@ test("R2 rounds each metric up and grants free usage only to Standard", () => {
   }
   assert.equal(estimate("ia", 0, 0, 0).total, 0);
   assert.deepEqual(estimate("ia", 0.1, 1, 1, 1.1).costs, [100, 90000, 9000, 200]);
+});
+
+test("Standard comparison applies account allowances, fractional S3 requests and R2 rounding", () => {
+  const totals = (...usage) => compareStandard(...usage).map(column => column[4] / 1e7);
+  assert.deepEqual(totals(100, 1e5, 1e6, 20, 100), [1.35, 1.665, 3.2]);
+  assert.deepEqual(totals(100, 1e5, 1e6, 300, 100), [1.35, 1.665, 21.2]);
+  assert.deepEqual(totals(100, 1e5, 1e6, 300, 0), [1.35, 1.665, 30.2]);
+  assert.deepEqual(totals(0, 0, 0, 100, 100), [0, 0, 0]);
+  assert.deepEqual(totals(0, 0, 0, 100.5, 100), [0, 0, 0.045]);
+  const [old, current, s3] = compareStandard(10.1, 1000001, 10000001, 0, 0);
+  assert.equal(old[0], 150000);
+  assert.deepEqual(current.slice(0, 4), [185000, 45000000, 3600000, 0]);
+  assert.deepEqual(s3.slice(0, 4), [2323000, 50000050, 40000004, 0]);
 });
 
 test("all locale catalogs, command samples and repository cross-links agree", validateDocs);

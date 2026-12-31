@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import MarkdownIt from "markdown-it";
 import { categories, icon } from "./content.mjs";
 import { dictionary, languages } from "./locale.mjs";
-import { calculator, examples } from "./r2-form.mjs";
+import { calculator, examples, comparison } from "./r2-form.mjs";
 
 const md = new MarkdownIt();
 export const escape = md.utils.escapeHtml;
@@ -66,6 +66,7 @@ export function guidePages(lang, home, t, topics) {
     const topic = topics.find((p) => p.slug === g.topic);
     const pricing = g.id === "r2-storage-costs";
     const rateText = key => escape(r2[key]);
+    const comparing = g.id === "r2-vs-s3";
     const bookmarks = g.topic === "bookmark-manager";
     const action = bookmarks ? "https://github.com/fanchenggang/Davflare/releases/latest" : home + "deploy/";
     const next = [
@@ -83,7 +84,7 @@ export function guidePages(lang, home, t, topics) {
         ${pricing ? `<a href="#cost-examples">${rateText("comparison")}</a>` : ""}
         ${g.toc.map((item) => `<a href="#${item.anchor}">${escape(item.label)}</a>`).join("")}</nav>
         <div class="reading">
-          ${pricing ? calculator(rateText) : ""}<article class="prose">${pricing ? examples(rateText, lang) : ""}${g.html}</article>
+          ${pricing ? calculator(rateText) : comparing ? comparison(rateText, lang) : ""}<article class="prose">${pricing ? examples(rateText, lang) : ""}${g.html}</article>
           <div class="row guide-actions"><a class="primary" href="${action}">${bookmarks ? t("download") : t("install")} ${icon(bookmarks ? "external" : "arrow")}</a>
           <a class="btn" href="${home}${topic.slug}/">${escape(topic.title)}</a></div>
           ${related(next)}

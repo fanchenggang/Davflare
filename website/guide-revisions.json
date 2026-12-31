@@ -1,11 +1,11 @@
 {
   "deploy-cloudflare-workers.md": {
-    "zh": "afa25d3500963d60",
-    "zh-TW": "afa25d3500963d60",
-    "ja": "afa25d3500963d60",
-    "ko": "afa25d3500963d60",
-    "de": "afa25d3500963d60",
-    "ru": "afa25d3500963d60"
+    "zh": "f6500944671d234a",
+    "zh-TW": "f6500944671d234a",
+    "ja": "f6500944671d234a",
+    "ko": "f6500944671d234a",
+    "de": "f6500944671d234a",
+    "ru": "f6500944671d234a"
   },
   "docker-s3.md": {
     "zh": "3d124858aff8b5cc",
@@ -56,12 +56,12 @@
     "ru": "3afdc2bd5f077737"
   },
   "r2-storage-costs.md": {
-    "zh": "f75d416ce447ba01",
-    "zh-TW": "f75d416ce447ba01",
-    "ja": "f75d416ce447ba01",
-    "ko": "f75d416ce447ba01",
-    "de": "f75d416ce447ba01",
-    "ru": "f75d416ce447ba01"
+    "zh": "139d38ef679a3110",
+    "zh-TW": "139d38ef679a3110",
+    "ja": "139d38ef679a3110",
+    "ko": "139d38ef679a3110",
+    "de": "139d38ef679a3110",
+    "ru": "139d38ef679a3110"
   },
   "webdav-bookmark-sync.md": {
     "zh": "167376712d41fc03",
@@ -110,5 +110,13 @@
     "ko": "07332f8f6717dc75",
     "de": "07332f8f6717dc75",
     "ru": "07332f8f6717dc75"
+  },
+  "r2-vs-s3.md": {
+    "zh": "b12ac1da77df3d04",
+    "zh-TW": "b12ac1da77df3d04",
+    "ja": "b12ac1da77df3d04",
+    "ko": "b12ac1da77df3d04",
+    "de": "b12ac1da77df3d04",
+    "ru": "b12ac1da77df3d04"
   }
 }

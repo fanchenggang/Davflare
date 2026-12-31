@@ -218,7 +218,7 @@ npm run deploy -- --dry-run</code></pre></div>
   ${pageHead({ lang, slug, title, intro, topic, guide, library })}
   <link rel="stylesheet" href="${base}sponsorUi.css"><script type="module" src="${base}sponsorUi.js"></script>
   <link rel="icon" href="${base}logo.png"><link rel="stylesheet" href="${base}${assets["style.css"]}">
-  ${guide?.id === "r2-storage-costs" ? `<script type="module" src="${base}${assets["r2.mjs"]}"></script>` : ""}
+  ${["r2-storage-costs", "r2-vs-s3"].includes(guide?.id) ? `<script type="module" src="${base}${assets["r2.mjs"]}"></script>` : ""}
   <script src="${base}events.js" defer></script>
   <script src="${base}${assets["site.js"]}" defer></script></head>
   <body data-locale="${lang}" data-page="${pageId}"><header><a class="brand" href="${home}"><img alt="" width="32" height="32" src="${base}logo.png">Davflare</a>

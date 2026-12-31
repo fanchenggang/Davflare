@@ -21,6 +21,62 @@ export function estimate(plan, storage, writes, reads, retrieval = 0) {
   return { units, costs, total: costs.reduce((a, b) => a + b, 0) };
 }
 
+// Both columns use Standard storage. Compare provider billing units, not raw
+// bytes. The form stays within the first us-east-1 storage and transfer tiers.
+// https://aws.amazon.com/s3/pricing/ · https://aws.amazon.com/ec2/pricing/on-demand/
+export function compareStandard(storage, writes, reads, outbound, remaining) {
+  // Use 10^-7 USD so that even an individual GET has an integer price.
+  const r2 = plan => estimate(plan, storage, writes, reads).costs.map(cost => cost * 1000);
+  const s3 = [storage * 230000, writes * 50, reads * 4, Math.max(0, outbound - remaining) * 900000];
+  return [r2("legacy"), r2("standard"), s3].map(costs => [
+    ...costs, costs.reduce((sum, cost) => sum + cost, 0),
+  ]);
+}
+
+export function comparisonPrices(lang, values) {
+  const usd = new Intl.NumberFormat(lang, { style: "currency", currency: "USD" });
+  return compareStandard(...values).map(column => column.map(n => usd.format(n / 1e7)));
+}
+
+export function mountComparison(form) {
+  const inputs = [...form.querySelectorAll("input")];
+  const presets = [...form.querySelectorAll("[data-workload]")];
+  const alert = form.querySelector("[role=alert]");
+  const cells = [...form.querySelectorAll("td")];
+  function update() {
+    const values = inputs.map(input => {
+      input.setAttribute("aria-invalid", String(!input.validity.valid));
+      return input.valueAsNumber;
+    });
+    alert.hidden = inputs.every(input => input.validity.valid);
+    const prices = alert.hidden ? comparisonPrices(form.ownerDocument.documentElement.lang, values) : null;
+    cells.forEach((cell, i) => {
+      cell.textContent = prices ? prices[i % 3][Math.floor(i / 3)] : "—";
+    });
+    for (const button of presets) {
+      const match = scenarios[button.dataset.workload].every((value, i) => values[i] === value);
+      button.setAttribute("aria-pressed", String(match));
+    }
+  }
+  for (const button of presets) {
+    button.addEventListener("click", () => {
+      // A workload changes usage, never the account's remaining AWS allowance.
+      scenarios[button.dataset.workload].forEach((value, i) => { inputs[i].value = String(value); });
+      update();
+    });
+  }
+  form.addEventListener("input", update);
+  form.addEventListener("submit", event => event.preventDefault());
+  form.addEventListener("reset", event => {
+    event.preventDefault();
+    for (const input of inputs) input.value = input.defaultValue;
+    update();
+  });
+  update();
+  form.querySelector("fieldset").hidden = false;
+  form.querySelector("[type=reset]").hidden = false;
+}
+
 export function mountCalculator(form, now = Date.now()) {
   const lang = form.ownerDocument.documentElement.lang;
   const dollars = new Intl.NumberFormat(lang, { style: "currency", currency: "USD" });
@@ -78,4 +134,6 @@ export function mountCalculator(form, now = Date.now()) {
 if (typeof document !== "undefined") {
   const form = document.getElementById("r2-estimate");
   if (form) mountCalculator(form);
+  const comparison = document.getElementById("r2-vs-s3");
+  if (comparison) mountComparison(comparison);
 }

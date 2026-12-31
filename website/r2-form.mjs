@@ -1,4 +1,4 @@
-import { estimate, scenarios, rates } from "./r2.mjs";
+import { estimate, scenarios, rates, comparisonPrices } from "./r2.mjs";
 
 const tiers = ["legacy", "standard", "ia"];
 const rate = tier => "$" + rates[tier][0] / 10000;
@@ -40,7 +40,7 @@ export function calculator(t) {
           ${tiers.map(tier => `<option value="${tier}">${t(tier === "ia" ? "ia" : "standard")} · ${rate(tier)}</option>`).join("")}
         </select>
       </label>
-      <p class="r2-note">${t("rateDates")} <a href="https://developers.cloudflare.com/r2/pricing/">${t("source")} ↗</a></p>
+      <p class="r2-note">${t("rateDates")} ${t("oneRate")} <a href="https://developers.cloudflare.com/r2/pricing/">${t("source")} ↗</a></p>
       <p data-minimum class="r2-note">${t("minimum")}</p>
       <div class="r2-fields">${fields.map(([key, unit], i) => `
         <label>${t(key)} <span>· ${unit}</span>
@@ -56,6 +56,50 @@ export function calculator(t) {
         </div>`).join("")}
       </div>
       <div class="r2-tail"><span>${t("scope")}</span><button type="reset">${t("reset")}</button></div>
+    </div>
+  </form>`;
+}
+
+export function comparison(t, lang) {
+  const initial = [...scenarios.drive, 100];
+  const prices = comparisonPrices(lang, initial);
+  const fields = [
+    ["storage", "GB-month", 10000],
+    ["writes", "PUT / LIST", 1e12],
+    ["reads", "GET / HEAD", 1e12],
+    ["outbound", "GB", 10000],
+    ["remaining", "GB", 100],
+  ];
+  const labels = [t("storage"), "PUT/LIST", "GET/HEAD", t("outbound")];
+  const row = (label, i) => `<tr><th scope="row">${label}</th>
+    ${prices.map(column => `<td>${column[i]}</td>`).join("")}</tr>`;
+  return `<form id="r2-vs-s3" autocomplete="off" aria-label="${t("compare")}">
+    <div class="r2-head">${t("compare")}<button type="reset" hidden>${t("reset")}</button></div>
+    <div class="r2-body">
+      <fieldset hidden>
+        <legend>${t("presets")}</legend>
+        <div class="r2-presets">
+          ${Object.keys(scenarios).map(key => `<button type="button" data-workload="${key}">${t(key)}</button>`).join("")}
+        </div>
+        <div class="r2-fields">
+          ${fields.map(([key, unit, max], i) => `<label>${t(key)} <span>· ${unit}</span>
+            <input type="number" name="${key}" min="0" max="${max}" required
+              step="${i === 1 || i === 2 ? "1" : "any"}" value="${initial[i]}">
+          </label>`).join("")}
+        </div>
+        <p role="alert" hidden>${t("bounds")}</p>
+      </fieldset>
+      <table>
+        <thead><tr><th scope="col">USD</th>
+          <th scope="col">R2<small>${rate("legacy")}</small></th>
+          <th scope="col">R2<small>${rate("standard")}</small></th>
+          <th scope="col">S3<small>$0.023</small></th>
+        </tr></thead>
+        <tbody>${labels.map(row).join("")}</tbody>
+        <tfoot aria-live="polite" aria-atomic="true">${row(t("estimate"), 4)}</tfoot>
+      </table>
+      <p class="r2-note">${t("region")}</p>
+      <p class="r2-note">R2 · ${t("rateDates")}</p>
     </div>
   </form>`;
 }
