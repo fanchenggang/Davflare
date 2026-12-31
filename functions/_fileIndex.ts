@@ -198,6 +198,23 @@ async function read(index: Index, statements: D1PreparedStatement[]) {
   return results.map((result) => result.results);
 }
 
+// Compare all indexed fields, including metadata-only changes that retain
+// an ETag. Missing on both sides is the expected result of a finished delete.
+export async function matchesPendingRows(index: Index, bucket: R2Bucket, keys: string[]) {
+  const objects = await Promise.all(keys.map((key) => bucket.head(key)));
+  const [rows] = await read(index, [
+    index.db.prepare(
+      "SELECT * FROM df_files WHERE key IN (SELECT value FROM json_each(?))",
+    ).bind(JSON.stringify(keys)),
+  ]);
+  const fields = ["key", "folded", "basename", "size", "uploaded", "contentType", "thumbnail", "etag", "isDir", "internal"];
+  return objects.every((object, i) => {
+    const row = rows.find((item) => item.key === keys[i]);
+    if (!object) return !row;
+    return !!row && record(object).every((value, j) => value === row[fields[j]]);
+  });
+}
+
 export async function searchIndex(
   index: Index,
   lower: string,

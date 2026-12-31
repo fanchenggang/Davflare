@@ -10,7 +10,7 @@ const runtime = new Miniflare(
     port: 0,
     modules: true,
     script: "export default { fetch(){return new Response()} }",
-    d1Databases: ["search", "writes", "offline", "rebuild", "plain", "aliases"],
+    d1Databases: ["search", "writes", "offline", "rebuild", "plain", "aliases", "abandoned"],
     compatibilityDate: "2024-06-20",
   }),
 );
@@ -261,4 +261,42 @@ test("host-scoped queries use R2 on aliases, while shared writes still update th
   expect((await send("/api/storage")).status).toBe(200);
   expect((await json("/api/search?q=shared")).items).toHaveLength(1);
   expect(list).toHaveBeenCalled();
+});
+
+test("old zero-byte reservations are verified without releasing locks, uploads or quota", async () => {
+  const { env, raw, json } = await drive("abandoned");
+  const key = "_$flaredrive$/storage.json";
+  raw.seed([{ key: "locked.txt", body: "first" }]);
+  await storageStatus(env.BUCKET);
+  const old = { keys: ["object:locked.txt"], bytes: 0, startedAt: new Date(Date.now() - 2 * 86400000).toISOString() };
+  const uploads = { existing: { key: "video.mp4", parts: { 1: { size: 42, etag: "part" } } } };
+  const ledger = async () => (await env.BUCKET.get(key))!.json<Record<string, unknown>>();
+  const initial = await ledger();
+  const seed = async (entry: object) =>
+    env.BUCKET.put(key, JSON.stringify({ ...initial, uploads, pending: { previous: entry } }));
+  for (const entry of [
+    { ...old, startedAt: new Date().toISOString() },
+    { ...old, startedAt: "unknown" },
+    { ...old, bytes: 1 },
+    { ...old, failed: true },
+    { ...old, keys: ["upload:existing"] },
+  ]) {
+    await seed(entry);
+    expect((await json("/api/storage")).fileIndex.phase).toBe("busy");
+  }
+  await seed(old);
+  expect((await json("/api/storage")).fileIndex.phase).toBe("ready");
+  const list = vi.spyOn(raw, "list");
+  expect((await json("/api/search?q=locked")).items[0].size).toBe(5);
+  expect(list).not.toHaveBeenCalled();
+  const bucket = withStorageQuota(env.BUCKET, new Request("https://drive.test")).bucket;
+  await expect(bucket.put("locked.txt", "blocked")).rejects.toThrow(/pending write/);
+  await env.BUCKET.put("locked.txt", "late write");
+  expect((await json("/api/search?q=locked")).items[0].size).toBe(10);
+  expect(list).toHaveBeenCalled();
+  expect((await json("/api/storage")).fileIndex.phase).toBe("ready");
+  await env.BUCKET.delete("locked.txt");
+  expect((await json("/api/search?q=locked")).items).toEqual([]);
+  expect((await json("/api/storage")).fileIndex.phase).toBe("ready");
+  expect(await ledger()).toMatchObject({ usedBytes: initial.usedBytes, uploads, pending: { previous: old } });
 });
