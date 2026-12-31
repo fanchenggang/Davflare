@@ -18,7 +18,7 @@ Installiere Git und Node.js 24 und arbeite im Projektverzeichnis. Dateien bleibe
 
 Aktiviere R2, binde den privaten Bucket als `BUCKET` ein und setze `WEBDAV_USERNAME` sowie `WEBDAV_PASSWORD` als Secrets. Prüfe nach der Anmeldung unter `/#/setup` die Funktionen und teste Upload und Download.
 
-[Installationsanleitung](website/guides/de/deploy-cloudflare-workers.md) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+[Installationsanleitung](https://davflare.com/de/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages
 
@@ -35,7 +35,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 Richte einen eigenen privaten Bucket und laut Anleitung `deployment/.env` ein. Teste `http://localhost:8080` vor der Freigabe über HTTPS.
 
-[Installationsanleitung](website/guides/de/docker-s3.md)
+[Installationsanleitung](https://davflare.com/de/guides/docker-s3/)
 
 ## Browsererweiterung
 
@@ -49,7 +49,7 @@ Wähle in den Einstellungen den lokalen Modus. Speichere eine öffentliche Seite
 
 Gib die vollständige HTTPS-Basis an. `/webdav/` wird nicht ergänzt. Der Server muss Basic, MKCOL, ETags und bedingte Schreibvorgänge unterstützen. Nutze auf allen Geräten dasselbe Konto und denselben Ordner.
 
-[Synchronisierung](website/guides/de/webdav-bookmark-sync.md) · [rclone](website/guides/de/webdav-server.md)
+[Synchronisierung](https://davflare.com/de/guides/webdav-bookmark-sync/) · [rclone](https://davflare.com/de/guides/webdav-server/)
 
 ## Hilfe und Unterstützung
 

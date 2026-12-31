@@ -14,13 +14,13 @@ Wähle in den Einstellungen den lokalen Modus. Speichere eine öffentliche Seite
 
 Aktiviere R2, binde den privaten Bucket als `BUCKET` ein und setze `WEBDAV_USERNAME` sowie `WEBDAV_PASSWORD` als Secrets. Prüfe nach der Anmeldung unter `/#/setup` die Funktionen und teste Upload und Download.
 
-[Installationsanleitung](../website/guides/de/deploy-cloudflare-workers.md)
+[Installationsanleitung](https://davflare.com/de/guides/deploy-cloudflare-workers/)
 
 ## Eigenständiges WebDAV
 
 Gib die vollständige HTTPS-Basis an. `/webdav/` wird nicht ergänzt. Der Server muss Basic, MKCOL, ETags und bedingte Schreibvorgänge unterstützen. Nutze auf allen Geräten dasselbe Konto und denselben Ordner.
 
-[Synchronisierung](../website/guides/de/webdav-bookmark-sync.md)
+[Synchronisierung](https://davflare.com/de/guides/webdav-bookmark-sync/)
 
 ## Berechtigungen und Datenschutz
 

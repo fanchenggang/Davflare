@@ -21,7 +21,8 @@ function addAssets(dir, prefix) {
 }
 addAssets(root, "/");
 if (seven) {
-  addAssets(release ? "dist-site" : join(directory, "site"), "/website/");
+  const website = process.env.DAVFLARE_WEBSITE || "../Davflare-Website";
+  addAssets(join(website, release ? "dist-site" : join(directory, "site")), "/website/");
   addAssets(release ? "../Davflare-Sponsor/dist-preview" : "../Davflare-Sponsor/test-results/seven", "/sponsor/");
 }
 const test = process.argv.includes("--test");

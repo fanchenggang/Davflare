@@ -2,7 +2,7 @@
 
 Davflare 2.4.0 使用标签 `extension-v2.4.0`。标准扩展保留原新标签页，新标签页版会接管新标签页。两个版本任选一个安装。
 
-[中文工作台](screenshots/workspace.png) · [English workspace](screenshots/workspace-en.png) · [官网统计与复盘](../website/README.md#anonymous-product-site-counts)
+[中文工作台](screenshots/workspace.png) · [English workspace](screenshots/workspace-en.png) · [官网统计与复盘](https://github.com/fanchenggang/Davflare-Website/blob/main/website/README.md#anonymous-product-site-counts)
 
 ## 用户验收
 
@@ -44,10 +44,7 @@ npm --prefix cli run test:coverage
 npm --prefix picgo-plugin-davflare test
 npm run package:store
 bash scripts/package-extension.sh dist-extension both
-npm run build:site
-node website/check.mjs
-node --test website/events.test.mjs
-npx wrangler deploy --dry-run --config website/wrangler.toml
+npm --prefix ../Davflare-Website run check
 ```
 
 ## 发布顺序与回退

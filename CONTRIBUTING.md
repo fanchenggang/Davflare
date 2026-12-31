@@ -12,9 +12,9 @@ Keep existing bilingual catalogs complete in English and Simplified Chinese. For
 
 旧词典保留中英文，新域按七种语言维护。语言清单、术语表、赞助工程快照同步与验证命令见[国际化开发与验收](docs/i18n.md)。
 
-For site changes, update the corresponding keys in `website/locales/`. Guide filenames and command blocks must agree across languages. Summarize changed steps in the PR and list translations awaiting review. `website/guide-revisions.json` records the English source revision each translated guide follows. After checking a translation against changed source, run `node website/validate.mjs --review de docker-s3.md` with its language and filename. A revision records source alignment, not native-speaker approval. Run `npm run test:site:i18n` and `node --test website/guides.test.mjs website/events.test.mjs`.
+Website and guide contributions belong in [Davflare-Website](https://github.com/fanchenggang/Davflare-Website#contributing--参与维护). Keep public tutorial links localized in the drive and extension READMEs.
 
-修改官网指南后，请在 PR 中说明改动步骤和待复核语种。对照英文源文完成逐篇复核后，用上述命令更新对应版本。部署命令、路径、密钥名称、下载文件名和隐私链接需保持有效。
+官网和教程请在 [Davflare-Website](https://github.com/fanchenggang/Davflare-Website) 提交。更新公开徽章验证器、语言契约或发布渲染器后，在官网仓库同步并验证对应版本。
 
 ## Roadmap
 
