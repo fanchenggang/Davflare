@@ -313,8 +313,16 @@ it("round-trips a local backup, rejects an invalid format and never includes pri
       <LibraryDialog onOpen={vi.fn()} onClose={vi.fn()} onTrash={vi.fn()} />
     </LibraryProvider>
   );
-  click(strings.workspaceBackup);
-  expect(download).toHaveBeenCalledOnce();
+  // Finish the deferred blob cleanup before afterEach restores the browser URL API.
+  vi.useFakeTimers();
+  try {
+    click(strings.workspaceBackup);
+    expect(download).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(1000);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:backup");
+  } finally {
+    vi.useRealTimers();
+  }
   const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
   const text = await new Promise<string>((resolve) => {
     const reader = new FileReader();
