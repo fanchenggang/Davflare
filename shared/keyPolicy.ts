@@ -43,6 +43,10 @@ export function inScope(policy: KeyPolicy | undefined, path: string) {
   );
 }
 
+export function isSitePath(path: unknown): boolean {
+  return typeof path === "string" && (path === "sites" || path.startsWith("sites/"));
+}
+
 export function permits(policy: KeyPolicy | undefined, right: Permission, ...paths: string[]) {
   if (!policy) return true;
   return (
@@ -50,9 +54,7 @@ export function permits(policy: KeyPolicy | undefined, right: Permission, ...pat
     paths.every(
       (p) =>
         inScope(policy, p) &&
-        (right === "read" ||
-          !(p === "sites" || p.startsWith("sites/")) ||
-          policy.permissions.includes("publish")),
+        (right === "read" || !isSitePath(p) || policy.permissions.includes("publish")),
     )
   );
 }

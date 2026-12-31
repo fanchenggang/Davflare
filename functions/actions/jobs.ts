@@ -10,7 +10,7 @@ import {
   validStoredKey,
   type StoredApiKey,
 } from "../api/_apikey";
-import { permits, validPath } from "../../shared/keyPolicy";
+import { isSitePath, permits, validPath } from "../../shared/keyPolicy";
 import { loadFeatureFlags } from "../_flags";
 import { storageContext } from "../_storage";
 import { fileActions } from "./files";
@@ -130,9 +130,7 @@ async function stage(r: Runtime, raw: unknown) {
   const prepared = await def.prepare(r, args);
   const stamp = await sha256Hex(JSON.stringify([prepared.summary, prepared.version]));
   const targets = [args.path, args.to, args.library, prepared.summary.originalKey];
-  const publishing =
-    def.kind === "write" &&
-    targets.some((x) => typeof x === "string" && (x === "sites" || x.startsWith("sites/")));
+  const publishing = def.kind === "write" && targets.some(isSitePath);
   if (publishing)
     check(
       permits(r.key.policy, "publish") && permits(r.key.policy, "read"),

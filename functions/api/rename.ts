@@ -1,4 +1,4 @@
-import { direct } from "../../shared/keyPolicy";
+import { direct, isSitePath } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -73,7 +73,10 @@ export const onRequestPost: Handler<RenameEnv> = async (context) => {
 
   const input = await readRenameInput(request);
   if (input instanceof Response) return input;
-  if (!direct(auth.policy, "modify", input.from, input.to))
+  if (
+    !direct(auth.policy, "modify", input.from, input.to) ||
+    (isSitePath(input.to) && !direct(auth.policy, "read", input.from))
+  )
     return textResponse("Outside key permissions or requires /api/actions", 403);
 
   const sourceHead = await env.BUCKET.head(input.from);

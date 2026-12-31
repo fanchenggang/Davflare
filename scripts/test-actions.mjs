@@ -90,6 +90,11 @@ export async function verifyActions({ BASE, WEBDAV_USER, WEBDAV_PASS }, fetch, r
   await send(read, "/api/list?path=work2", undefined, 403);
   await send(smart, "/api/download?path=work/a.txt", undefined, 403);
   await send(read, "/api/rename", { from: "work/a.txt", to: "work/b.txt" }, 403);
+  const { auth: publisher } = await issue("publisher", "all", false, ["modify", "publish"]);
+  const destination = "sites/demo/a.txt";
+  await send(publisher, "/api/rename", { from: "work/a.txt", to: destination }, 403);
+  await action(publisher, "file_move", { path: "work/a.txt", to: destination }, 403);
+  assert.equal((await rpc(publisher, "move", { from: "work/a.txt", to: destination })).isError, true);
   await send(drop, "/api/list", undefined, 403);
   await upload(drop, "work", "overwrite", 409);
   await upload(drop, "work/drop", "new");
