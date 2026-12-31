@@ -37,3 +37,9 @@
 ## 预览里少了一篇笔记或一张图怎么办？
 
 从文件夹发起发布时，只会选取本层的 Markdown 文件。可以直接选中两篇笔记，检查 `cover.png` 的拼写和大小写，把图片同步到同一目录。重新打开预览，看到三项齐全后再发布。
+
+## Obsidian Publish、Quartz 和 Davflare 怎么选？
+
+[Obsidian Publish](https://obsidian.md/publish) 提供托管服务，可直接从应用发布。[Quartz](https://quartz.jzhao.xyz/) 把 Markdown 构建成静态网站，适合用 Git 审阅改动。笔记已经同步到网盘、希望从浏览器选文件并自行管理站点域名时，可以用 Davflare。
+
+先发布两篇互相链接的笔记，再替换一张图。每次更新后从读者视角检查效果，并明确谁来维护域名、构建流程和备份。

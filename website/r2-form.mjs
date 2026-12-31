@@ -18,6 +18,17 @@ export function examples(t, lang) {
     </table>
     <p>${t("overage")}</p>
     <p>${t("tradeoff")}</p>
+    <h2 id="workloads">${t("bills")}</h2>
+    <p>${t("billHint")}</p>
+    <table class="workloads">
+      <thead><tr><th scope="col">${t("usage")}</th>
+        ${tiers.slice(0, 2).map(tier => `<th scope="col">R2<small>${rate(tier)}</small></th>`).join("")}
+      </tr></thead>
+      <tbody>${Object.entries(scenarios).map(([name, usage]) => `<tr>
+        <th scope="row">${t(name)}<small>${usage[0]} GB · ${usage.slice(1, 3).map(n => n.toLocaleString(lang)).join(" / ")}</small></th>
+        ${tiers.slice(0, 2).map(tier => `<td>${price.format(estimate(tier, ...usage).total / 10000)}</td>`).join("")}
+      </tr>`).join("")}</tbody>
+    </table>
   </section>`;
 }
 
@@ -55,7 +66,25 @@ export function calculator(t) {
           <div>${t(key)} <small>${i === 1 || i === 2 ? t("million") : unit}</small></div><span></span><strong></strong>
         </div>`).join("")}
       </div>
-      <div class="r2-tail"><span>${t("scope")}</span><button type="reset">${t("reset")}</button></div>
+      <section data-capacity>
+        <strong>${t("unused")}</strong>
+        <dl>${["storage", "writes", "reads"].map((key, i) => `<div>
+          <dt>${t(key)}${i === 0 ? " · GB-month" : ""}</dt><dd data-left></dd>
+        </div>`).join("")}</dl>
+        <div class="file-count">
+          <label>${t("fileSize")} · MB<input type="number" min="0.001" max="1000000" required step="any" value="2"></label>
+          <div>${t("moreFiles")}<strong data-files aria-live="polite"></strong></div>
+        </div>
+        <p role="alert" hidden>${t("sizeError")}</p>
+        <small>${t("fileHint")}</small>
+      </section>
+      <p class="r2-note">${t("scope")}</p>
+      <div class="r2-tail">
+        <button type="button" data-share data-copied="${t("copied")}" data-manual="${t("manual")}">${t("share")}</button>
+        <button type="reset">${t("reset")}</button>
+      </div>
+      <div role="status" data-feedback></div>
+      <input data-link type="text" hidden readonly aria-label="${t("share")}">
     </div>
   </form>`;
 }

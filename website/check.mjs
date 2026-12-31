@@ -182,7 +182,15 @@ for (const [url, doc] of pages) {
     assert.equal(get('main a[href$="/r2-storage-costs/"]').href, home + "guides/r2-storage-costs/");
   if (!suffix) assert.equal(get(".copy .primary").href, home + "demo/");
   assert.ok(!doc.querySelector('a[href*="demo/?view=files"]'));
-  if (suffix === "obsidian-sync/") assert.equal(doc.querySelectorAll(".note-paths a").length, 5);
+  if (suffix === "obsidian-sync/") {
+    const paths = Array.from(doc.querySelectorAll(".note-paths a"), a => a.href);
+    assert.deepEqual(paths, [
+      "guides/obsidian-sync-options/", "guides/obsidian-remotely-save/",
+      "guides/obsidian-windows-iphone/", "guides/remotely-save-troubleshooting/",
+      "guides/obsidian-remotely-save/#step-7", "guides/deploy-cloudflare-workers/",
+      "guides/publish-obsidian/", "field-notes/",
+    ].map(path => home + path));
+  }
   if (suffix === "demo/" || suffix === "deploy/") await verifyActions(url, lang, suffix);
   const guides = home + "guides/";
   const hasCalculator = suffix === "guides/r2-storage-costs/";
@@ -242,17 +250,38 @@ for (const [url, doc] of pages) {
     mountCalculator(form, Date.UTC(2026, 11, 31));
     assert.equal(form.hidden, false);
     assert.equal(output(), money.format(1.35));
-    const prices = [...doc.querySelectorAll("#cost-examples tbody tr")].map(row =>
+    const prices = [...doc.querySelectorAll("#cost-examples table:first-of-type tbody tr")].map(row =>
       [...row.querySelectorAll("td")].map(cell => cell.textContent));
     assert.deepEqual(prices, [[0, 0, 10], [0.6, 0.74, 10.4], [1.35, 1.67, 10.9],
       [7.35, 9.07, 14.9], [14.85, 18.32, 19.9]].map(row => row.map(n => money.format(n))));
+    const examples = [...doc.querySelectorAll(".workloads tbody tr")].map(row =>
+      [...row.querySelectorAll("td")].map(cell => cell.textContent));
+    assert.deepEqual(examples, [[1.35, 1.67], [0, 0], [6.9, 7.04]].map(row => row.map(n => money.format(n))));
     get('[data-preset="notes"]').click();
     assert.equal(output(), money.format(0));
+    const size = get("[data-capacity] input");
+    const fmt = n => n.toLocaleString(doc.documentElement.lang);
+    assert.deepEqual(Array.from(form.querySelectorAll("[data-left]"), el => el.textContent),
+      [5, 970000, 9850000].map(fmt));
+    assert.equal(get("[data-files]").textContent, fmt(2500));
+    size.value = "0";
+    update();
+    assert.equal(get("[data-share]").disabled, true);
+    assert.equal(get("[data-files]").textContent, "—");
+    assert.equal(output(), money.format(0));
+    size.value = "0.5";
+    update();
+    assert.equal(get("[data-files]").textContent, fmt(10000));
+    get("[data-share]").click();
+    assert.equal(get("[data-link]").hidden, false);
+    assert.equal(get("[data-link]").value, url + "#r2=legacy,5,30000,150000,20,0.5");
     get('[data-preset="images"]').click();
+    assert.equal(get("[data-link]").hidden, true);
     assert.equal(output(), money.format(6.9));
     plan.value = "ia";
     update();
     assert.equal(output(), money.format(35));
+    assert.equal(get("[data-capacity]").hidden, true);
     get('[data-preset="drive"]').click();
     assert.equal(output(), money.format(11.1));
     storage.value = retrieval.value = "1000";
@@ -272,6 +301,8 @@ for (const [url, doc] of pages) {
     }
     form.reset();
     assert.equal(storage.value, "100");
+    assert.equal(size.value, "2");
+    assert.equal(get("[data-capacity]").hidden, false);
     assert.equal(retrieval.disabled, true);
     assert.equal(output(), money.format(1.35));
     assert.equal(form.querySelector("[role=alert]").hidden, true);

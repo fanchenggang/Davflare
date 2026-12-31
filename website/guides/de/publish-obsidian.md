@@ -37,3 +37,9 @@ Lass eine Testnotiz außerhalb der Auswahl. Ändere einen Satz in einer öffentl
 ## Warum fehlt eine Seite oder ein Bild in der Vorschau?
 
 Bei der Ordnerauswahl zählen nur Markdown-Dateien direkt im Ordner. Wähle beide Notizen einzeln aus, prüfe die Groß- und Kleinschreibung von `cover.png` und synchronisiere das Bild in denselben Ordner. Öffne die Vorschau erneut und veröffentliche erst, wenn alle drei Einträge zu sehen sind.
+
+## Obsidian Publish, Quartz oder Davflare?
+
+[Obsidian Publish](https://obsidian.md/publish) bietet Hosting und Veröffentlichung aus der App. [Quartz](https://quartz.jzhao.xyz/) erzeugt statische Seiten aus Markdown und passt zur Prüfung in Git. Mit Davflare wählst du bereits synchronisierte Dateien im Browser aus und verwaltest eine eigene Domain.
+
+Veröffentliche zwei verlinkte Notizen und tausche ein Bild aus. Prüfe nach jeder Änderung die Leseransicht und kläre, wer Domain, Builds und Sicherungen betreut.

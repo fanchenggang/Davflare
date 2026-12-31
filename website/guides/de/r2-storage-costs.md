@@ -1,6 +1,6 @@
 # Cloudflare R2 Kostenrechner und Freikontingent
 
-Schätze die Monatskosten für Speicher, Anfragen und Abrufe. Addiere alle Buckets einer Speicherklasse im Konto vor Abzug der Freimenge.
+Schätze die R2-Kosten und prüfe, wie viele Dateien in die 10 GB-Monate Gratisvolumen für Standard passen. Gib den Gesamtverbrauch aller Buckets je Speicherklasse vor Abzügen ein.
 
 ## Verbrauch eingeben
 
@@ -23,3 +23,5 @@ Lege in den Einstellungen das Speicherlimit fest. Plane Reserven für andere Buc
 ## Platz freigeben
 
 Papierkorb, Vorschaubilder, gehostete Bilder, veröffentlichte Kopien und offene Uploads zählen mit. Prüfe vor dem Leeren, was du noch brauchst. Stoppe Uploads und kontrolliere offene Übertragungen vor einer Neuberechnung.
+
+[Kosten und Methoden für Obsidian](../obsidian-sync-options/#step-3)

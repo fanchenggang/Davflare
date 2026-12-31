@@ -104,7 +104,10 @@ function render(lang, slug) {
 
   function notePaths() {
     const choices = [
+      ["options", hub + "obsidian-sync-options/"],
       ["sync", hub + "obsidian-remotely-save/"],
+      ["iphone", hub + "obsidian-windows-iphone/"],
+      ["fix", hub + "remotely-save-troubleshooting/"],
       ["move", hub + "obsidian-remotely-save/#step-7"],
       ["host", hub + "deploy-cloudflare-workers/"],
       ["publish", hub + "publish-obsidian/"],
@@ -128,9 +131,8 @@ function render(lang, slug) {
         <p>${escape(intro)}</p><div class="row">${buttons}${!topic || slug === "cloudflare-r2-drive" ? priceLink : ""}</div>
         ${topic ? "" : `<div class="hint">${t("sandbox")}</div>`}
       </div>
-      ${preview()}
+      ${slug === "obsidian-sync" ? notePaths() : preview()}
     </section>
-    ${slug === "obsidian-sync" ? notePaths() : ""}
     ${topic?"":`<nav class="scenarios" aria-label="${t("workflow")}">
     <a href="${home}demo/?view=collection">${t("collection")} ↗</a>
     <a href="${home}demo/">${t("find")} ↗</a>

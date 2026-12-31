@@ -171,7 +171,7 @@
       ]
     },
     "obsidian-sync": {
-      "seo": "Obsidian per WebDAV synchronisieren und Notizen veröffentlichen",
+      "seo": "Obsidian mit eigenem WebDAV synchronisieren und Notizen veröffentlichen",
       "title": "Obsidian synchronisieren",
       "intro": "Gleiche deinen Tresor mit Remotely Save über WebDAV ab und veröffentliche ausgewählte Notizen.",
       "steps": [
@@ -302,7 +302,18 @@
     "remaining": "Freies AWS-Transfervolumen",
     "bounds": "Speicher und Downloads je 0–10.000 GB, freier Transfer 0–100 GB. Anfragen als ganze Zahlen von 0 bis 10¹² eingeben.",
     "region": "Beide Dienste nutzen Standard-Speicher, S3 in USA Ost (Nord-Virginia). Die Spalten zeigen USD pro GB-Monat. Die Summe wird erst am Ende auf Cent gerundet.",
-    "oneRate": "Pro Schätzung gilt ein Tarif."
+    "oneRate": "Pro Schätzung gilt ein Tarif.",
+    "bills": "Drei Beispiele für die Monatsrechnung",
+    "billHint": "Jede Zeile zeigt den Standard-Speicher in GB für einen vollen Monat und die Anfragen der Klassen A und B. Jedes Beispiel nutzt das gesamte Freikontingent separat.",
+    "usage": "Monatsverbrauch",
+    "unused": "Verbleibendes Freikontingent im Monat",
+    "fileSize": "Mittlere Dateigröße",
+    "moreFiles": "Weitere Dateien, die Platz haben",
+    "fileHint": "Bei gleichbleibendem Speicher für einen Monat und 1 GB = 1.000 MB. Anfragen und zusätzliche Kopien können Kosten verursachen.",
+    "sizeError": "Gib eine Dateigröße zwischen 0,001 und 1.000.000 MB ein.",
+    "share": "Link zur Schätzung kopieren",
+    "copied": "Link mit Tarif und Verbrauch kopiert.",
+    "manual": "Kopiere den folgenden Link von Hand."
   },
   "notes": {
     "choose": "Was möchtest du mit deinen Notizen tun?",
@@ -317,6 +328,9 @@
     "map": "Der Weg zum Kamm",
     "alt": "Eine fünfstöckige Pagode vor der untergehenden Sonne",
     "story": "Um sechs schlossen die Läden in der Gasse. Oben auf der Steintreppe sah ich noch einen Streifen Licht zwischen den Dächern. Ich zeichnete die Silhouette, bevor die Vögel verschwanden.",
-    "route": "Geh von der Steinbrücke am Teehaus vorbei und folge den Stufen zum Kamm. Dreh dich kurz vor dem Gipfel um. Zwischen den beiden Bergen steht die Pagode."
+    "route": "Geh von der Steinbrücke am Teehaus vorbei und folge den Stufen zum Kamm. Dreh dich kurz vor dem Gipfel um. Zwischen den beiden Bergen steht die Pagode.",
+    "options": "Verfahren und Kosten vergleichen",
+    "iphone": "Windows und iPhone synchronisieren",
+    "fix": "Fehlende Notizen und Konflikte klären"
   }
 }

@@ -46,3 +46,5 @@ Beende die Bearbeitung am alten Gerät und pausiere den automatischen Abgleich a
 - **Computer und Handy synchronisieren** — Für dauerhaften Abgleich wählst du denselben WebDAV-Basisordner und startest am neuen Gerät mit einem leeren Tresor. Warte vor dem Download auf den vollständigen Upload. Nutze nur einen Synchronisierungsdienst pro Ordner.
 
 Prüfe eine neue und eine alte Notiz, ein eingebettetes Bild und einen internen Link. Teste beim Abgleich auch eine Änderung in Gegenrichtung. Fehlt etwas, stoppe beide Clients, behalte die Teilkopie und öffne vor dem nächsten Versuch die Sicherung in einem neuen Ordner.
+
+[Sync-Methoden vergleichen](../obsidian-sync-options/) · [Windows und iPhone abgleichen](../obsidian-windows-iphone/) · [Fehler in Remotely Save beheben](../remotely-save-troubleshooting/)

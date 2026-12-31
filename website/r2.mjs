@@ -1,4 +1,4 @@
-// USD in ten-thousandths, so totals round only once. Rates checked 2026-12-30.
+// USD in ten-thousandths, so totals round only once. Rates checked 2026-12-31.
 // https://developers.cloudflare.com/r2/pricing/
 export const rates = {
   standard: [185, 45000, 3600, 0],
@@ -13,8 +13,19 @@ export const scenarios = {
   images: [50, 1200000, 15000000, 300],
 };
 
+const allowance = [10, 1e6, 1e7];
+
+export function freeCapacity(storage, writes, reads, fileMB) {
+  const usage = [storage, writes, reads];
+  const remaining = allowance.map((limit, i) => Math.max(0, limit - usage[i]));
+  // Decimal units, assuming constant storage throughout the month.
+  const quotient = (allowance[0] * 1000 - storage * 1000) / fileMB;
+  const files = Math.floor(quotient + Number.EPSILON * Math.abs(quotient));
+  return { remaining, files: Math.max(0, files) };
+}
+
 export function estimate(plan, storage, writes, reads, retrieval = 0) {
-  const free = plan === "ia" ? [0, 0, 0, 0] : [10, 1, 10, 0];
+  const free = plan === "ia" ? [0, 0, 0, 0] : [allowance[0], allowance[1] / 1e6, allowance[2] / 1e6, 0];
   const usage = [storage, writes / 1e6, reads / 1e6, plan === "ia" ? retrieval : 0];
   const units = usage.map((value, i) => Math.max(0, Math.ceil(value) - free[i]));
   const costs = units.map((n, i) => n * rates[plan][i]);
@@ -77,20 +88,53 @@ export function mountComparison(form) {
   form.querySelector("[type=reset]").hidden = false;
 }
 
+// Only accept the numeric fields we share. Never include query strings or account data.
+function restoreEstimate(hash, plan, fields) {
+  if (!hash.startsWith("#r2=") || hash.length > 160) return;
+  const [tier, ...values] = hash.slice(4).split(",");
+  if (!Object.hasOwn(rates, tier) || values.length !== fields.length) return;
+  const valid = fields.every((input, i) => {
+    const test = input.cloneNode();
+    test.disabled = false;
+    test.value = values[i];
+    return test.validity.valid && Number.isFinite(test.valueAsNumber);
+  });
+  if (!valid) return;
+  plan.value = tier;
+  fields.forEach((input, i) => { input.value = values[i]; });
+  return true;
+}
+
 export function mountCalculator(form, now = Date.now()) {
   const lang = form.ownerDocument.documentElement.lang;
   const dollars = new Intl.NumberFormat(lang, { style: "currency", currency: "USD" });
-  const count = new Intl.NumberFormat(lang);
+  const count = new Intl.NumberFormat(lang, { maximumFractionDigits: 6, roundingMode: "floor" });
   const money = value => dollars.format(value / 10000);
   const plan = form.querySelector("select");
-  const inputs = [...form.querySelectorAll("input")];
+  const inputs = [...form.querySelectorAll(".r2-fields input")];
+  const capacity = form.querySelector("[data-capacity]");
+  const size = capacity.querySelector("input");
+  const copy = form.querySelector("[data-share]");
+  const feedback = form.querySelector("[data-feedback]");
+  const fallback = form.querySelector("[data-link]");
+  const win = form.ownerDocument.defaultView;
+  const fields = [...inputs, size];
   const rows = [...form.querySelectorAll("[data-charge]")];
   const total = form.querySelector("output");
   const error = form.querySelector("[role=alert]");
   const initial = now < Date.UTC(2027, 0, 1) ? "legacy" : "standard";
   plan.value = initial;
+  restoreEstimate(win.location.hash, plan, fields);
+  win.addEventListener("hashchange", () => {
+    if (restoreEstimate(win.location.hash, plan, fields)) update();
+  });
+  let revision = 0;
   function update() {
+    revision++;
+    feedback.textContent = "";
+    fallback.hidden = true;
     const ia = plan.value === "ia";
+    capacity.hidden = size.disabled = ia;
     inputs[3].disabled = !ia;
     inputs[3].parentElement.hidden = rows[3].hidden = !ia;
     form.querySelector("[data-minimum]").hidden = !ia;
@@ -103,6 +147,15 @@ export function mountCalculator(form, now = Date.now()) {
     });
     error.hidden = !invalid;
     const result = invalid ? null : estimate(plan.value, ...values);
+    const validSize = size.validity.valid;
+    size.setAttribute("aria-invalid", String(!validSize));
+    capacity.querySelector("[role=alert]").hidden = validSize;
+    copy.disabled = invalid || !validSize;
+    const free = freeCapacity(...values.slice(0, 3), size.valueAsNumber);
+    capacity.querySelectorAll("[data-left]").forEach((cell, i) => {
+      cell.textContent = invalid ? "—" : count.format(free.remaining[i]);
+    });
+    capacity.querySelector("[data-files]").textContent = copy.disabled ? "—" : count.format(free.files);
     for (const button of form.querySelectorAll("[data-preset]")) {
       const match = scenarios[button.dataset.preset].every((v, i) => inputs[i].disabled || v === values[i]);
       button.setAttribute("aria-pressed", String(match));
@@ -113,6 +166,25 @@ export function mountCalculator(form, now = Date.now()) {
       row.querySelector("strong").textContent = result ? money(result.costs[i]) : "—";
     });
   }
+  copy.addEventListener("click", async () => {
+    const version = ++revision;
+    const url = new URL(win.location.href);
+    url.search = "";
+    url.hash = "r2=" + [plan.value, ...fields.map(input =>
+      input.disabled ? input.defaultValue : input.valueAsNumber)].join(",");
+    feedback.textContent = "";
+    fallback.hidden = true;
+    try {
+      await win.navigator.clipboard.writeText(url.href);
+      if (version === revision) feedback.textContent = copy.dataset.copied;
+    } catch {
+      if (version !== revision) return;
+      fallback.hidden = false;
+      fallback.value = url.href;
+      fallback.select();
+      feedback.textContent = copy.dataset.manual;
+    }
+  });
   for (const button of form.querySelectorAll("[data-preset]")) {
     button.addEventListener("click", () => {
       scenarios[button.dataset.preset].forEach((value, i) => { inputs[i].value = String(value); });
@@ -124,6 +196,7 @@ export function mountCalculator(form, now = Date.now()) {
   form.addEventListener("reset", event => {
     event.preventDefault();
     for (const input of inputs) input.value = input.defaultValue;
+    size.value = size.defaultValue;
     plan.value = initial;
     update();
   });

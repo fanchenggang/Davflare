@@ -37,3 +37,9 @@
 ## 預覽少了筆記或圖片怎麼辦？
 
 從資料夾發佈時，只會選取該層的 Markdown 檔案。請直接選取兩篇筆記，核對 `cover.png` 的拼字和大小寫，將圖片同步至同一資料夾。重新開啟預覽，確認三項都在清單上再發佈。
+
+## 如何選擇 Obsidian Publish、Quartz 和 Davflare？
+
+[Obsidian Publish](https://obsidian.md/publish) 提供代管服務，可直接從應用程式發布。[Quartz](https://quartz.jzhao.xyz/) 將 Markdown 建置成靜態網站，適合用 Git 審查變更。若筆記已同步到雲端硬碟，想從瀏覽器選取檔案並自行管理網域，可使用 Davflare。
+
+先發布兩篇互相連結的筆記，再替換一張圖片。每次更新後從讀者角度檢查，並確認誰負責網域、建置和備份。

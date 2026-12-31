@@ -6,7 +6,7 @@
 
 ### Seven-language review
 
-Run `npm run test:site:i18n` from the repository root. The review build writes 175 indexable pages and 21 public sample pages to `redesign-artifacts/i18n/site/` and checks locale navigation, SEO, path prefixes, guide anchors, clipboard failure and the four interactive demos in JSDOM. Serve that directory over loopback for browser review. The release build follows `released` and writes the same pages to `dist-site/`. The five new README files link to their intended public URLs. Publish those links only after the corresponding website and sponsor routes are available.
+Run `npm run test:site:i18n` from the repository root. The review build writes 196 indexable pages and 21 public sample pages to `redesign-artifacts/i18n/site/` and checks locale navigation, SEO, path prefixes, guide anchors, clipboard failure and the four interactive demos in JSDOM. Serve that directory over loopback for browser review. The release build follows `released` and writes the same pages to `dist-site/`. The five new README files link to their intended public URLs. Publish those links only after the corresponding website and sponsor routes are available.
 
 The seven `field-notes/` examples use the product’s Markdown renderer with fictional notes. The directory and the two articles per language are deliberately marked `noindex,follow` and omitted from the sitemap.
 

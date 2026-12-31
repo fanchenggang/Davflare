@@ -46,3 +46,5 @@
 - **電腦和手機雙向同步** — 若要持續同步，兩端填入相同的 WebDAV 遠端基礎目錄，新裝置使用空白筆記庫。等舊裝置上傳完成才開始下載。避免兩套同步服務同時管理同一個目錄。
 
 各開一篇新舊筆記，檢查內嵌圖片與內部連結。持續同步時，在新裝置改一行並到舊裝置確認。如有遺漏，暫停兩端同步，保留不完整的副本，將備份還原到新目錄，確認後再試。
+
+[比較同步方式](../obsidian-sync-options/) · [Windows 與 iPhone 同步](../obsidian-windows-iphone/) · [排查 Remotely Save 同步問題](../remotely-save-troubleshooting/)

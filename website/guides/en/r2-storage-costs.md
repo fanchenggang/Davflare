@@ -1,6 +1,6 @@
 # Cloudflare R2 pricing calculator and free tier
 
-Estimate monthly storage, requests and retrieval fees for one R2 storage class. Enter account totals across buckets, before free allowances.
+Estimate your R2 bill, check the 10 GB-month Standard free tier and see how many files still fit. Enter totals across all buckets in one storage class before allowances.
 
 ## How to enter usage
 
@@ -23,3 +23,5 @@ Open **Settings → Storage capacity** and set a maximum. Leave room for other b
 ## Find space after deletion
 
 Trash, thumbnails, hosted images, published copies and pending uploads count toward usage. Check for files you need to recover before emptying trash. If counters still look wrong, stop all uploads and review incomplete transfers before recounting.
+
+[Obsidian sync costs and options](../obsidian-sync-options/#step-3)

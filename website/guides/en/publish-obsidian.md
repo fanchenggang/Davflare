@@ -37,3 +37,9 @@ Leave a sample note outside the selection. Change one sentence in a public note,
 ## Why is a page or image missing?
 
 Publishing a folder picks up Markdown files at that level only. Select the two files directly and check the spelling and case of `cover.png`. Sync the image to the same folder, reopen the preview and publish again when all three entries appear.
+
+## Obsidian Publish, Quartz or Davflare?
+
+[Obsidian Publish](https://obsidian.md/publish) lets you publish from the app with managed hosting. [Quartz](https://quartz.jzhao.xyz/) turns Markdown into a static site and suits a Git-based review process. Davflare fits a vault already on your drive when you want to select files in a browser and run a separate site domain.
+
+Before choosing, try publishing two linked notes and replacing one image. Check the reader view after each update and decide who will maintain the domain, builds and backups.

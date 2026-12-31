@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fingerprint } from "./lastmod.mjs";
-import { estimate, compareStandard } from "./r2.mjs";
+import { JSDOM } from "jsdom";
+import { calculator } from "./r2-form.mjs";
+import { estimate, compareStandard, freeCapacity, mountCalculator } from "./r2.mjs";
 import { guideSlugs, parseGuide } from "./guides.mjs";
 import { readFileSync } from "node:fs";
 import { ids, locales, sitePath } from "../shared/i18n/resolve.mjs";
@@ -31,6 +33,56 @@ test("R2 rounds each metric up and grants free usage only to Standard", () => {
   }
   assert.equal(estimate("ia", 0, 0, 0).total, 0);
   assert.deepEqual(estimate("ia", 0.1, 1, 1, 1.1).costs, [100, 90000, 9000, 200]);
+});
+
+test("R2 remaining allowances stay independent and count only whole files", () => {
+  assert.deepEqual(freeCapacity(5, 30000, 150000, 2), {
+    remaining: [5, 970000, 9850000], files: 2500,
+  });
+  assert.equal(freeCapacity(9.9, 0, 0, 3).files, 33);
+  assert.deepEqual(freeCapacity(12, 1e6, 1e7 + 1, 1), { remaining: [0, 0, 0], files: 0 });
+  assert.equal(freeCapacity(0, 1e6 + 1, 0, 0.001).files, 1e7);
+});
+
+test("shared estimates round trip without query parameters and reject invalid input as a unit", async () => {
+  const url = "https://davflare.com/guides/r2-storage-costs/";
+  const { window } = new JSDOM('<html lang="en">' + calculator(key => dictionary("en").r2[key]), {
+    url: url + "?source=ignored#r2=standard,5.5,12,9,20,1.5",
+  });
+  try {
+    const form = window.document.querySelector("form");
+    const get = selector => form.querySelector(selector);
+    let copied;
+    Object.defineProperty(window.navigator, "clipboard", { value: {
+      writeText: async text => { copied = text; },
+    } });
+    mountCalculator(form, Date.UTC(2026, 11, 31));
+    assert.equal(get("select").value, "standard");
+    assert.equal(get("[data-files]").textContent, "3,000");
+    get("[data-share]").click();
+    await Promise.resolve();
+    assert.equal(copied, url + "#r2=standard,5.5,12,9,20,1.5");
+    assert.equal(get("[data-feedback]").textContent, dictionary("en").r2.copied);
+    const navigate = hash => {
+      window.history.replaceState(null, "", "#" + hash);
+      window.dispatchEvent(new window.Event("hashchange"));
+    };
+    for (const hash of ["step-2", "r2=ia,2,3", "r2=ia,4,0.5,2,0,1", "r2=ia,5,0,-1,0,2",
+      "r2=ia,1e20,1,1,0,2", "r2=ia,5,0,0,0,0", "r2=constructor,1,1,1,1,1"]) {
+      navigate(hash);
+      assert.equal(get("select").value, "standard");
+      assert.equal(get(".r2-fields input").value, "5.5");
+    }
+    navigate("r2=ia,1,0,0,2,2");
+    assert.equal(get("output").textContent, "$0.03");
+    assert.equal(get("[data-feedback]").textContent, "");
+    assert.ok(get("[data-capacity]").hidden);
+    form.reset();
+    assert.equal(get("select").value, "legacy");
+    assert.equal(get("output").textContent, "$1.35");
+  } finally {
+    window.close();
+  }
 });
 
 test("Standard comparison applies account allowances, fractional S3 requests and R2 rounding", () => {

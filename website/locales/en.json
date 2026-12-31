@@ -171,7 +171,7 @@
       ]
     },
     "obsidian-sync": {
-      "seo": "Obsidian sync over WebDAV with Remotely Save",
+      "seo": "Obsidian sync and publishing with self-hosted WebDAV",
       "title": "Obsidian sync",
       "intro": "Sync your Obsidian vault over WebDAV with Remotely Save. Publish selected notes as a linked site while keeping the rest private.",
       "steps": [
@@ -302,7 +302,18 @@
     "remaining": "AWS free transfer left",
     "bounds": "Use 0–10,000 GB for storage and downloads, 0–100 GB for the allowance and whole request counts up to 10¹².",
     "region": "Standard storage, S3 in US East (N. Virginia). Column headings show USD per GB-month. Totals round once to cents.",
-    "oneRate": "Choose one rate per estimate."
+    "oneRate": "Choose one rate per estimate.",
+    "bills": "Three example monthly bills",
+    "billHint": "Each row shows Standard storage in GB for a full month, followed by Class A and B requests. Each example uses the full account allowance independently.",
+    "usage": "Monthly usage",
+    "unused": "Free allowance left this month",
+    "fileSize": "Average file size",
+    "moreFiles": "More files that fit",
+    "fileHint": "Assumes constant storage for a full month and 1 GB = 1,000 MB. Requests and extra copies can still cost money.",
+    "sizeError": "Enter a file size from 0.001 to 1,000,000 MB.",
+    "share": "Copy estimate link",
+    "copied": "Link copied with rates and usage.",
+    "manual": "Select and copy the link below."
   },
   "notes": {
     "choose": "What do you want to do with your notes?",
@@ -317,6 +328,9 @@
     "map": "A walk to the ridge",
     "alt": "A five-storey pagoda silhouetted against an orange sunset",
     "story": "At six the shop shutters came down. From the top of the steps I could still see a thread of sunlight between the roofs. I drew the skyline before the birds disappeared.",
-    "route": "Start by the stone bridge. Take the lane past the tea shop, then climb the steps to the ridge. The best view of the pagoda is a few steps before the top."
+    "route": "Start by the stone bridge. Take the lane past the tea shop, then climb the steps to the ridge. The best view of the pagoda is a few steps before the top.",
+    "options": "Compare sync options and costs",
+    "iphone": "Sync Windows and iPhone",
+    "fix": "Fix missing notes and conflicts"
   }
 }

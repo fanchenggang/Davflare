@@ -41,6 +41,9 @@ export const categories = [
     id: "sync",
     entries: [
       ["obsidian-remotely-save", "obsidian-sync", "book"],
+      ["obsidian-sync-options", "obsidian-sync", "layers"],
+      ["obsidian-windows-iphone", "obsidian-sync", "sync"],
+      ["remotely-save-troubleshooting", "obsidian-sync", "terminal"],
       ["webdav-bookmark-sync", "bookmark-manager", "bookmark"],
       ["webdav-server", "webdav", "sync"],
       ["webdav-errors", "webdav", "terminal"],

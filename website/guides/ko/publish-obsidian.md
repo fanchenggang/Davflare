@@ -37,3 +37,9 @@ Worker에 별도 도메인을 연결하고 `SITES_HOST=notes.example.com` 을 �
 ## 미리보기에서 노트나 이미지가 빠졌다면?
 
 폴더를 게시하면 해당 폴더 바로 아래의 Markdown 파일만 선택됩니다. 두 노트를 직접 선택하고 `cover.png` 의 철자와 대소문자를 확인한 뒤 이미지를 같은 폴더로 동기화하세요. 미리보기를 다시 열고 세 항목이 모두 보이면 게시합니다.
+
+## Obsidian Publish, Quartz, Davflare 중 무엇을 쓸까요?
+
+[Obsidian Publish](https://obsidian.md/publish)는 호스팅을 제공하며 앱에서 바로 게시할 수 있습니다. [Quartz](https://quartz.jzhao.xyz/)는 Markdown으로 정적 사이트를 생성해 Git으로 변경 사항을 검토할 때 편리합니다. 노트가 드라이브에 있고 브라우저에서 파일을 선택해 자체 도메인으로 게시하려면 Davflare가 적합합니다.
+
+서로 연결된 노트 두 개를 게시하고 이미지 하나를 바꿔 보세요. 업데이트할 때마다 독자 화면을 확인하고 도메인, 빌드, 백업 담당자를 정하세요.

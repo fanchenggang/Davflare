@@ -1153,7 +1153,9 @@ pre {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 5%;
-  margin: 0 auto 48px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 26px 4%;
   background: var(--tint);
   border-radius: 18px;
@@ -1170,7 +1172,7 @@ pre {
 }
 .note-paths a:last-child { color: var(--accent); }
 .note-paths svg { flex-shrink: 0; }
-@media (max-width: 700px) {
+@media (max-width: 700px), (min-width: 951px) and (max-width: 1140px) {
   .note-paths { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -1193,4 +1195,47 @@ pre {
   #r2-vs-s3 :is(th,td) { padding: 9px 2px; }
   #r2-vs-s3 th:first-child { width: 26%; }
   #r2-vs-s3 small { font-size: 12px; }
+}
+
+.r2-examples .workloads th:first-child { width: 48%; }
+[data-capacity] {
+  padding: 18px 0;
+  border-block: 1px solid var(--edge);
+  margin-bottom: 18px;
+}
+[data-capacity] dl, .file-count {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+  align-items: end;
+  font-size: 14px;
+}
+[data-capacity] dd, [data-files] {
+  display: block;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+[data-capacity] small { display: block; color: var(--muted); margin-top: 12px; }
+.file-count { background: var(--tint); border-radius: 12px; padding: 14px; }
+[data-files] { color: var(--accent); font-size: 28px; }
+.r2-tail button { min-height: 44px; }
+.r2-tail [data-share] { background: var(--fg); color: var(--surface); }
+.r2-tail button:disabled { opacity: .55; cursor: not-allowed; }
+[data-feedback]:not(:empty) { margin-top: 10px; font-size: 14px; }
+.r2-body [hidden] { display: none; }
+[data-capacity] small, .r2-bill small, .r2-examples small {
+  letter-spacing: normal;
+  font-weight: 400;
+  text-transform: none;
+}
+@media (max-width: 520px) {
+  [data-capacity] dl { display: block; }
+  [data-capacity] dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  [data-capacity] dd { font-size: 17px; }
 }

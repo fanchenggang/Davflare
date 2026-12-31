@@ -37,3 +37,9 @@ Worker に専用ドメインを割り当て、`SITES_HOST=notes.example.com` と
 ## プレビューにノートや画像がない場合は？
 
 フォルダーから公開すると、直下の Markdown ファイルだけが対象になります。ノート 2 件を直接選択し、`cover.png` の大文字と小文字を確認して同じフォルダーに同期します。プレビューを開き直し、3 件そろってから公開します。
+
+## Obsidian Publish、Quartz、Davflare の選び方
+
+[Obsidian Publish](https://obsidian.md/publish) はホスティング付きでアプリから公開できます。[Quartz](https://quartz.jzhao.xyz/) は Markdown から静的サイトを生成し、Git でのレビューに向いています。ドライブにあるノートをブラウザーで選び、公開用のドメインを自分で管理するなら Davflare が使えます。
+
+相互リンクのあるノートを 2 件公開し、画像を 1 枚差し替えます。更新ごとに読者の画面を確認し、ドメイン、ビルド、バックアップの担当を決めます。

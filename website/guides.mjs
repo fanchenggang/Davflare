@@ -81,7 +81,7 @@ export function guidePages(lang, home, t, topics) {
       </div>
       <div class="guide-layout">
         <nav class="contents" aria-label="${t("toc")}"><strong>${t("toc")}</strong>
-        ${pricing ? `<a href="#cost-examples">${rateText("comparison")}</a>` : ""}
+        ${pricing ? `<a href="#cost-examples">${rateText("comparison")}</a><a href="#workloads">${rateText("bills")}</a>` : ""}
         ${g.toc.map((item) => `<a href="#${item.anchor}">${escape(item.label)}</a>`).join("")}</nav>
         <div class="reading">
           ${pricing ? calculator(rateText) : comparing ? comparison(rateText, lang) : ""}<article class="prose">${pricing ? examples(rateText, lang) : ""}${g.html}</article>

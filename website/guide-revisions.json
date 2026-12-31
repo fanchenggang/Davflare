@@ -32,12 +32,12 @@
     "ru": "b11e14c26583d422"
   },
   "obsidian-remotely-save.md": {
-    "zh": "37b1574e07086820",
-    "zh-TW": "37b1574e07086820",
-    "ja": "37b1574e07086820",
-    "ko": "37b1574e07086820",
-    "de": "37b1574e07086820",
-    "ru": "37b1574e07086820"
+    "zh": "8a4adca0ecb4da57",
+    "zh-TW": "8a4adca0ecb4da57",
+    "ja": "8a4adca0ecb4da57",
+    "ko": "8a4adca0ecb4da57",
+    "de": "8a4adca0ecb4da57",
+    "ru": "8a4adca0ecb4da57"
   },
   "picgo-r2.md": {
     "zh": "72a8cf331383fe04",
@@ -48,20 +48,20 @@
     "ru": "72a8cf331383fe04"
   },
   "publish-obsidian.md": {
-    "zh": "3afdc2bd5f077737",
-    "zh-TW": "3afdc2bd5f077737",
-    "ja": "3afdc2bd5f077737",
-    "ko": "3afdc2bd5f077737",
-    "de": "3afdc2bd5f077737",
-    "ru": "3afdc2bd5f077737"
+    "zh": "19521cf8b9338f9a",
+    "zh-TW": "19521cf8b9338f9a",
+    "ja": "19521cf8b9338f9a",
+    "ko": "19521cf8b9338f9a",
+    "de": "19521cf8b9338f9a",
+    "ru": "19521cf8b9338f9a"
   },
   "r2-storage-costs.md": {
-    "zh": "139d38ef679a3110",
-    "zh-TW": "139d38ef679a3110",
-    "ja": "139d38ef679a3110",
-    "ko": "139d38ef679a3110",
-    "de": "139d38ef679a3110",
-    "ru": "139d38ef679a3110"
+    "zh": "dab37a620df1cdf2",
+    "zh-TW": "dab37a620df1cdf2",
+    "ja": "dab37a620df1cdf2",
+    "ko": "dab37a620df1cdf2",
+    "de": "dab37a620df1cdf2",
+    "ru": "dab37a620df1cdf2"
   },
   "webdav-bookmark-sync.md": {
     "zh": "167376712d41fc03",
@@ -118,5 +118,29 @@
     "ko": "b12ac1da77df3d04",
     "de": "b12ac1da77df3d04",
     "ru": "b12ac1da77df3d04"
+  },
+  "obsidian-sync-options.md": {
+    "zh": "b3978a3eceb06841",
+    "zh-TW": "b3978a3eceb06841",
+    "ja": "b3978a3eceb06841",
+    "ko": "b3978a3eceb06841",
+    "de": "b3978a3eceb06841",
+    "ru": "b3978a3eceb06841"
+  },
+  "obsidian-windows-iphone.md": {
+    "zh": "9d534ce5643b309b",
+    "zh-TW": "9d534ce5643b309b",
+    "ja": "9d534ce5643b309b",
+    "ko": "9d534ce5643b309b",
+    "de": "9d534ce5643b309b",
+    "ru": "9d534ce5643b309b"
+  },
+  "remotely-save-troubleshooting.md": {
+    "zh": "dadb1c5041079a84",
+    "zh-TW": "dadb1c5041079a84",
+    "ja": "dadb1c5041079a84",
+    "ko": "dadb1c5041079a84",
+    "de": "dadb1c5041079a84",
+    "ru": "dadb1c5041079a84"
   }
 }

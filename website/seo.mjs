@@ -10,6 +10,9 @@ export function pageHead({ lang, slug, title, intro, topic, guide, library }) {
   const root = origin + sitePath(lang).slice(1);
   const suffix = slug ? slug + "/" : "";
   const url = root + suffix;
+  const preview = guide?.id === "publish-obsidian" ? `obsidian-publish-${lang}.png`
+    : guide?.id === "obsidian-remotely-save" || slug === "obsidian-sync"
+      ? `obsidian-sync-${lang}.png` : "social.png";
   const label = topic?.seo || title;
   const fullTitle = slug ? label + " · Davflare" : "Davflare – " + title;
   const graph = [
@@ -34,7 +37,7 @@ export function pageHead({ lang, slug, title, intro, topic, guide, library }) {
     Object.assign(page, {
       headline: title,
       author: { "@type": "Organization", name: "Davflare", url: origin },
-      image: origin + "social.png",
+      image: origin + preview,
     });
   if (slug === "guides")
     page.mainEntity = {
@@ -89,7 +92,7 @@ export function pageHead({ lang, slug, title, intro, topic, guide, library }) {
   <link rel="alternate" hreflang="x-default" href="${origin}${suffix}">
   <meta property="og:url" content="${url}"><meta property="og:type" content="${guide ? "article" : "website"}">
   <meta property="og:site_name" content="Davflare"><meta property="og:locale" content="${locales[lang].og}">
-  <meta property="og:image" content="${origin}social.png"><meta property="og:title" content="${escape(fullTitle)}"><meta property="og:description" content="${escape(intro)}">
+  <meta property="og:image" content="${origin}${preview}"><meta property="og:title" content="${escape(fullTitle)}"><meta property="og:description" content="${escape(intro)}">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">${data}</script>`;
 }
