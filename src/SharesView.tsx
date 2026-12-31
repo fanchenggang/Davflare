@@ -213,6 +213,17 @@ function SharesView({ onNotify, onGoFiles }: { onNotify: NotifyFn; onGoFiles?: (
                           </Typography>
                         )}
                       </Stack>
+                      {share.track && share.trend && (
+                        <details>
+                          <summary>{strings.workspaceTrend}</summary>
+                          {share.trend.map((day) => (
+                            <Typography key={day.date} component="div" variant="caption">
+                              {day.date} · {strings.visitCount} {day.views} · {strings.download}{" "}
+                              {day.downloads}
+                            </Typography>
+                          ))}
+                        </details>
+                      )}
                       <Typography
                         component="span"
                         variant="body2"

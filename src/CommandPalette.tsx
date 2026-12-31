@@ -37,6 +37,7 @@ import MimeIcon from "./MimeIcon";
 import { useFeatures } from "./app/features";
 import { NotifyFn } from "./app/notify";
 import { Route } from "./app/route";
+import { useLibrary } from "./app/library";
 import { libraryPath } from "./app/bookmarkPreference";
 import type { Entry } from "./useBookmarkSync";
 import { getLocale, strings } from "./app/strings";
@@ -211,7 +212,27 @@ function CommandPalette({
       .filter((item) => !keyword || item.label.toLowerCase().includes(keyword));
   }, [collections,locale,onNavigate,commands, flags.sites, flags.imageHost, flags.mcp, flags.apiKey, query]);
 
-  const fileItems = useMemo(() => (query.trim() ? results : []), [query, results]);
+  const library = useLibrary();
+  const marksByPath = useMemo(
+    () => new Map(library?.marks.map((mark) => [mark.key, mark])),
+    [library?.marks],
+  );
+  const fileItems = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return [];
+    const found = new Set(results.map((file) => file.key));
+    const tagged = (library?.marks ?? [])
+      .filter((mark) => !found.has(mark.key) && mark.tags?.toLowerCase().includes(term))
+      .map((mark) => ({
+        key: mark.key,
+        name: mark.key.split("/").pop()!,
+        isDir: mark.isDir,
+        size: 0,
+        uploaded: "",
+        contentType: "",
+      }));
+    return [...results, ...tagged];
+  }, [query, results, library?.marks]);
 
   const flatItems = useMemo<PaletteItem[]>(
     () => [
@@ -455,7 +476,7 @@ function CommandPalette({
                 </ListItemIcon>
                 <ListItemText
                   primary={file.name}
-                  secondary={file.key}
+                  secondary={[file.key, marksByPath.get(file.key)?.tags].filter(Boolean).join(" · ")}
                   primaryTypographyProps={{ noWrap: true }}
                   secondaryTypographyProps={{ noWrap: true }}
                 />

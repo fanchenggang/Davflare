@@ -5,6 +5,8 @@ import { isInternalKey, verifyBasicAuth, jsonResponse } from "./_apikey";
 
 interface Env {
   BUCKET: R2Bucket;
+  FILE_INDEX?: D1Database;
+  AUDIT_LOG?: string;
   HISTORY?: R2Bucket;
   WEBDAV_USERNAME: string;
   WEBDAV_PASSWORD: string;
@@ -44,7 +46,7 @@ export const onRequest: Handler<Env> = async ({ request, env }) => {
     return new Response(null, { status: 400 });
   const source = await env.HISTORY.get(prefix + id);
   if (!source) return new Response(null, { status: 404 });
-  const { bucket } = withStorageQuota(env.BUCKET, request, undefined, env.HISTORY, source);
+  const { bucket } = withStorageQuota(env.BUCKET, request, undefined, env.HISTORY, source, env.FILE_INDEX, env.AUDIT_LOG === "1");
   await bucket.put(key, source.body, {
     httpMetadata: source.httpMetadata,
     customMetadata: source.customMetadata,

@@ -245,3 +245,55 @@ it("removes stale local marks without touching storage on the server", async () 
   expect(screen.queryByText(/★ old/)).toBeNull();
   expect(api).not.toHaveBeenCalled();
 });
+
+it("sync is opt-in, preserves an offline edit, and requires a decision on a same-file conflict", async () => {
+  const scope = 'davflare.library.["https://drive.example","alice"]';
+  const mark = { key: file.key, isDir: false, star: true, tags: "old" };
+  localStorage.setItem(scope, JSON.stringify({ marks: [mark], samples: [] }));
+  const remote = (tags: string) =>
+    Response.json({ version: "v1", marks: [{ ...mark, tags }], folders: [] });
+  api
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(remote("new"))
+    .mockResolvedValueOnce(remote("new"));
+  render(
+    <LibraryProvider>
+      <LibraryDialog onOpen={vi.fn()} onClose={vi.fn()} onTrash={vi.fn()} />
+    </LibraryProvider>
+  );
+  expect(api).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("switch", { name: strings.workspaceCloud }));
+  await screen.findByText(strings.workspace_offline);
+  expect(screen.getByText("old")).toBeInTheDocument();
+  click(strings.refresh);
+  await screen.findByText(strings.workspace_conflict);
+  expect(api).toHaveBeenCalledTimes(2);
+  click(strings.workspacePull);
+  await screen.findByText(strings.workspace_synced);
+  expect(screen.getByText("new")).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem(scope)!).marks[0].tags).toBe("new");
+});
+
+it("saves a named filter, reopens it and removes it without deleting files", async () => {
+  api.mockResolvedValueOnce(
+    Response.json({ items: [file, { ...file, key: "notes.md" }], totals: {}, cursor: null })
+  );
+  const trash = vi.fn();
+  render(
+    <LibraryProvider>
+      <LibraryDialog onOpen={vi.fn()} onClose={vi.fn()} onTrash={trash} />
+    </LibraryProvider>
+  );
+  click(strings.buildIndex);
+  await screen.findByText("notes.md");
+  change(strings.tagSearch, "notes");
+  change(strings.workspaceSmart, "Notes");
+  click(strings.workspaceSaveFilter);
+  change(strings.tagSearch, "");
+  expect(screen.getByText(file.key)).toBeInTheDocument();
+  click("Notes");
+  expect(screen.queryByText(file.key)).toBeNull();
+  fireEvent.click(screen.getByLabelText(strings.delete + " Notes"));
+  expect(screen.queryByText("Notes")).toBeNull();
+  expect(trash).not.toHaveBeenCalled();
+});

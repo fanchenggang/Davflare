@@ -1,5 +1,7 @@
+import type { Activity } from "../shared/workspace";
 import type { RequestContext } from "../worker/http";
 import { isCollectionObject } from "./api/_apikey";
+import { advanceIndex, indexChange, type Index, type IndexEnv, type IndexStatus } from "./_fileIndex";
 import { snapshot } from "./_history";
 
 export const STORAGE_KEY = "_$flaredrive$/storage.json";
@@ -8,6 +10,8 @@ type Pending = { keys: string[]; partNumber?: number; bytes: number; startedAt: 
 type Upload = { key: string; parts: Record<string, { size: number; etag: string }> };
 type StorageState = {
   version: 1;
+  indexGeneration?: string;
+  activity?: Activity[];
   ready: boolean;
   limitBytes: number | null;
   usedBytes: number;
@@ -29,9 +33,47 @@ export function storageContext<Env extends { BUCKET: R2Bucket }>(context: Reques
     context.env.BUCKET,
     context.request,
     (error) => shared.errors.push(error),
-    (context.env as { HISTORY?: R2Bucket }).HISTORY
+    (context.env as { HISTORY?: R2Bucket }).HISTORY,
+    undefined,
+    (context.env as IndexEnv).FILE_INDEX,
+    (context.env as {AUDIT_LOG?: string}).AUDIT_LOG === "1"
   );
   return { ...context, env: { ...context.env, BUCKET: storage.bucket } };
+}
+
+// The generation is only a cache validity token. A failed D1 write clears
+// it in the same R2 CAS that releases the reservation, including after unbinding.
+export async function fileIndexStatus(env: IndexEnv, reset = false): Promise<(IndexStatus & { generation?: string }) | undefined> {
+  if (!env.FILE_INDEX) return;
+  const bucket = storageBucket(env.BUCKET);
+  try {
+    const loaded = await readState(bucket);
+    if (loaded && (!loaded.state.ready || Object.keys(loaded.state.pending).length))
+      return { phase: "busy", scanned: 0 };
+    let generation = loaded?.state.indexGeneration;
+    if (!generation || reset) {
+      generation = await mutate(bucket, state => {
+        if (Object.keys(state.pending).length) return undefined;
+        if (reset || !state.indexGeneration) state.indexGeneration = crypto.randomUUID();
+        return state.indexGeneration;
+      });
+    }
+    if (!generation) return { phase: "busy", scanned: 0 };
+    return { ...await advanceIndex({ db: env.FILE_INDEX, generation }, bucket, STORAGE_KEY), generation };
+  } catch {
+    return { phase: "unavailable", scanned: 0 };
+  }
+}
+
+export async function indexed<T>(env: IndexEnv, query: (index: Index) => Promise<T>) {
+  if (!env.FILE_INDEX) return;
+  const status = await fileIndexStatus(env);
+  if (status?.phase !== "ready" || !status.generation) return;
+  try {
+    return await query({ db: env.FILE_INDEX, generation: status.generation });
+  } catch {
+    return undefined;
+  }
 }
 
 async function scanBytes(bucket: R2Bucket): Promise<number> {
@@ -51,6 +93,10 @@ async function readState(bucket: R2Bucket) {
   const state = await object.json<StorageState>();
   if (state.version !== 1) throw new StorageError(503, "Unsupported storage accounting version");
   return { state, etag: object.etag };
+}
+
+export async function recentActivity(bucket: R2Bucket) {
+  return (await readState(storageBucket(bucket)))?.state.activity ?? [];
 }
 
 async function initialize(bucket: R2Bucket): Promise<void> {
@@ -123,6 +169,7 @@ export async function recountStorage(input: R2Bucket, recover = false) {
   const bucket = storageBucket(input);
   await mutate(bucket, (state) => {
     if (Object.values(state.pending).some((entry) => !recover || !entry.failed)) throw new StorageError(409, "Storage writes are still pending; stop clients before recovery");
+    delete state.indexGeneration;
     state.ready = false;
   });
   const loaded = (await readState(bucket))!;
@@ -178,7 +225,9 @@ export function withStorageQuota(
   request: Request,
   onError?: (error: StorageError) => void,
   archive?: R2Bucket,
-  source?: R2ObjectBody
+  source?: R2ObjectBody,
+  db?: D1Database,
+  audit = false
 ): { bucket: R2Bucket } {
   const bucket = storageBucket(input);
   const sizes = new WeakMap<ReadableStream, number>();
@@ -196,6 +245,7 @@ export function withStorageQuota(
     return size;
   }
 
+  const generations = db && new Map<string, string>();
   async function begin(keys: string[], partNumber?: number): Promise<string> {
     const id = crypto.randomUUID();
     await mutate(bucket, (state) => {
@@ -208,14 +258,37 @@ export function withStorageQuota(
       });
       if (locked) throw new StorageError(503, "This file has a pending write; retry later");
       if (Object.keys(state.pending).length >= 100) throw new StorageError(503, "Too many pending storage writes");
+      if (state.indexGeneration) generations?.set(id, state.indexGeneration);
+      else generations?.delete(id);
       state.pending[id] = { keys, partNumber, bytes: 0, startedAt: new Date().toISOString() };
     });
     return id;
   }
 
-  async function finish(id: string, update: (state: StorageState) => void = () => {}) {
+  async function finish(id: string, update: (state: StorageState) => void = () => {}, change?: R2Object | string[]) {
+    const generation = generations?.get(id);
+    generations?.delete(id);
+    const synced = change && generation && db
+      ? await indexChange({ db, generation }, change).catch(() => false)
+      : false;
     await mutate(bucket, (state) => {
       if (!state.pending[id]) throw new StorageError(503, "Storage reservation is missing");
+      if (change && !synced && state.indexGeneration) delete state.indexGeneration;
+      // Keep a bounded, path-free history in the existing ledger CAS. No extra
+      // R2 writes, and no logging of credentials, URLs or private metadata.
+      if (audit && change) {
+        const keys = Array.isArray(change) ? change : [change.key];
+        const count = keys.filter(key => !key.startsWith("_$flaredrive$/")).length;
+        if (count) {
+          const event: Activity = {
+            at: new Date().toISOString(),
+            method: request.method.slice(0, 16),
+            action: Array.isArray(change) ? "delete" : "put",
+            count,
+          };
+          state.activity = [event, ...(state.activity ?? [])].slice(0, 100);
+        }
+      }
       update(state);
       delete state.pending[id];
     });
@@ -242,6 +315,7 @@ export function withStorageQuota(
     catch (error) {
       await mutate(bucket, (state) => { const pending = state.pending[id];
         if (pending) {
+          delete state.indexGeneration;
           pending.failed = true;
           pending.previousBytes = previousBytes;
         } });
@@ -287,7 +361,7 @@ export function withStorageQuota(
           await finish(id, (state) => {
             state.usedBytes += object.size - (previous?.size || 0);
             delete state.uploads[upload.uploadId];
-          });
+          }, object);
           return object;
         });
       }),
@@ -318,7 +392,7 @@ export function withStorageQuota(
         } catch (error) { await finish(id); throw error; }
         return write(id, async () => {
           const object = await bucket.put(key, value, options);
-          await finish(id, (state) => { if (object) state.usedBytes += object.size - (previous?.size || 0); });
+          await finish(id, (state) => { if (object) state.usedBytes += object.size - (previous?.size || 0); }, object ?? undefined);
           return object;
         }, previous?.size ?? 0);
       });
@@ -329,7 +403,7 @@ export function withStorageQuota(
         await write(id, async () => {
           const objects = await Promise.all(selected.map((key) => bucket.head(key)));
           await bucket.delete(selected);
-          await finish(id, (state) => { state.usedBytes -= objects.reduce((sum, object) => sum + (object?.size || 0), 0); });
+          await finish(id, (state) => { state.usedBytes -= objects.reduce((sum, object) => sum + (object?.size || 0), 0); }, selected);
         });
       });
       if (property === "get") return async (key: string, options?: R2GetOptions) => {

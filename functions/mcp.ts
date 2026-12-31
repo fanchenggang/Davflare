@@ -1,3 +1,4 @@
+import { readWorkspace } from "./api/workspace";
 import type { Handler, RequestContext } from "../worker/http";
 import { StorageError, storageContext } from "./_storage";
 import { onRequestPost as bookmarksOnPost } from "./api/bookmarks";
@@ -47,6 +48,7 @@ import {
 } from "./_mcp";
 
 interface McpEnv {
+  MCP_WORKSPACE?: string;
   BUCKET: R2Bucket;
 }
 
@@ -182,13 +184,40 @@ function makeApis(context: McpContext): ToolCallApis {
       const request = cloneApiRequest(context.request, "DELETE", url);
       return deleteOnDelete(withRequest(context, request));
     },
-    async search({ query, limit, cursor }) {
+    async search({ query, limit, cursor, scope, library }) {
+      const extras: Record<string, unknown> = {};
+      const maximum = Math.min(100, Math.max(1, Math.floor(limit ?? 25)));
+      if (scope && context.env.MCP_WORKSPACE === "1" && !cursor) {
+        const data = await readWorkspace(context.env.BUCKET);
+        const match = (value: string) => value.toLowerCase().includes(query.toLowerCase());
+        extras.marks = data.marks.filter((m) => match(m.key) || match(m.tags || "")).slice(0, maximum);
+        extras.folders = data.folders.filter((f) => match(f.name) || match(f.query)).slice(0, maximum);
+      }
+      if (scope === "marks")
+        return extras.marks
+          ? Response.json(extras)
+          : new Response("Workspace access disabled or invalid cursor", { status: 403 });
+      if (scope === "all" && !cursor) {
+        const bookmarkRequest = cloneApiRequest(
+          context.request,
+          "POST",
+          new URL("/api/bookmarks", origin),
+          {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "search", query, library, limit: maximum }),
+          }
+        );
+        const result = await bookmarksOnPost(withRequest(context, bookmarkRequest));
+        if (result.ok) extras.bookmarks = await result.json();
+        else extras.bookmarksError = result.status;
+      }
       const url = new URL("/api/search", origin);
       url.searchParams.set("q", query);
       if (limit !== undefined) url.searchParams.set("limit", String(limit));
       if (cursor) url.searchParams.set("cursor", cursor);
       const request = cloneApiRequest(context.request, "GET", url);
-      return searchOnGet(withRequest(context, request));
+      const files = await searchOnGet(withRequest(context, request));
+      return scope && files.ok ? Response.json({ ...(await files.json<object>()), ...extras }) : files;
     },
     async move({ from, to, overwrite }) {
       const url = new URL("/api/rename", origin);

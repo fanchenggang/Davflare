@@ -21,6 +21,7 @@ export type Entry = {
 };
 type Model = { bookmarks: Entry[]; folders: string[] };
 type Pair = {
+  delta?: number;
   html: string | null;
   metadata?: string | null;
   revision?: string;
@@ -100,6 +101,7 @@ declare global {
         getBookmarks(options?: {
           ifNoneMatch: string;
           pair?: Pair;
+          base?: Model;
         }): Promise<Result>;
       };
     };
@@ -127,7 +129,7 @@ export async function readForSearch(user: string, path: string) {
   const previous = cache.read();
   const result = await client.getBookmarks(
     previous?.etag
-      ? { ifNoneMatch: previous.etag, pair: previous.pair }
+      ? { ifNoneMatch: previous.etag, pair: previous.pair, ...(previous.pair?.delta === 1 ? { base: previous.model } : {}) }
       : undefined,
   );
   if (result.notModified && previous)

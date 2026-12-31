@@ -1,3 +1,4 @@
+import { emptyTrend, readTrend } from "../_shareTrend";
 import type { Handler } from "../../worker/http";
 import { storageContext } from "../_storage";
 import {
@@ -45,7 +46,7 @@ async function readShares(
       const token = object.key.slice(SHARES_PREFIX.length).replace(/\.json$/, "");
       const extractCode = typeof parsed.extractCode === "string" ? parsed.extractCode : "";
       shares.push({
-        ...(parsed.accent
+        ...(parsed.accent || parsed.track
           ? {
               hideAttribution: parsed.hideAttribution,
               brand: parsed.brand,
@@ -53,6 +54,7 @@ async function readShares(
               accent: parsed.accent,
               track: parsed.track,
               limit: parsed.limit,
+              trend: parsed.track ? readTrend(parsed.trend) : undefined,
               views: Number(parsed.views),
               downloads: Number(parsed.downloads),
             }
@@ -163,7 +165,7 @@ export const onRequestPost: Handler<SharesEnv> = async (context) => {
       isDir,
       expiresAt,
       createdAt,
-      ...(limit ? {limit,track:true,views:"000000000000000",downloads:"000000000000000"} : {}),
+      ...(limit ? {limit,track:true,trend:emptyTrend(),views:"000000000000000",downloads:"000000000000000"} : {}),
       ...(extractCode ? { extractCode } : {}),
     }),
     { httpMetadata: { contentType: "application/json" } }
@@ -252,6 +254,7 @@ export const onRequestPatch: Handler<SharesEnv> = async (context) => {
     data.accent = patch.accent;
     data.limit = limit;
     data.track = limit > 0 || patch.track === true;
+    if (data.track && !data.trend) data.trend=emptyTrend();
     data.downloads = String(data.downloads || 0).padStart(15, "0");
     data.views = String(data.views || 0).padStart(15, "0");
   }

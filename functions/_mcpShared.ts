@@ -67,6 +67,8 @@ export type ToolCallApis = {
   delete: (query: { path: string; hard?: boolean }) => Promise<Response>;
   search: (query: {
     query: string;
+    scope?: "all" | "marks";
+    library?: string;
     limit?: number;
     cursor?: string;
   }) => Promise<Response>;

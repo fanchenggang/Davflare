@@ -1,3 +1,4 @@
+import { memberAccess } from "./members";
 import { lineage } from "../collections/sources";
 import type { Handler } from "../../worker/http";
 import { transferBatch } from "./transferBatch";
@@ -152,7 +153,7 @@ async function handleGet({
   if (collection) {
     const redirectUrl = new URL(request.url);
     redirectUrl.pathname = `${redirectUrl.pathname}/`;
-    return Response.redirect(redirectUrl.toString(), 301);
+    return new Response(null, { status: 301, headers: { Location: redirectUrl.toString() } });
   }
 
   // If-None-Match 是浏览器缓存再验证（同一文件第二次 GET 必带）：命中时按 RFC 7232
@@ -1376,6 +1377,9 @@ async function handleRequest(context: DavContext): Promise<Response> {
     }
     const authorization = request.headers.get("Authorization") ?? "";
     if (!isAuthorized(authorization, env.WEBDAV_USERNAME, env.WEBDAV_PASSWORD)) {
+      const access = await memberAccess(env, request, path);
+      if (access === true && bucket === env.BUCKET) return dispatchHandler(bucket, path, request);
+      if (access !== null) return new Response("Forbidden", { status: 403 });
       return new Response("Unauthorized", {
         status: 401,
         headers: { "WWW-Authenticate": `Basic realm="WebDAV"` },
@@ -1439,5 +1443,12 @@ export const onRequest: Handler<WebDavEnv> = async function (context) {
   }
   context = storageContext(context);
   const response = await handleRequest(context);
+  if (
+    response.ok &&
+    new URL(context.request.url).pathname.endsWith("/bookmarks.json") &&
+    ["GET", "PUT"].includes(context.request.method)
+  ) {
+    response.headers.set("X-Davflare-Delta", "1");
+  }
   return addCorsHeaders(response, context.request);
 };

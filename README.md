@@ -109,6 +109,10 @@ The extension’s AI features are opt-in. Semantic search and folder suggestions
 
 Workers is the default. Existing Pages deployments can stay on Pages or migrate with the same bucket. [CLI, Pages and migration guide](docs/deploy.md) · [Storage limits](docs/storage-limits.md)
 
+The [optional D1 file index](docs/deploy.md#optional-d1-file-index) accelerates search, directory counts and storage analysis. R2-only drives need no configuration changes.
+
+R2 alone supports [syncing favorites, tags and smart folders, and backing up marks](docs/workspace.md#sync-and-restore). [Folder-scoped WebDAV members](docs/deploy.md#optional-webdav-members) and activity logging are off by default.
+
 ## CLI and API
 
 Sign in with the [Davflare CLI](cli/README.md) to preview a folder sync or upload a file. Scripts and MCP can use the same API key to manage files and bookmarks.

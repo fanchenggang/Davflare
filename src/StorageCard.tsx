@@ -3,7 +3,8 @@ import { Alert, Box, Button, LinearProgress, Stack, TextField, Typography } from
 import { authFetch } from "./app/auth";
 import { strings } from "./app/strings";
 
-export type StorageStatus = { usedBytes: number; reservedBytes: number; limitBytes: number | null; pendingOperations: number; failedOperations: number; incompleteUploads: number };
+type FileIndex = { phase: "busy" | "building" | "clearing" | "ready" | "unavailable"; scanned: number };
+export type StorageStatus = { fileIndex?: FileIndex; usedBytes: number; reservedBytes: number; limitBytes: number | null; pendingOperations: number; failedOperations: number; incompleteUploads: number };
 const GB = 1_000_000_000;
 
 export default function StorageCard() {
@@ -22,7 +23,7 @@ export default function StorageCard() {
       if (!response.ok) throw new Error(await response.text());
       const next: StorageStatus = await response.json();
       setStatus(next);
-      setLimit(next.limitBytes === null ? "" : String(next.limitBytes / GB));
+      if (patch?.action !== "rebuildIndex") setLimit(next.limitBytes === null ? "" : String(next.limitBytes / GB));
       setSaved(Boolean(patch && "limitBytes" in patch));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
@@ -30,6 +31,28 @@ export default function StorageCard() {
   };
 
   useEffect(() => { void load(); }, []);
+  const index = status?.fileIndex;
+  const progressing = index && index.phase !== "ready" && index.phase !== "unavailable";
+  // While settings is open, request one more bounded batch at a time.
+  // Do not overwrite unsaved edits to the quota field on background refresh.
+  useEffect(() => {
+    if (!progressing || busy) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await authFetch("/api/storage", { signal });
+        if (!response.ok) throw new Error();
+        const next: StorageStatus = await response.json();
+        if (!signal.aborted) setStatus(next);
+      } catch {
+        if (!signal.aborted) setStatus(current => current && {
+          ...current, fileIndex: { phase: "unavailable", scanned: 0 },
+        });
+      }
+    }, index.phase === "busy" ? 3000 : 800);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [busy, progressing, index]);
   const bytes = limit.trim() === "" ? null : Math.round(Number(limit) * GB);
   const invalid = bytes !== null && (!Number.isSafeInteger(bytes) || bytes <= 0);
   const occupied = status ? status.usedBytes + status.reservedBytes : 0;
@@ -53,5 +76,22 @@ export default function StorageCard() {
       <Button disabled={busy || !status || status.pendingOperations > 0} onClick={() => void load({ action: "recount" })}>{strings.storageRecount}</Button>
       {status && (status.failedOperations > 0 || status.incompleteUploads > 0) && <Button disabled={busy || status.pendingOperations > status.failedOperations} onClick={() => { if (window.confirm(strings.storageRecoverConfirm)) void load({ action: "recover" }); }}>{strings.storageRecover}</Button>}
     </Stack>
+    {index && <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}
+      sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: "divider" }}>
+      <Box sx={{ flex: 1 }}>
+        <Typography variant="subtitle2" role="status">
+          {index.phase === "ready" ? strings.fileIndexReady :
+            index.phase === "unavailable" ? strings.fileIndexUnavailable :
+            index.phase === "busy" ? strings.fileIndexBusy :
+            strings.fileIndexBuilding + " · " + index.scanned}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">{strings.fileIndexHint}</Typography>
+        {progressing && <LinearProgress aria-label={strings.fileIndexBuilding} sx={{ mt: 1 }} />}
+      </Box>
+      {!progressing && <Button disabled={busy}
+        onClick={() => void load(index.phase === "ready" ? { action: "rebuildIndex" } : undefined)}>
+        {index.phase === "ready" ? strings.fileIndexRebuild : strings.refresh}
+      </Button>}
+    </Stack>}
   </Box>;
 }

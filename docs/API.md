@@ -241,7 +241,17 @@ Public URL: `https://<SITES_HOST>/i/{id}`. SVG responses use `Content-Dispositio
 
 Markdown editors: Settings → **Image host clients** exports ShareX `.sxcu` and a Typora curl one-liner (placeholder `YOUR_API_KEY`). PicGo / PicList: [`picgo-plugin-davflare`](../picgo-plugin-davflare/). See [sites.md](./sites.md#markdown-image-host-in-10-minutes).
 
+### Workspace and bookmark sync
+
+These owner-only endpoints accept Basic authentication or a web session and work on R2 alone.
+
+- `GET /api/workspace` returns `marks`, `folders` and `version`. Send the complete document to `PUT /api/workspace` with the last version, using `null` for creation. On 409, refresh and merge. See [sync and restore](workspace.md#sync-and-restore).
+- `GET /api/workspace?activity=1` returns `enabled` and `events`. Set `AUDIT_LOG=1` to record and return recent file operations.
+- After receiving `X-Davflare-Delta: 1` on bookmark metadata, clients may send the library path, both ETags and digests of 32-record blocks to `POST /api/bookmark-delta`. The server returns either `unchanged` or folders, replacement blocks, validators and a verification digest. Clients fall back to the WebDAV pair if verification fails.
+
 ### MCP
+
+The `search` tool defaults to `scope=files`. Set `scope=all` to include bookmark matches on the first page. The default `library` is `bookmarks`. Setting `MCP_WORKSPACE=1` and redeploying also lets all valid MCP keys search synced paths, tags and smart folders with `all` or `marks`. When disabled, `all` omits those fields and `marks` returns a tool error. Cursors paginate files only.
 
 Same-origin Streamable HTTP MCP at `POST /mcp` (JSON-RPC 2.0). Auth is the same `Authorization: Bearer <apiKey>` or `X-Api-Key` as the rest of this API (no web session, no OAuth). **MCP depends on the API Key switch** — if API Key is off (or MCP is off), `/mcp` returns **404**. Missing or invalid keys return **HTTP 401**. Tools: `list`, `upload`, `download`, `zip`, `mkdir`, `delete`, `search`, `move`, `copy`, `stat`, `share_create`, `share_list`, `share_revoke`, `trash_list`, `trash_restore`, `trash_empty`, `sites_list`, `sites_config`, `sites_delete`, `pull`, `push`, `publish_site`, `image_upload`, `image_list`, `image_delete`, `bookmarks` (they wrap the Open API handlers above). Uploads over 1 MiB are automatically sent in multipart chunks (cap **25 MB**; larger returns a tool error — use the web UI or scripts). Downloads over 1 MiB page with `part` / `partSize` (base64 slices). `zip` packs a folder via `/api/archive` (base64; same 1 MiB / `part` paging; hard cap 25 MB — larger use curl on `/api/archive`). Default `delete` is soft-delete to trash; pass `hard=true` to permanently delete. Recover with `trash_list` / `trash_restore`; permanently clear with `trash_empty`. `sites_*` manage the static sites under `sites/` (see [sites.md](./sites.md)); `upload`/`delete` also work directly on `sites/<slug>/` keys. `pull` walks `agents/{global|agent|agent/project}/{skills|rules|mcp}/` and returns layered files (merge: project > agent > global); large files page like `download`. `push` writes that tree (`mcp.json` must use `${env:...}`, not raw keys). `publish_site` copies a drive folder onto `sites/{slug}/` (overwrite same names; SPA config is kept; 404 if the Sites switch is off). `image_upload` / `image_list` / `image_delete` wrap `/api/images` (public `https://<SITES_HOST>/i/{id}` + Markdown; 20 MB cap; 404 if Image Host is off).
 

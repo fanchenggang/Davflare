@@ -1,5 +1,6 @@
 import type { Handler } from "../../worker/http";
-import { storageContext } from "../_storage";
+import { canQueryIndex, countIndex } from "../_fileIndex";
+import { indexed, storageContext } from "../_storage";
 import {
   isInternalKey,
   jsonResponse,
@@ -10,6 +11,8 @@ import {
 
 interface CountsEnv {
   BUCKET: R2Bucket;
+  FILE_INDEX?: D1Database;
+  FILE_INDEX_HOST?: string;
   WEBDAV_USERNAME: string;
   WEBDAV_PASSWORD: string;
 }
@@ -65,6 +68,11 @@ export const onRequestPost: Handler<CountsEnv> = async (context) => {
   const rawPaths = Array.isArray(body.paths) ? body.paths : [];
   const paths = rawPaths.map(String).slice(0, MAX_COUNT_PATHS);
 
+  if (canQueryIndex(env, request)) {
+    const keys = paths.map(normalizeDirKey).filter((key): key is string => typeof key === "string");
+    const result = await indexed(env, index => countIndex(index, keys));
+    if (result) return jsonResponse({ counts: result });
+  }
   const counts: Record<string, number> = {};
   await Promise.all(
     paths.map(async (raw) => {

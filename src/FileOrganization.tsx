@@ -106,7 +106,7 @@ export default function FileOrganization({
           ))}
         </>
       )}
-      <Typography variant="caption">{strings.markHint}</Typography>
+      <Typography variant="caption">{lib.sync==="local"?strings.markHint:strings["workspace_"+lib.sync]}</Typography>
       {lib.error && <Alert severity="warning">{strings.localFailure}</Alert>}
     </Stack>
   );

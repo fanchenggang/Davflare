@@ -1,5 +1,6 @@
 import type { Handler } from "../../worker/http";
-import { storageContext } from "../_storage";
+import { canQueryIndex, afterKey, searchIndex } from "../_fileIndex";
+import { indexed, storageContext } from "../_storage";
 import {
   isSessionOrKeyAuthorized,
   textResponse,
@@ -7,6 +8,8 @@ import {
 
 interface SearchEnv {
   BUCKET: R2Bucket;
+  FILE_INDEX?: D1Database;
+  FILE_INDEX_HOST?: string;
   WEBDAV_USERNAME: string;
   WEBDAV_PASSWORD: string;
 }
@@ -54,6 +57,12 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   const exactName = url.searchParams.get("match") === "name";
   const items: Array<Record<string, unknown>> = [];
   let cursor: string | undefined = url.searchParams.get("cursor") || undefined;
+  let startAfter = afterKey(cursor);
+  if (canQueryIndex(env, request) && (!cursor || startAfter !== undefined)) {
+    const result = await indexed(env, index => searchIndex(index, lower, exactName, prefixRaw, startAfter ?? "", Math.ceil(limit)));
+    if (result) return Response.json(result);
+  }
+  if (startAfter !== undefined) cursor = undefined;
   let nextCursor: string | undefined;
   let hasMore = false;
   let done = false;
@@ -67,11 +76,13 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   while (!done) {
     const listing = await env.BUCKET.list({
       cursor,
+      ...(startAfter !== undefined ? { startAfter } : {}),
       prefix,
       limit: SCAN_PAGE,
       include: ["httpMetadata", "customMetadata"],
     });
 
+    startAfter = undefined;
     for (const object of listing.objects) {
       if (object.key.startsWith("_$flaredrive$/")) continue;
       const keyLower = object.key.toLowerCase();

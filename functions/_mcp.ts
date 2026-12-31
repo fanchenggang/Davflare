@@ -179,7 +179,19 @@ async function callTool(
       if (!query) return toolError("query is required");
       const limit = asOptionalNumber(args.limit);
       const cursor = typeof args.cursor === "string" ? args.cursor : undefined;
-      return wrapApiResponse(await apis.search({ query, limit, cursor }));
+      const scope = args.scope;
+      if (scope !== undefined && scope !== "files" && scope !== "all" && scope !== "marks")
+        return toolError("Invalid scope");
+      return wrapApiResponse(
+        await apis.search({
+          query,
+          limit,
+          cursor,
+          ...(scope === "all" || scope === "marks"
+            ? { scope, library: asString(args.library, "bookmarks") }
+            : {}),
+        })
+      );
     }
     case "move": {
       const from = asString(args.from);
