@@ -137,6 +137,25 @@ test("native and external ticks share leases, retry the same notification and st
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
+test("webhook redirects are rejected without forwarding the event to another origin", async () => {
+  const { send, env } = await setup(false);
+  const post = vi.fn().mockResolvedValue(Response.redirect("https://other.invalid/", 307));
+  vi.stubGlobal("fetch", post);
+  await send({
+    action: "schedule_create",
+    args: { event: "expiring", intervalMinutes: 5, notify: true },
+  });
+  await runSchedules(env, Date.now() + 100);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(post).toHaveBeenCalledWith(
+    new URL(env.ACTION_WEBHOOK_URL),
+    expect.objectContaining({ method: "POST", redirect: "manual" }),
+  );
+  expect(await (await send({ action: "schedule_list" })).json()).toMatchObject([
+    { last: { status: "delivery_failed" }, retryAttempts: 1 },
+  ]);
+});
+
 test("empty or invalid grants and direct changes cannot bypass review", async () => {
   const { request, owner, send } = await setup();
   for (const directories of [[], ["x/../work"], ["work/_$flaredrive$"], "work"]) {
