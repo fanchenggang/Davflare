@@ -163,7 +163,13 @@ const { refresh, persist } = (() => {
         renderAll();
       }
     }
-    var getOpts = state.etag ? { ifNoneMatch: state.etag, pair: state.pair } : {};
+    var getOpts = state.etag
+      ? {
+          ifNoneMatch: state.etag,
+          pair: state.pair,
+          ...(state.pair?.delta === 1 ? { base: state.model } : {}),
+        }
+      : {};
     const request = initial && !state.etag
       ? initial.then(result => result || made.client.getBookmarks(getOpts))
       : made.client.getBookmarks(getOpts);

@@ -211,7 +211,15 @@ var DavflareReplica = (() => {
       }
     }
     const tag = row.remote.etag;
-    let read = await client.getBookmarks(tag ? { ifNoneMatch: tag, pair: row.remote.pair } : {});
+    let read = await client.getBookmarks(
+      tag
+        ? {
+            ifNoneMatch: tag,
+            pair: row.remote.pair,
+            ...(row.remote.pair?.delta === 1 ? { base: row.base } : {}),
+          }
+        : {}
+    );
     if (!read.ok && read.kind === "conflict" && row.intent && !pending) {
       const repaired = await client.retryMetadata(row.intent);
       if (!repaired.ok) return fail(repaired.kind);

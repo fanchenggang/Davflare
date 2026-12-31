@@ -3,6 +3,7 @@ import { showcase } from "../functions/collections/visitor";
 import * as actions from "../functions/api/actions";
 import * as archive from "../functions/api/archive";
 import * as backup from "../functions/api/backup";
+import * as bookmarkDelta from "../functions/api/bookmark-delta";
 import * as bookmarks from "../functions/api/bookmarks";
 import * as catalog from "../functions/api/catalog";
 import * as collects from "../functions/api/collects";
@@ -29,6 +30,7 @@ import * as sponsor from "../functions/api/sponsor";
 import * as stat from "../functions/api/stat";
 import * as storage from "../functions/api/storage";
 import * as trash from "../functions/api/trash";
+import * as workspace from "../functions/api/workspace";
 import * as upload from "../functions/api/upload";
 import { onRequest as mounts } from "../functions/api/mounts/[[path]]";
 import { onRequest as collect } from "../functions/collect/[[token]]";
@@ -47,6 +49,7 @@ export const routes: ReadonlyMap<string, Methods> = new Map<string, Methods>([
   ["/api/collection-shares", { "*": collections }],
   ["/api/archive", { POST: archive.onRequestPost, GET: archive.onRequestGet }],
   ["/api/backup", { POST: backup.onRequestPost }],
+  ["/api/bookmark-delta", { POST: bookmarkDelta.onRequestPost }],
   ["/api/bookmarks", { POST: bookmarks.onRequestPost }],
   ["/api/catalog", { GET: catalog.onRequestGet }],
   ["/api/collects", { GET: collects.onRequestGet, POST: collects.onRequestPost, PATCH: collects.onRequestPatch, DELETE: collects.onRequestDelete }],
@@ -73,6 +76,7 @@ export const routes: ReadonlyMap<string, Methods> = new Map<string, Methods>([
   ["/api/stat", { GET: stat.onRequestGet }],
   ["/api/storage", { "*": storage.onRequest }],
   ["/api/trash", { GET: trash.onRequestGet, POST: trash.onRequestPost, DELETE: trash.onRequestDelete }],
+  ["/api/workspace", { "*": workspace.onRequest }],
   ["/api/upload", { POST: upload.onRequestPost, PUT: upload.onRequestPut, DELETE: upload.onRequestDelete }],
   ["/mcp", { "*": mcp }],
 ]);

@@ -137,11 +137,13 @@ export const MCP_TOOLS = [
   {
     name: "search",
     description:
-      "Search all objects by filename substring (server-side full scan). Returns matches with a nextCursor for pagination.",
+      "Search files by path. Set scope to all to include bookmark matches and enabled workspace marks, or marks to query cloud labels and smart folders. Cursors page through files.",
     inputSchema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Filename substring to match" },
+        query: { type: "string", description: "Search text" },
+        scope: { type: "string", enum: ["files", "all", "marks"], default: "files" },
+        library: { type: "string", description: "Bookmark folder for scope=all" },
         limit: {
           type: "number",
           minimum: 1,

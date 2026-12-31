@@ -1,3 +1,4 @@
+import { readWorkspace } from "./api/workspace";
 import { requestAction } from "./actions/jobs";
 import type { Env, Handler, RequestContext } from "../worker/http";
 import { StorageError, storageContext } from "./_storage";
@@ -48,6 +49,7 @@ import {
 } from "./_mcp";
 
 interface McpEnv {
+  MCP_WORKSPACE?: string;
   WEBDAV_USERNAME?: string;
   BUCKET: R2Bucket;
 }
@@ -122,7 +124,7 @@ function withRequest<T extends { BUCKET: R2Bucket }>(
   return { ...context, request } as RequestContext<T>;
 }
 
-function makeApis(context: McpContext): ToolCallApis {
+function makeApis(context: McpContext, restricted: boolean): ToolCallApis {
   const origin = new URL(context.request.url).origin;
   return {
     async bookmarks(args) {
@@ -184,13 +186,43 @@ function makeApis(context: McpContext): ToolCallApis {
       const request = cloneApiRequest(context.request, "DELETE", url);
       return deleteOnDelete(withRequest(context, request));
     },
-    async search({ query, limit, cursor }) {
+    async search({ query, limit, cursor, scope, library }) {
+      // Global labels and bookmark libraries are outside directory-scoped grants.
+      if (restricted && scope === "marks") return new Response("Workspace access denied", { status: 403 });
+      if (restricted) scope = undefined;
+      const extras: Record<string, unknown> = {};
+      const maximum = Math.min(100, Math.max(1, Math.floor(limit ?? 25)));
+      if (scope && context.env.MCP_WORKSPACE === "1" && !cursor) {
+        const data = await readWorkspace(context.env.BUCKET);
+        const match = (value: string) => value.toLowerCase().includes(query.toLowerCase());
+        extras.marks = data.marks.filter((m) => match(m.key) || match(m.tags || "")).slice(0, maximum);
+        extras.folders = data.folders.filter((f) => match(f.name) || match(f.query)).slice(0, maximum);
+      }
+      if (scope === "marks")
+        return extras.marks
+          ? Response.json(extras)
+          : new Response("Workspace access disabled or invalid cursor", { status: 403 });
+      if (scope === "all" && !cursor) {
+        const bookmarkRequest = cloneApiRequest(
+          context.request,
+          "POST",
+          new URL("/api/bookmarks", origin),
+          {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "search", query, library, limit: maximum }),
+          }
+        );
+        const result = await bookmarksOnPost(withRequest(context, bookmarkRequest));
+        if (result.ok) extras.bookmarks = await result.json();
+        else extras.bookmarksError = result.status;
+      }
       const url = new URL("/api/search", origin);
       url.searchParams.set("q", query);
       if (limit !== undefined) url.searchParams.set("limit", String(limit));
       if (cursor) url.searchParams.set("cursor", cursor);
       const request = cloneApiRequest(context.request, "GET", url);
-      return searchOnGet(withRequest(context, request));
+      const files = await searchOnGet(withRequest(context, request));
+      return scope && files.ok ? Response.json({ ...(await files.json<object>()), ...extras }) : files;
     },
     async move({ from, to, overwrite }) {
       const url = new URL("/api/rename", origin);
@@ -388,7 +420,7 @@ export const onRequest: Handler<McpEnv> = async (context) => {
   const parsed = parseJsonRpcBody(raw);
   if (!parsed.ok) return rpcResponse(parsed.body);
 
-  const apis = makeApis(context);
+  const apis = makeApis(context, !!auth.policy);
   apis.workspace = (input) => requestAction(context as RequestContext<Env>, auth, input);
   if (auth.policy) {
     const { permissions, confirm } = auth.policy;

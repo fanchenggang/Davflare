@@ -57,6 +57,7 @@ export interface ShareInfo {
   accent?: string;
   limit?: number;
   track?: boolean;
+  trend?: {date:string;views:number;downloads:number}[];
   views?: number;
   downloads?: number;
   token: string;

@@ -101,6 +101,7 @@ var DavflareDav = (function () {
           // Avoid HTTP-cache serving a stale ETag after a 412 (#71). Extension
           // SW fetch can otherwise re-GET an old body+etag and fail If-Match again.
           cache: "no-store",
+          ...(extra.delta ? {redirect:"error"} : {}),
           ...(standalone ? {redirect:"error", credentials:"omit"} : {}),
         };
         if (
@@ -120,7 +121,7 @@ var DavflareDav = (function () {
         var res = await fetchImpl(url, init);
         var text = "";
         // 304 has no body; skip reading. GET/PROPFIND otherwise need the payload.
-        if (res.status !== 304 && (method === "GET" || method === "PROPFIND")) {
+        if (res.status !== 304 && (method === "GET" || method === "PROPFIND" || extra.delta)) {
           if (res.status === 206) {
             // Only a complete representation is safe to merge and write back.
             const range = /^bytes 0-(\d+)\/(\d+)$/i.exec(res.headers.get("content-range") || "");
@@ -146,6 +147,7 @@ var DavflareDav = (function () {
           kind: res.ok ? null : mapStatusKind(res.status),
           text: text,
           etag: etag,
+          delta: res.headers?.get?.("X-Davflare-Delta") === "1",
         };
       } catch (err) {
         var aborted =
@@ -303,6 +305,64 @@ var DavflareDav = (function () {
       return res;
     }
 
+    async function digest(value) {
+      const bytes = new TextEncoder().encode(JSON.stringify(value));
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function pullDelta(options) {
+      const pair = options.pair;
+      const rows = options.base?.bookmarks;
+      if (
+        standalone ||
+        pair?.delta !== 1 ||
+        !pair.revision ||
+        !pair.metadata ||
+        pair.html !== options.ifNoneMatch ||
+        !Array.isArray(rows) ||
+        rows.length > 32768
+      )
+        return;
+      const parts = Array.from({ length: Math.ceil(rows.length / 32) }, (_, i) =>
+        rows.slice(i * 32, i * 32 + 32)
+      );
+      const blocks = await Promise.all(parts.map(digest));
+      const response = await request("POST", base + "/api/bookmark-delta", {
+        delta: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          library: decodeURIComponent(basePath),
+          html: pair.html,
+          metadata: pair.metadata,
+          blocks,
+        }),
+      });
+      if (response.status !== 200) return;
+      const data = JSON.parse(response.text);
+      if (data.unchanged === true) return { ok: true, notModified: true, etag: pair.html, pair };
+      if (
+        !Array.isArray(data.blocks) ||
+        data.blocks.length > 1024 ||
+        !Array.isArray(data.folders) ||
+        !etagForIfMatch(data.pair?.html) ||
+        !etagForIfMatch(data.pair?.metadata) ||
+        !data.pair.revision
+      )
+        return;
+      const bookmarks = data.blocks.flatMap((part, i) => (part === null ? parts[i] : part));
+      if ((await digest([data.folders, bookmarks])) !== data.digest) return;
+      const model = codec.normalizeModel({ bookmarks, folders: data.folders });
+      if (model.bookmarks.length !== bookmarks.length) return;
+      return {
+        ok: true,
+        missing: false,
+        etag: data.pair.html,
+        pair: data.pair,
+        html: "",
+        jsonText: JSON.stringify({ ...model, davflareRevision: data.pair.revision }),
+      };
+    }
+
     // Pair travels with the model, including across popup / worker restarts.
     /**
      * Load the bookmark library. Fetches html + json in parallel (#69).
@@ -310,6 +370,12 @@ var DavflareDav = (function () {
      */
     async function getBookmarks(options) {
       options = options || {};
+      if (options.base && options.pair?.delta === 1) {
+        try {
+          const delta = await pullDelta(options);
+          if (delta) return delta;
+        } catch { /* Unsupported endpoint, malformed data or a stale base: reload the pair. */ }
+      }
       var cond = {};
       if (options.ifNoneMatch) {
         cond["If-None-Match"] = options.ifNoneMatch;
@@ -357,6 +423,7 @@ var DavflareDav = (function () {
       }
       const pair = {
         html: html.etag, revision: marker,
+        ...(jres.delta && !standalone ? {delta:1} : {}),
         metadata: jres.status === 404 ? null : etagForIfMatch(jres.etag) || undefined,
       };
       return {
@@ -487,6 +554,7 @@ var DavflareDav = (function () {
         });
         jsonSaved = jres.ok;
         if (jsonSaved && res.etag) nextPair = { html: res.etag,
+          ...(jres.delta && !standalone ? {delta:1} : {}),
           metadata: etagForIfMatch(jres.etag) || undefined,
           revision };
       }

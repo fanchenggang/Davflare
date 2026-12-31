@@ -1,3 +1,4 @@
+import { recordTrend } from "../_shareTrend";
 import { visitorLanguage as acceptLanguage, visitor as PAGE_TEXT, locales, type LocaleId as Lang } from "../_locale";
 import type { Handler } from "../../worker/http";
 import { isInlineSafeMedia } from "../_contentType";
@@ -363,6 +364,7 @@ type ShareMeta = {
   accent?: string;
   limit?: number;
   track?: boolean;
+  trend?: Parameters<typeof recordTrend>[0];
   views?: string;
   downloads?: string;
   key?: string;
@@ -642,6 +644,7 @@ export const onRequestGet: Handler<ShareEnv> = async (context) => {
     const field = wantsDownload || wantsRaw ? "downloads" : "views";
     if (field === "downloads" && data.limit && Number(data.downloads) >= data.limit)
       return shareMessage(request, "limit", 410);
+    recordTrend(data.trend, field);
     data[field] = String(Number(data[field]) + 1).padStart(15, "0");
     const saved = await env.BUCKET.put(key, JSON.stringify(data), {
       onlyIf: { etagMatches: latest.etag },

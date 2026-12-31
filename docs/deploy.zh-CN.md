@@ -71,6 +71,32 @@ npm run deploy:pages
 - 静态站点和图床需给同一部署绑定独立域名，并设置 `SITES_HOST=sites.example.com`，只填主机名。切勿使用网盘管理域名。详见[站点配置](sites.zh-CN.md)。
 - [版本历史](workspace.zh-CN.md)使用独立私有 `HISTORY` 桶。[外部存储](mounts.zh-CN.md)需要 `MOUNTS_KEY`。只用 R2 网盘时可跳过这两项。
 
+## 可选的 D1 文件索引
+
+纯 R2 部署不需要改配置或迁移数据。需要加速全盘搜索、目录子项计数和文件管理中心的容量分析时，可以为每个网盘绑定一个独立的空 D1 数据库。
+
+1. 在 Cloudflare 控制台创建 D1 数据库，给 Worker 或 Pages 项目添加名为 `FILE_INDEX` 的 D1 绑定。不要把它配置成文本变量。生产和预览环境各用独立的桶和数据库。
+2. 使用 Wrangler 部署时，取消根目录 `wrangler.toml` 或 `pages/wrangler.toml` 中 `[[d1_databases]]` 示例的注释，填写实际数据库名称和 ID，再重新部署。保留现有 `BUCKET`。
+3. 登录后打开 **设置 → 存储容量**。首次使用会自动建表、分批扫描，页面打开时会持续推进。关闭页面会保留进度，下次查看容量、搜索、统计目录或读取文件清单时继续。无需手工执行 SQL，也无需配置定时任务。
+
+**数据和一致性**　文件内容、配额账本和书签库仍保存在 R2。D1 保存对象路径、大小等元数据和搜索索引，包含内部对象的键与大小，请按私有数据保护。通过 Davflare 写入、移动、删除或完成分片上传后会更新索引。直接操作 R2、通过另一个写入端修改同一桶或单独恢复数据库后，请在设置中选择 **重建索引**。外部变更在重建前可能不会出现在搜索和统计中。容量账本需要单独执行「重新统计」。
+
+**可用性与费用**　重建时和 D1 不可用时，搜索和分析回退到 R2。移除绑定即可恢复纯 R2 模式，原数据库仍需自行管理。建索引会产生 R2 列表请求和 D1 读写。文件名精确匹配使用普通索引，三个及以上字符的路径子串使用 FTS5，较短的子串可能扫描较多行。大批量写入或重建可能耗尽当日额度。参阅 [D1 计费](https://developers.cloudflare.com/d1/platform/pricing/)。
+
+自动化管理可使用拥有者凭据调用 `GET /api/storage`。绑定后返回的 `fileIndex.phase` 为 `clearing`、`building`、`busy`、`ready` 或 `unavailable`，`scanned` 是本轮已扫描对象数。使用 `PATCH /api/storage` 发送 `{"action":"rebuildIndex"}` 启动一次重建，之后用 GET 推进。存在写入时，重建请求可能返回 409，请稍后重试。
+
+**多域名部署**　同一项目绑定多个域名时，可用文本变量 `FILE_INDEX_HOST=drive.example.com` 限定使用索引查询和重建功能的域名。只填主机名，不填协议和路径。省略时所有入口均可查询索引。其他域名继续读取 R2，同一项目下各入口的写入都会维护共享索引。通过独立服务直接写桶后，仍需手动重建。
+
+## 可选的 WebDAV 成员
+
+保持 WebDAV 开启，设置 `WEBDAV_PUBLIC_READ=0`，提前建好要共享的目录。在 Worker 或 Pages 的加密 Secret `WEBDAV_MEMBERS` 中保存 JSON 数组，替换下方示例密码后重新部署。不要把密码提交到仓库。省略此 Secret 时保持原有单账号行为。公开读取模式不启用成员权限，文件仍可公开读取。
+
+```json
+[{"username":"guest","password":"<独立强密码>","role":"reader","root":"team"},{"username":"writer","password":"<另一独立强密码>","role":"editor","root":"team/docs"}]
+```
+
+最多 100 名成员，用户名必须唯一且区别于网盘拥有者。客户端以成员账号直接连接 `/webdav/team/` 或其获授权的子目录。根路径相对于主桶，不带首尾斜线。`reader` 仅允许 GET、HEAD 和 PROPFIND。`editor` 还可在目录下用 PUT 新建或覆盖文件、用 MKCOL 建目录。删除、移动、复制、锁定、分片和管理接口均不开放。依赖临时文件改名或锁定的客户端可能无法保存。成员没有独立网页工作区。移除成员后重新部署即可撤销访问。
+
 ## 功能开关
 
 拥有者在设置页（`#/settings`，账号菜单）开关五项能力。配置存在 R2 的 `_$flaredrive$/config.json`，部署后仍保留，**不要**写进 `wrangler.toml`。默认全部**开启**。

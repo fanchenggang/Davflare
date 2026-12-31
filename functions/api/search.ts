@@ -1,7 +1,8 @@
 import { listMetadata } from "./_scope";
 import { permits } from "../../shared/keyPolicy";
 import type { Handler } from "../../worker/http";
-import { storageContext } from "../_storage";
+import { canQueryIndex, afterKey, searchIndex } from "../_fileIndex";
+import { indexed, storageContext } from "../_storage";
 import {
   authorizeApiKey, verifyBasicAuth, isInternalKey,
   textResponse,
@@ -9,6 +10,8 @@ import {
 
 interface SearchEnv {
   BUCKET: R2Bucket;
+  FILE_INDEX?: D1Database;
+  FILE_INDEX_HOST?: string;
   WEBDAV_USERNAME: string;
   WEBDAV_PASSWORD: string;
 }
@@ -49,6 +52,14 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   const exactName = url.searchParams.get("match") === "name";
   const items: Array<Record<string, unknown>> = [];
   let cursor: string | undefined = url.searchParams.get("cursor") || undefined;
+  // Scoped keys must enumerate only their grants, including pagination cursors.
+  // D1 holds the full drive and remains reserved for unrestricted searches.
+  let startAfter = auth?.policy ? undefined : afterKey(cursor);
+  if (!auth?.policy && canQueryIndex(env, request) && (!cursor || startAfter !== undefined)) {
+    const result = await indexed(env, index => searchIndex(index, lower, exactName, prefixRaw, startAfter ?? "", Math.ceil(limit)));
+    if (result) return Response.json(result);
+  }
+  if (startAfter !== undefined) cursor = undefined;
   let nextCursor: string | undefined;
   let hasMore = false;
   let done = false;
@@ -60,8 +71,13 @@ export const onRequestGet: Handler<SearchEnv> = async (context) => {
   // Opt-in scan budget keeps existing exact-name and API clients compatible.
   let pages = url.searchParams.get("paged") === "1" ? 5 : Infinity;
   while (!done) {
-    const listing = await listMetadata(env.BUCKET, auth?.policy, prefix ?? "", SCAN_PAGE, cursor);
-
+    const listing = startAfter === undefined
+      ? await listMetadata(env.BUCKET, auth?.policy, prefix ?? "", SCAN_PAGE, cursor)
+      : await env.BUCKET.list({
+          startAfter, prefix, limit: SCAN_PAGE,
+          include: ["httpMetadata", "customMetadata"],
+        });
+    startAfter = undefined;
     for (const object of listing.objects) {
       if (isInternalKey(object.key) || !permits(auth?.policy, "read", object.key)) continue;
       const keyLower = object.key.toLowerCase();

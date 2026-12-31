@@ -67,3 +67,30 @@ test("recovery asks before cancelling uploads and is blocked while a write is ac
   expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))).toEqual({ action: "recover" });
   confirm.mockRestore();
 });
+
+test("keeps pure R2 free of index controls and resumes a D1 rebuild without discarding quota edits", async () => {
+  const view = render(<StorageCard />);
+  await screen.findByDisplayValue("1");
+  expect(screen.queryByText(strings.fileIndexRebuild)).not.toBeInTheDocument();
+  view.unmount();
+  const status = (phase: string) => Response.json({ ...initial, fileIndex: { phase, scanned: 42 } });
+  fetchMock.mockResolvedValueOnce(status("ready")).mockResolvedValueOnce(status("building"))
+    .mockResolvedValueOnce(status("ready"));
+  render(<StorageCard />);
+  const button = await screen.findByRole("button", { name: strings.fileIndexRebuild });
+  fireEvent.change(screen.getByLabelText(strings.storageLimit), { target: { value: "3" } });
+  fireEvent.click(button);
+  await screen.findByText(new RegExp(strings.fileIndexBuilding));
+  expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))).toEqual({ action: "rebuildIndex" });
+  await screen.findByText(strings.fileIndexReady);
+  expect(screen.getByLabelText(strings.storageLimit)).toHaveValue(3);
+});
+
+test("shows R2 fallback and allows retry when D1 is unavailable", async () => {
+  fetchMock.mockResolvedValueOnce(Response.json({ ...initial, fileIndex: { phase: "unavailable", scanned: 0 } }))
+    .mockResolvedValueOnce(Response.json({ ...initial, fileIndex: { phase: "ready", scanned: 2 } }));
+  render(<StorageCard />);
+  await screen.findByText(strings.fileIndexUnavailable);
+  fireEvent.click(screen.getAllByRole("button", { name: strings.refresh }).at(-1)!);
+  await screen.findByText(strings.fileIndexReady);
+});

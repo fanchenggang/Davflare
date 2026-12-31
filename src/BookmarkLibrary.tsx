@@ -78,6 +78,7 @@ export function driveLibraryHost(
           !(
             url.pathname.startsWith("/webdav/") ||
             url.pathname === "/api/sites" ||
+            (url.pathname === "/api/bookmark-delta" && init.method === "POST") ||
             (url.pathname === "/api/collections" && ["GET","POST","PATCH"].includes(init.method || "GET"))
           )
         )

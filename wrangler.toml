@@ -26,3 +26,9 @@ bucket_name = "webdav"
 # [[r2_buckets]]
 # binding = "HISTORY"
 # bucket_name = "davflare-private-history"
+
+# Optional rebuildable file index. Use a dedicated empty database per drive.
+# [[d1_databases]]
+# binding = "FILE_INDEX"
+# database_name = "davflare-index"
+# database_id = "<your-d1-database-id>"

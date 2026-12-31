@@ -16,6 +16,8 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import WorkspaceTools from "./WorkspaceTools";
+import type { SmartFolder } from "../shared/workspace";
 import { duplicates, scan, useLibrary } from "./app/library";
 import { strings } from "./app/strings";
 import { fileTypeCategory, formatListingSize, formatDateTime } from "./app/utils";
@@ -41,7 +43,38 @@ export default function LibraryDialog({
   onOpen: (item: RecentEntry) => void;
   onTrash: (keys: string[]) => void;
 }) {
-  const { marks, save, catalog, update, samples, error } = useLibrary()!;
+  const { marks, save, catalog, update, samples, error, folders, replace } = useLibrary()!;
+  const [folderName, setFolderName] = useState("");
+  function openFolder(folder: SmartFolder) {
+    setMode("allFiles");
+    setType(folder.type);
+    setQuery(folder.query);
+    setFrom(folder.from);
+    setUntil(folder.until);
+    setMin(folder.min);
+    setMax(folder.max);
+    setCount(50);
+    setFolderName(folder.name);
+    if (!catalog) void refresh();
+  }
+  function saveFolder() {
+    const name = folderName.trim();
+    if (!name || (folders.some((f) => f.name === name) && !window.confirm(strings.workspaceOverwrite)))
+      return;
+    try {
+      replace({
+        marks,
+        folders: [
+          ...folders.filter((f) => f.name !== name),
+          { name, query, type, min, max, from, until },
+        ],
+      });
+      setFailure("");
+      setFolderName("");
+    } catch {
+      setFailure(strings.storageUnavailable);
+    }
+  }
   const [mode, setMode] = useState("markedFiles");
   const [query, setQuery] = useState("");
   const [min, setMin] = useState("");
@@ -108,6 +141,35 @@ export default function LibraryDialog({
       <DialogTitle>{strings.library}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
+          <WorkspaceTools />
+          {!!folders.length && (
+            <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center">
+              <Typography variant="subtitle2">{strings.workspaceSmart}</Typography>
+              {folders.map((folder) => (
+                <Stack key={folder.name} direction="row">
+                  <Button
+                    disabled={progress !== null}
+                    size="small"
+                    sx={{ overflowWrap: "anywhere" }}
+                    onClick={() => openFolder(folder)}
+                  >
+                    {folder.name}
+                  </Button>
+                  <Button
+                    size="small"
+                    aria-label={strings.delete + " " + folder.name}
+                    sx={{ minWidth: 32 }}
+                    onClick={() => {
+                      if (window.confirm(strings.delete + " " + folder.name + "?"))
+                        replace({ marks, folders: folders.filter((f) => f.name !== folder.name) });
+                    }}
+                  >
+                    ×
+                  </Button>
+                </Stack>
+              ))}
+            </Stack>
+          )}
           <Typography variant="body2">{strings.indexHint}</Typography>
           {progress === null ? (
             <Button variant="outlined" onClick={refresh}>
@@ -126,9 +188,7 @@ export default function LibraryDialog({
               </Button>
             </Box>
           )}
-          {(failure || error) && (
-            <Alert severity="warning">{failure || strings.localFailure}</Alert>
-          )}
+          {(failure || error) && <Alert severity="warning">{failure || strings.localFailure}</Alert>}
           {catalog && (
             <Box>
               <Typography variant="subtitle2">
@@ -242,6 +302,21 @@ export default function LibraryDialog({
                 onChange={(e) => setUntil(e.target.value)}
               />
             </Box>
+          )}
+          {mode === "allFiles" && (
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+              <TextField
+                size="small"
+                fullWidth
+                label={strings.workspaceSmart}
+                value={folderName}
+                inputProps={{ maxLength: 60 }}
+                onChange={(e) => setFolderName(e.target.value)}
+              />
+              <Button sx={{ flexShrink: 0 }} disabled={!folderName.trim()} onClick={saveFolder}>
+                {strings.workspaceSaveFilter}
+              </Button>
+            </Stack>
           )}
           <Typography variant="caption">
             {rows.length} {strings.folderItems}

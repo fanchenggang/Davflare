@@ -71,6 +71,32 @@ Copy `.dev.vars.example` to `.dev.vars` in the root for Workers or `pages/.dev.v
 - For public sites and images, bind a separate domain to the same deployment and set `SITES_HOST=sites.example.com`. Use only the hostname. Never use the drive’s management domain. See [Sites](sites.md).
 - [Version history](workspace.md) uses a separate private `HISTORY` bucket. [External storage](mounts.md) needs `MOUNTS_KEY`. Both are optional.
 
+## Optional D1 file index
+
+R2-only drives require no changes or data migration. To accelerate drive-wide search, direct child counts and storage analysis in the file library, use a dedicated empty D1 database for each drive.
+
+1. Create a D1 database in Cloudflare and add a D1 binding named `FILE_INDEX` to the Worker or Pages project. Keep production and preview buckets and databases separate.
+2. For Wrangler deployments, uncomment the `[[d1_databases]]` example in the root or Pages Wrangler configuration, fill in the database name and ID, and redeploy. Keep the existing `BUCKET` binding.
+3. Open **Settings → Storage capacity**. Davflare creates the schema automatically and processes batches while this view is open. Progress persists between visits. Storage requests, searches, directory counts and catalog reads also advance the build. No manual SQL or scheduled trigger is required.
+
+**Data and consistency**　R2 retains file contents, quota accounting and the bookmark library. Protect D1 as private data. It stores searchable metadata, including paths, and keeps internal object keys and sizes for accounting. Davflare updates the index on writes, moves, deletes and multipart completion. After direct changes to R2, writes by another deployment or an independent database restore, select **Rebuild index**. Until then, external changes may be missing from search and statistics. Recount quota usage separately after external writes.
+
+**Availability and costs**　Search and analysis fall back to R2 during a rebuild or D1 failure. Removing the binding restores R2-only operation and leaves the database in your account. Builds incur R2 list requests and D1 reads and writes. Exact names use a regular index. Path substrings of three or more characters use FTS5. Shorter queries may scan many rows. Large imports or rebuilds can exhaust daily allowances. See [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+
+Owners can inspect `fileIndex.phase` and `fileIndex.scanned` with `GET /api/storage`. Possible phases are `clearing`, `building`, `busy`, `ready` and `unavailable`. The counter tracks objects scanned in the current build. Send `{"action":"rebuildIndex"}` once to `PATCH /api/storage`, then use GET to continue. Retry later if a concurrent write causes HTTP 409.
+
+**Multiple domains**　Set the optional text variable `FILE_INDEX_HOST=drive.example.com` to enable indexed queries and rebuild controls on one hostname. Omit it to use the index on all aliases. Other domains continue reading from R2. Writes through this deployment maintain the shared index on all aliases. An independent writer that bypasses Davflare requires a manual rebuild.
+
+## Optional WebDAV members
+
+Enable WebDAV, set `WEBDAV_PUBLIC_READ=0` and create the shared folders first. Save the following JSON array as an encrypted Worker or Pages secret named `WEBDAV_MEMBERS`, replace both passwords and redeploy. Keep credentials out of source control. Omitting the secret preserves single-owner access. Public read mode disables member rules and keeps files publicly readable.
+
+```json
+[{"username":"guest","password":"<unique-strong-password>","role":"reader","root":"team"},{"username":"writer","password":"<another-strong-password>","role":"editor","root":"team/docs"}]
+```
+
+Use up to 100 unique usernames distinct from the owner. Connect clients directly to their assigned folder, such as `/webdav/team/`. Roots are relative to the primary bucket with no leading or trailing slash. A reader can use GET, HEAD and PROPFIND. An editor can also create or overwrite files with PUT and create subfolders with MKCOL. Members cannot delete, move, copy, lock, use multipart uploads or access management APIs. Clients relying on temporary renames or locks may fail to save. Member accounts do not have separate web workspaces. Remove a member and redeploy to revoke access.
+
 ## Feature switches
 
 Owner-only Settings (`#/settings`, account menu) persist five flags in R2 at `_$flaredrive$/config.json` (survive deploys; not set in `wrangler.toml`). Default: all **on**.
