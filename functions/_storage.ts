@@ -1,7 +1,7 @@
 import type { Activity } from "../shared/workspace";
 import type { RequestContext } from "../worker/http";
 import { isCollectionObject } from "./api/_apikey";
-import { advanceIndex, indexChange, type Index, type IndexEnv, type IndexStatus } from "./_fileIndex";
+import { advanceIndex, indexChange, matchesPendingRows, type Index, type IndexEnv, type IndexStatus } from "./_fileIndex";
 import { snapshot } from "./_history";
 
 export const STORAGE_KEY = "_$flaredrive$/storage.json";
@@ -41,6 +41,23 @@ export function storageContext<Env extends { BUCKET: R2Bucket }>(context: Reques
   return { ...context, env: { ...context.env, BUCKET: storage.bucket } };
 }
 
+// A terminated request can leave a durable write reservation. Do not unlock
+// anything or release quota. Only a bounded set of old, single-object locks
+// with no reserved bytes can be checked against R2 before serving the index.
+function pendingIndexKeys(state: StorageState) {
+  const entries = Object.values(state.pending);
+  if (!state.ready || entries.length > 4) return null;
+  const keys: string[] = [];
+  for (const entry of entries) {
+    const started = Date.parse(entry.startedAt);
+    if (entry.failed || entry.bytes !== 0 || entry.partNumber !== undefined ||
+        entry.keys.length !== 1 || !entry.keys[0].startsWith("object:") ||
+        !Number.isFinite(started) || Date.now() - started < 86_400_000) return null;
+    keys.push(entry.keys[0].slice("object:".length));
+  }
+  return keys;
+}
+
 // The generation is only a cache validity token. A failed D1 write clears
 // it in the same R2 CAS that releases the reservation, including after unbinding.
 export async function fileIndexStatus(env: IndexEnv, reset = false): Promise<(IndexStatus & { generation?: string }) | undefined> {
@@ -48,18 +65,29 @@ export async function fileIndexStatus(env: IndexEnv, reset = false): Promise<(In
   const bucket = storageBucket(env.BUCKET);
   try {
     const loaded = await readState(bucket);
-    if (loaded && (!loaded.state.ready || Object.keys(loaded.state.pending).length))
-      return { phase: "busy", scanned: 0 };
+    let pending = loaded ? pendingIndexKeys(loaded.state) : [];
+    if (!pending) return { phase: "busy", scanned: 0 };
     let generation = loaded?.state.indexGeneration;
     if (!generation || reset) {
       generation = await mutate(bucket, state => {
-        if (Object.keys(state.pending).length) return undefined;
+        pending = pendingIndexKeys(state);
+        if (!pending) return undefined;
         if (reset || !state.indexGeneration) state.indexGeneration = crypto.randomUUID();
         return state.indexGeneration;
       });
     }
     if (!generation) return { phase: "busy", scanned: 0 };
-    return { ...await advanceIndex({ db: env.FILE_INDEX, generation }, bucket, STORAGE_KEY), generation };
+    const index = { db: env.FILE_INDEX, generation };
+    const status = await advanceIndex(index, bucket, STORAGE_KEY);
+    if (status.phase === "ready" && pending.length && !(await matchesPendingRows(index, bucket, pending))) {
+      // A late write may have landed without its bookkeeping. Never serve
+      // the stale generation, and let the next request rebuild it from R2.
+      await mutate(bucket, state => {
+        if (state.indexGeneration === generation) delete state.indexGeneration;
+      });
+      return { phase: "busy", scanned: 0 };
+    }
+    return { ...status, generation };
   } catch {
     return { phase: "unavailable", scanned: 0 };
   }
