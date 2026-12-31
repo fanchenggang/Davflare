@@ -297,3 +297,91 @@ it("saves a named filter, reopens it and removes it without deleting files", asy
   expect(screen.queryByText("Notes")).toBeNull();
   expect(trash).not.toHaveBeenCalled();
 });
+
+it("round-trips a local backup, rejects an invalid format and never includes private session data", async () => {
+  const scope = 'davflare.library.["https://drive.example","alice"]';
+  const mark = { key: file.key, isDir: false, star: true, tags: "travel" };
+  localStorage.setItem(scope, JSON.stringify({ marks: [mark], samples: [], base: { private: true } }));
+  const url = vi.fn(() => "blob:backup");
+  vi.stubGlobal("URL", class extends URL {
+    static override createObjectURL = url;
+    static override revokeObjectURL = vi.fn();
+  });
+  const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  render(
+    <LibraryProvider>
+      <LibraryDialog onOpen={vi.fn()} onClose={vi.fn()} onTrash={vi.fn()} />
+    </LibraryProvider>
+  );
+  click(strings.workspaceBackup);
+  expect(download).toHaveBeenCalledOnce();
+  const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
+  const text = await new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+  const data = JSON.parse(text);
+  expect(Object.keys(data).sort()).toEqual(["folders", "format", "marks"]);
+  expect(data).toMatchObject({ format: "davflare-workspace-v1", marks: [mark] });
+  click(strings.removeMark);
+  const input = screen.getByLabelText(strings.workspaceRestore);
+  const restore = (contents: string) =>
+    fireEvent.change(input, { target: { files: [{ size: contents.length, text: async () => contents }] } });
+  restore('{"format":"unknown"}');
+  await screen.findByText(strings.storageUnavailable);
+  expect(screen.queryByText("travel")).toBeNull();
+  restore(text);
+  await screen.findByText("travel");
+  expect(screen.queryByText(strings.storageUnavailable)).toBeNull();
+  expect(api).not.toHaveBeenCalled();
+});
+
+it("loads activity on demand and distinguishes disabled, failed, empty and populated logs", async () => {
+  api.mockResolvedValueOnce(Response.json({ enabled: false, events: [] }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ enabled: true, events: [] }))
+    .mockResolvedValueOnce(Response.json({ enabled: true, events: [
+      { at: file.uploaded, method: "PUT", action: "put", count: 1 },
+      { at: file.uploaded, method: "DELETE", action: "delete", count: 3 },
+    ] }));
+  render(
+    <LibraryProvider>
+      <LibraryDialog onOpen={vi.fn()} onClose={vi.fn()} onTrash={vi.fn()} />
+    </LibraryProvider>
+  );
+  expect(api).not.toHaveBeenCalled();
+  click(strings.workspaceActivity);
+  await screen.findByText(strings.workspaceAuditHint);
+  click(strings.workspaceActivity);
+  click(strings.workspaceActivity);
+  await screen.findByText(strings.storageUnavailable);
+  click(strings.workspaceActivity);
+  await screen.findByText(strings.historyEmpty);
+  click(strings.workspaceActivity);
+  click(strings.workspaceActivity);
+  await screen.findByText(/PUT .*× 1/);
+  expect(screen.getByText(/DELETE .*× 3/)).toBeInTheDocument();
+  expect(api.mock.calls.every(([path]) => path === "/api/workspace?activity=1")).toBe(true);
+});
+
+it("submits independent local edits with the remote version and keeps them if the version races", async () => {
+  const scope = 'davflare.library.["https://drive.example","alice"]';
+  const mark = { key: file.key, isDir: false, star: true, tags: "travel" };
+  localStorage.setItem(scope, JSON.stringify({ marks: [mark], samples: [], cloud: true }));
+  const remote = () => Response.json({ version: "current", marks: [], folders: [] });
+  api.mockResolvedValueOnce(remote()).mockResolvedValueOnce(new Response(null, { status: 409 }))
+    .mockResolvedValueOnce(remote()).mockResolvedValueOnce(Response.json({ version: "next" }));
+  render(
+    <LibraryProvider>
+      <LibraryDialog onOpen={vi.fn()} onClose={vi.fn()} onTrash={vi.fn()} />
+    </LibraryProvider>
+  );
+  await screen.findByText(strings.workspace_conflict);
+  expect(screen.getByText("travel")).toBeInTheDocument();
+  expect(api.mock.calls[1][1]?.method).toBe("PUT");
+  expect(JSON.parse(String(api.mock.calls[1][1]?.body))).toMatchObject({ version: "current", marks: [mark] });
+  fireEvent(window, new Event("online"));
+  await screen.findByText(strings.workspace_synced);
+  expect(JSON.parse(localStorage.getItem(scope)!).base.marks).toMatchObject([mark]);
+});
