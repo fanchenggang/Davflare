@@ -86,7 +86,9 @@ async function tick(r: Runtime, m: Monitor, etag: string, now: number) {
       try {
         const res = await fetch(url, {
           method: "POST",
-          redirect: "error",
+          // Older Workers reject redirect: "error" before sending. Leave 3xx
+          // responses to the res.ok check and never forward the event.
+          redirect: "manual",
           signal: AbortSignal.timeout(8000),
           headers: { "Content-Type": "application/json", "Idempotency-Key": id },
           body: JSON.stringify({ id, event: m.event, at, count, status: "complete" }),
