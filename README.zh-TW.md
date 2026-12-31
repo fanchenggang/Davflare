@@ -18,7 +18,7 @@
 
 準備啟用 R2 的帳號，將私有儲存貯體繫結為 `BUCKET` 並設定 `WEBDAV_USERNAME` 與 `WEBDAV_PASSWORD` 密鑰。部署後登入 `/#/setup` 並測試上傳和下載。
 
-[部署指南](website/guides/zh-TW/deploy-cloudflare-workers.md) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+[部署指南](https://davflare.com/zh-tw/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages
 
@@ -35,7 +35,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 使用專用私有儲存貯體，依指南建立 `deployment/.env`。在 `http://localhost:8080` 測試後再透過 HTTPS 開放。
 
-[部署指南](website/guides/zh-TW/docker-s3.md)
+[部署指南](https://davflare.com/zh-tw/guides/docker-s3/)
 
 ## 瀏覽器擴充功能
 
@@ -49,7 +49,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 填寫完整的 HTTPS 根位址，不會自動附加 `/webdav/`。需要 Basic、MKCOL、ETag 與條件寫入。請在各裝置使用相同的帳號和資料夾。
 
-[同步指南](website/guides/zh-TW/webdav-bookmark-sync.md) · [rclone](website/guides/zh-TW/webdav-server.md)
+[同步指南](https://davflare.com/zh-tw/guides/webdav-bookmark-sync/) · [rclone](https://davflare.com/zh-tw/guides/webdav-server/)
 
 ## 說明與贊助
 

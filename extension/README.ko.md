@@ -14,13 +14,13 @@
 
 R2를 켜고 비공개 버킷을 `BUCKET` 으로 바인딩합니다. `WEBDAV_USERNAME` 과 `WEBDAV_PASSWORD` 를 보안 비밀로 설정하세요. 배포 후 `/#/setup` 에 로그인해 업로드와 다운로드를 테스트합니다.
 
-[배포 가이드](../website/guides/ko/deploy-cloudflare-workers.md)
+[배포 가이드](https://davflare.com/ko/guides/deploy-cloudflare-workers/)
 
 ## 독립 WebDAV
 
 전체 HTTPS 루트를 입력하세요. `/webdav/` 는 추가되지 않습니다. Basic, MKCOL, ETag, 조건부 쓰기가 필요합니다. 기기마다 같은 계정과 폴더를 사용하세요.
 
-[동기화 가이드](../website/guides/ko/webdav-bookmark-sync.md)
+[동기화 가이드](https://davflare.com/ko/guides/webdav-bookmark-sync/)
 
 ## 권한 및 개인정보
 

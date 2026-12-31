@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { legacy, legacyCatalog } from "./catalog.mjs";
 
-const domains = { src: "drive", functions: "public", website: "website", extension: "extension" };
+const domains = { src: "drive", functions: "public", extension: "extension" };
 const dictionaries = Object.fromEntries(legacy.map(([file, variable]) =>
   [file, Object.keys(legacyCatalog(file, variable).en).length]));
 const files = [];

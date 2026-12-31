@@ -14,13 +14,13 @@
 
 準備啟用 R2 的帳號，將私有儲存貯體繫結為 `BUCKET` 並設定 `WEBDAV_USERNAME` 與 `WEBDAV_PASSWORD` 密鑰。部署後登入 `/#/setup` 並測試上傳和下載。
 
-[部署指南](../website/guides/zh-TW/deploy-cloudflare-workers.md)
+[部署指南](https://davflare.com/zh-tw/guides/deploy-cloudflare-workers/)
 
 ## 獨立 WebDAV
 
 填寫完整的 HTTPS 根位址，不會自動附加 `/webdav/`。需要 Basic、MKCOL、ETag 與條件寫入。請在各裝置使用相同的帳號和資料夾。
 
-[同步指南](../website/guides/zh-TW/webdav-bookmark-sync.md)
+[同步指南](https://davflare.com/zh-tw/guides/webdav-bookmark-sync/)
 
 ## 權限與隱私
 

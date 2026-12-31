@@ -14,13 +14,13 @@
 
 R2 を有効にし、非公開バケットを `BUCKET` としてバインドします。`WEBDAV_USERNAME` と `WEBDAV_PASSWORD` をシークレットに設定します。公開後は `/#/setup` にログインし、送受信を試します。
 
-[デプロイ手順](../website/guides/ja/deploy-cloudflare-workers.md)
+[デプロイ手順](https://davflare.com/ja/guides/deploy-cloudflare-workers/)
 
 ## 単独の WebDAV
 
 HTTPS の完全なルートを指定します。`/webdav/` は追加されません。Basic、MKCOL、ETag、条件付き書き込みが必要です。端末間で同じアカウントとフォルダーを使います。
 
-[同期ガイド](../website/guides/ja/webdav-bookmark-sync.md)
+[同期ガイド](https://davflare.com/ja/guides/webdav-bookmark-sync/)
 
 ## 権限とプライバシー
 

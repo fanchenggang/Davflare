@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sponsorLink } from "../../../extension/sponsorStore.js";
 import { sponsorCopy, sponsorLocale } from "../../../extension/sponsorCopy.js";
 import { ids, locales } from "../../../shared/i18n/resolve.mjs";
 
-describe("Sponsor client and website", () => {
+describe("Sponsor client links", () => {
   it("keeps each badge language across registration and support links", () => {
     for (const id of ids) {
       expect(sponsorLocale(locales[id].tag)).toBe(id);
@@ -27,14 +26,6 @@ describe("Sponsor client and website", () => {
       );
       expect(sponsorLink(lang === "zh", true)).toBe(
         "https://davflare.com/sponsor/center?lang=" + lang,
-      );
-    }
-  });
-
-  it("uses the same public key and offline verifier as the official site", () => {
-    for (const file of ["sponsorPublic.js", "sponsorVerify.js", "sponsorCopy.js", "sponsorStore.js"]) {
-      expect(readFileSync("extension/" + file, "utf8")).toBe(
-        readFileSync("website/sponsor/" + file, "utf8"),
       );
     }
   });

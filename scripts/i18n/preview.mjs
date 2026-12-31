@@ -4,9 +4,11 @@ import { join, resolve } from "node:path";
 import { build } from "vite";
 import MarkdownIt from "markdown-it";
 import { ids, locales, sitePath } from "../../shared/i18n/resolve.mjs";
-import { parseGuide } from "../../website/guides.mjs";
+import { pathToFileURL } from "node:url";
 import { readDomain } from "./catalog.mjs";
 
+const siteRoot = resolve(process.env.DAVFLARE_WEBSITE || "../Davflare-Website", "website");
+const { parseGuide } = await import(pathToFileURL(join(siteRoot, "guides.mjs")));
 const sponsorRoot = process.argv[2] || "../Davflare-Sponsor";
 const sponsorBuild = join(sponsorRoot, "test-results/i18n");
 if (!existsSync(join(sponsorBuild, "index.html")))
@@ -24,7 +26,7 @@ const labels = readDomain("drive");
 const slug = "guides/deploy-cloudflare-workers/";
 cpSync(drive, target, { recursive: true });
 cpSync(sponsorBuild, join(target, "sponsor"), { recursive: true });
-cpSync("website/style.css", join(target, "guide.css"));
+cpSync(join(siteRoot, "style.css"), join(target, "guide.css"));
 cpSync("docs/screenshots/drive-home.png", join(target, "drive-home.png"));
 
 function page(id, heading, body, link, next, label) {
@@ -49,10 +51,10 @@ for (const id of ids) {
   const filename = id === "en" ? "README.md" : "README." + locales[id].tag + ".md";
   const markdown = read(filename).replaceAll("\r\n", "\n");
   const introduction = markdown.split("\n\n").find(p => p.startsWith("**") && !p.includes("README."));
-  const file = "website/guides/" + id + "/deploy-cloudflare-workers.md";
-  // Use the real README link text and target, remapping only the Markdown path to the local site.
+  const file = join(siteRoot, "guides", id, "deploy-cloudflare-workers.md");
+  // Remap the public guide destination to the local preview.
   const tokens = md.parse(markdown, {}).flatMap(token => token.children ?? []);
-  const link = tokens.findIndex(token => token.type === "link_open" && token.attrGet("href") === file);
+  const link = tokens.findIndex(token => token.type === "link_open" && token.attrGet("href") === "https://davflare.com" + guide(id));
   if (link < 0 || !tokens[link + 1].content || !introduction) throw Error(filename + " missing guide or introduction");
   const paragraphs = markdown.split("\n\n");
   const desc = id === "zh" || id === "en" ? introduction :

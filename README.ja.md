@@ -18,7 +18,7 @@ Git と Node.js 24 を用意し、プロジェクト直下で実行します。�
 
 R2 を有効にし、非公開バケットを `BUCKET` としてバインドします。`WEBDAV_USERNAME` と `WEBDAV_PASSWORD` をシークレットに設定します。公開後は `/#/setup` にログインし、送受信を試します。
 
-[デプロイ手順](website/guides/ja/deploy-cloudflare-workers.md) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+[デプロイ手順](https://davflare.com/ja/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages
 
@@ -35,7 +35,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 専用の非公開バケットを用意し、手順に沿って `deployment/.env` を作ります。`http://localhost:8080` で試してから HTTPS で公開します。
 
-[デプロイ手順](website/guides/ja/docker-s3.md)
+[デプロイ手順](https://davflare.com/ja/guides/docker-s3/)
 
 ## ブラウザー拡張機能
 
@@ -49,7 +49,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 HTTPS の完全なルートを指定します。`/webdav/` は追加されません。Basic、MKCOL、ETag、条件付き書き込みが必要です。端末間で同じアカウントとフォルダーを使います。
 
-[同期ガイド](website/guides/ja/webdav-bookmark-sync.md) · [rclone](website/guides/ja/webdav-server.md)
+[同期ガイド](https://davflare.com/ja/guides/webdav-bookmark-sync/) · [rclone](https://davflare.com/ja/guides/webdav-server/)
 
 ## サポートと支援
 

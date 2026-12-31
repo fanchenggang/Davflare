@@ -18,7 +18,7 @@
 
 Включите R2, привяжите закрытый бакет как `BUCKET`, задайте секреты `WEBDAV_USERNAME` и `WEBDAV_PASSWORD`. После развёртывания войдите в `/#/setup` и проверьте загрузку и скачивание.
 
-[Инструкция](website/guides/ru/deploy-cloudflare-workers.md) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+[Инструкция](https://davflare.com/ru/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages
 
@@ -35,7 +35,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 Подготовьте отдельный закрытый бакет и создайте `deployment/.env` по инструкции. Проверьте `http://localhost:8080` перед открытием доступа по HTTPS.
 
-[Инструкция](website/guides/ru/docker-s3.md)
+[Инструкция](https://davflare.com/ru/guides/docker-s3/)
 
 ## Расширение для браузера
 
@@ -49,7 +49,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 Введите полный корневой адрес HTTPS. `/webdav/` не добавляется. Нужны Basic, MKCOL, ETag и условная запись. На всех устройствах используйте один аккаунт и папку.
 
-[Синхронизация](website/guides/ru/webdav-bookmark-sync.md) · [rclone](website/guides/ru/webdav-server.md)
+[Синхронизация](https://davflare.com/ru/guides/webdav-bookmark-sync/) · [rclone](https://davflare.com/ru/guides/webdav-server/)
 
 ## Помощь и поддержка
 

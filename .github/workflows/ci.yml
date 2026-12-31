@@ -84,13 +84,8 @@ jobs:
           npm run build
           npm run test:deploy
 
-      - name: Static site, adapters and standalone runtime
+      - name: Adapters and standalone runtime
         run: |
-          npm run build:site
-          node website/check.mjs
-          npm run test:site:i18n
-          node --test website/events.test.mjs website/indexnow.test.mjs
-          npx wrangler deploy --dry-run --config website/wrangler.toml
           npm ci --prefix adapters
           npm ci --prefix deployment
           npm run test:adapters

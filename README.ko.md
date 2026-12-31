@@ -18,7 +18,7 @@ Git과 Node.js 24를 설치하고 프로젝트 루트에서 실행하세요. 직
 
 R2를 켜고 비공개 버킷을 `BUCKET` 으로 바인딩합니다. `WEBDAV_USERNAME` 과 `WEBDAV_PASSWORD` 를 보안 비밀로 설정하세요. 배포 후 `/#/setup` 에 로그인해 업로드와 다운로드를 테스트합니다.
 
-[배포 가이드](website/guides/ko/deploy-cloudflare-workers.md) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
+[배포 가이드](https://davflare.com/ko/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages
 
@@ -35,7 +35,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 전용 비공개 버킷을 준비하고 가이드에 따라 `deployment/.env` 를 만듭니다. `http://localhost:8080` 에서 테스트한 후 HTTPS로 공개하세요.
 
-[배포 가이드](website/guides/ko/docker-s3.md)
+[배포 가이드](https://davflare.com/ko/guides/docker-s3/)
 
 ## 브라우저 확장 프로그램
 
@@ -49,7 +49,7 @@ npm run deploy:guided -- --check-build --project=my-davflare --bucket=my-davflar
 
 전체 HTTPS 루트를 입력하세요. `/webdav/` 는 추가되지 않습니다. Basic, MKCOL, ETag, 조건부 쓰기가 필요합니다. 기기마다 같은 계정과 폴더를 사용하세요.
 
-[동기화 가이드](website/guides/ko/webdav-bookmark-sync.md) · [rclone](website/guides/ko/webdav-server.md)
+[동기화 가이드](https://davflare.com/ko/guides/webdav-bookmark-sync/) · [rclone](https://davflare.com/ko/guides/webdav-server/)
 
 ## 도움말과 후원
 
