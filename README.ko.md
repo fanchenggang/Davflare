@@ -18,6 +18,8 @@ Git과 Node.js 24를 설치하고 프로젝트 루트에서 실행하세요. 직
 
 R2를 켜고 비공개 버킷을 `BUCKET` 으로 바인딩합니다. `WEBDAV_USERNAME` 과 `WEBDAV_PASSWORD` 를 보안 비밀로 설정하세요. 배포 후 `/#/setup` 에 로그인해 업로드와 다운로드를 테스트합니다.
 
+기본 배포는 Workers + R2입니다. 기존 Pages 또는 R2 단독 환경은 그대로 사용할 수 있습니다. 검색 속도를 높이려면 D1만 추가하세요. 다른 도구도 버킷에 직접 쓴다면 Worker에서 Cloudflare Queues를 통해 R2 알림을 받을 수 있습니다. [선택적 색인 동기화 설정](docs/worker-index-sync.md)
+
 [배포 가이드](https://davflare.com/ko/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages

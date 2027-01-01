@@ -105,7 +105,7 @@
 
 默认通过 Workers 部署。已有 Pages 实例可继续使用 Pages，或保留原 R2 桶迁移。[命令行部署、Pages 兼容与迁移](docs/deploy.zh-CN.md) · [存储容量限制](docs/storage-limits.md)
 
-[可选的 D1 文件索引](docs/deploy.zh-CN.md#可选的-d1-文件索引)可以加速搜索、目录计数和容量分析。纯 R2 用户无需修改配置。
+[可选的 D1 文件索引](docs/deploy.zh-CN.md#可选的-d1-文件索引)可以加速搜索、目录计数和容量分析。纯 R2 用户无需修改配置。D1 可独立使用，无需 Queue。其他应用也会直接写入同一桶时，可在 Worker 上选用[队列通知或定时核对](docs/worker-index-sync.zh-CN.md)。
 
 纯 R2 也支持[跨设备同步收藏与标签、智能文件夹和标记备份](docs/workspace.zh-CN.md#跨设备同步与恢复)。[按目录授权 WebDAV 成员](docs/deploy.zh-CN.md#可选的-webdav-成员)和操作记录默认关闭。
 

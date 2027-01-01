@@ -123,6 +123,12 @@ async function readState(bucket: R2Bucket) {
   return { state, etag: object.etag };
 }
 
+// Maintenance never initializes, recounts or writes the quota ledger.
+export async function stableIndexGeneration(bucket: R2Bucket) {
+  const state = (await readState(storageBucket(bucket)))?.state;
+  return state && pendingIndexKeys(state) ? state.indexGeneration : undefined;
+}
+
 export async function recentActivity(bucket: R2Bucket) {
   return (await readState(storageBucket(bucket)))?.state.activity ?? [];
 }

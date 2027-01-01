@@ -82,16 +82,27 @@ function record(o: R2Object) {
   ];
 }
 
+export const readyRevision =
+  "EXISTS (SELECT 1 FROM df_state WHERE id=1 AND generation=? AND revision=? AND phase='ready')";
+
 // A single JSON parameter avoids the 100-parameter limit on multi-row inserts.
-function upsert({ db, generation }: Index, objects: R2Object[], revision?: number) {
-  const guard = revision === undefined ? match : matchRevision;
+export function upsert(
+  { db, generation }: Index,
+  objects: R2Object[],
+  revision?: number,
+  phase: "building" | "ready" = "building",
+) {
+  const guard = revision === undefined ? match : phase === "ready" ? readyRevision : matchRevision;
   return db
     .prepare(
       `INSERT INTO df_files(key,folded,basename,size,uploaded,contentType,thumbnail,etag,isDir,internal)
     SELECT ${Array.from({ length: 10 }, (_, i) => "json_extract(value,'$[" + i + "]')").join(",")}
     FROM json_each(?) WHERE ${guard}
     ON CONFLICT(key) DO UPDATE SET size=excluded.size, uploaded=excluded.uploaded,
-    contentType=excluded.contentType, thumbnail=excluded.thumbnail, etag=excluded.etag, isDir=excluded.isDir`,
+    contentType=excluded.contentType, thumbnail=excluded.thumbnail, etag=excluded.etag, isDir=excluded.isDir
+    WHERE df_files.size IS NOT excluded.size OR df_files.uploaded IS NOT excluded.uploaded
+       OR df_files.contentType IS NOT excluded.contentType OR df_files.thumbnail IS NOT excluded.thumbnail
+       OR df_files.etag IS NOT excluded.etag OR df_files.isDir IS NOT excluded.isDir`,
     )
     .bind(
       JSON.stringify(objects.map(record)),
