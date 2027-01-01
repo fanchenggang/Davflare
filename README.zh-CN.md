@@ -39,6 +39,8 @@
 
 **上手教程**　[R2 部署](https://davflare.com/zh/guides/deploy-cloudflare-workers/) · [rclone 连接](https://davflare.com/zh/guides/webdav-server/) · [Obsidian 同步](https://davflare.com/zh/guides/obsidian-remotely-save/) · [Chrome 与 Edge 书签](https://davflare.com/zh/guides/webdav-bookmark-sync/) · [WebDAV 排错](https://davflare.com/zh/guides/webdav-errors/)
 
+**存储费用**　[R2 费用计算器](https://davflare.com/zh/guides/r2-storage-costs/) · [对比 R2 与 Amazon S3](https://davflare.com/zh/guides/r2-vs-s3/)
+
 ## 网盘
 
 - **文件管理**　拖放上传文件和文件夹，支持大文件分片上传。按文件名全盘搜索，按类型、大小和日期筛选，在线预览图片、音视频、PDF 和文本。
@@ -74,6 +76,8 @@
 </details>
 
 ## AI 使用场景
+
+**AI 网盘**　[按目录授权](https://davflare.com/zh/ai-drive/) · [用 MCP 或 CLI 预演改名](https://davflare.com/zh/guides/ai-file-organization/)
 
 ### 让 AI 助手操作网盘和书签
 

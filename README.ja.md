@@ -10,6 +10,10 @@ Cloudflare Workers と R2 で Davflare を運用し、WebDAV でファイルを�
 
 **実践ガイド**　[R2 にデプロイ](https://davflare.com/ja/guides/deploy-cloudflare-workers/) · [rclone の接続](https://davflare.com/ja/guides/webdav-server/) · [Obsidian の同期](https://davflare.com/ja/guides/obsidian-remotely-save/) · [Chrome と Edge のブックマーク](https://davflare.com/ja/guides/webdav-bookmark-sync/) · [WebDAV のエラー](https://davflare.com/ja/guides/webdav-errors/)
 
+**ストレージ料金**　[R2 料金計算機](https://davflare.com/ja/guides/r2-storage-costs/) · [R2 と Amazon S3 の料金を比較](https://davflare.com/ja/guides/r2-vs-s3/)
+
+**AI でファイル整理**　[アクセスをフォルダ単位で許可](https://davflare.com/ja/ai-drive/) · [MCP または CLI で名前の変更をプレビュー](https://davflare.com/ja/guides/ai-file-organization/)
+
 ## クイックスタート
 
 Git と Node.js 24 を用意し、プロジェクト直下で実行します。保存先は自分で選ぶ非公開のストレージです。保存やリクエストに料金が発生する場合があります。
