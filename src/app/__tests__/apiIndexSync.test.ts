@@ -13,7 +13,7 @@ const mf = new Miniflare(
     modules: true,
     script: "export default {fetch(){return new Response()}}",
     compatibilityDate: "2024-06-20",
-    d1Databases: ["queue", "cron", "raced", "busy", "http", "scheduled", "fallback", "reserved"],
+    d1Databases: ["queue", "cron", "raced", "busy", "http", "scheduled", "fallback", "reserved", "markers"],
   }),
 );
 afterAll(() => mf.dispose());
@@ -78,13 +78,47 @@ it("reconciles disjoint ranges and missed events across pages with UTF8 ordering
     { key: "file-\uE000" },
     { key: "_$flaredrive$/trash/file-a" },
   ]);
-  for (let i = 0; i < 3; i++) expect(await reconcile(env)).toBe(true);
+  const head = vi.spyOn(raw, "head");
+  for (let i = 0; i < Math.ceil(keys.length / 20); i++) {
+    head.mockClear();
+    expect(await reconcile(env)).toBe(true);
+    expect(head.mock.calls.length).toBeLessThanOrEqual(20);
+  }
   expect((await find("file-")).map((x) => x.key)).toEqual(["file-文件", "file-\uE000", "file-😀"]);
   expect(await db.prepare("SELECT count(*) FROM df_files").first("count(*)")).toBe(4);
   await raw.put("file-😀", "edited");
   await reconcile(env);
   expect(await find("😀")).toMatchObject([{ size: 6 }]);
   expect(await db.prepare("SELECT after_key FROM df_sync").first("after_key")).toBe("");
+});
+
+it("keeps parent markers when R2 lists their children first across a page boundary", async () => {
+  const { env, raw, find, db } = await create("markers");
+  const markers = ["docs", "docs/team"];
+  for (const key of markers) {
+    await raw.put(key, "", { httpMetadata: { contentType: "application/x-directory" } });
+    await syncEvents(messages(key), env);
+  }
+  const children = Array.from({ length: 205 }, (_, i) => "docs/team/" + String(i).padStart(3, "0"));
+  raw.seed(children.map(key => ({ key })));
+  const list = raw.list.bind(raw);
+  vi.spyOn(raw, "list").mockImplementationOnce(async options => {
+    const result = await list({ ...options, startAfter: "docs/team" });
+    expect(result.truncated).toBe(true);
+    return result;
+  });
+  expect(await reconcile(env)).toBe(true);
+  expect(await db.prepare("SELECT count(*) FROM df_files WHERE isDir=1").first("count(*)")).toBe(2);
+  expect(await reconcile(env)).toBe(true);
+  expect(await find("docs")).toHaveLength(207);
+  await raw.delete(markers);
+  // A failed metadata lookup must leave both the index and the scan cursor intact.
+  vi.spyOn(raw, "head").mockRejectedValueOnce(new Error("R2 unavailable"));
+  await expect(reconcile(env)).rejects.toThrow("R2 unavailable");
+  expect(await db.prepare("SELECT after_key FROM df_sync").first("after_key")).toBe("");
+  expect(await db.prepare("SELECT count(*) FROM df_files WHERE isDir=1").first("count(*)")).toBe(2);
+  expect(await reconcile(env)).toBe(true);
+  expect(await db.prepare("SELECT count(*) FROM df_files WHERE isDir=1").first("count(*)")).toBe(0);
 });
 
 it("discards stale notifications and listing snapshots when a concurrent write wins", async () => {

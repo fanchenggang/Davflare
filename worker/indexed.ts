@@ -92,8 +92,8 @@ export async function syncEvents(batch: MessageBatch, env: SyncEnv) {
   if (!(await apply(index, objects, removed))) batch.retryAll({ delaySeconds: 10 });
 }
 
-// A bounded merge of R2 and D1 key ranges also finds missed deletes. Both
-// systems use UTF-8 byte ordering, which differs from JS string ordering.
+// Compare candidate boundaries in D1's UTF-8 order, not JS UTF-16 order.
+// A listed R2 page can contain parent markers after their descendants.
 function compareKey(a: string, b: string) {
   const encoder = new TextEncoder();
   const left = encoder.encode(a),
@@ -131,15 +131,28 @@ export async function reconcile(env: SyncEnv) {
       .bind(start, limit + 1)
       .all<{ key: string }>(),
   ]);
-  if (page.truncated && !page.objects.length) return;
   const ends = [];
-  if (page.truncated) ends.push(page.objects.at(-1)!.key);
+  if (page.truncated) {
+    const end = page.objects.map(o => o.key).sort(compareKey).at(-1);
+    if (!end || compareKey(end, start) <= 0) return;
+    ends.push(end);
+  }
   if (stored.results.length > limit) ends.push(stored.results[limit - 1].key);
-  const next = ends.sort(compareKey)[0] ?? "";
+  let next = ends.sort(compareKey)[0] ?? "";
   const within = (key: string) => !next || compareKey(key, next) <= 0;
-  const objects = page.objects.filter((o) => o.key !== STORAGE_KEY && within(o.key));
-  const seen = new Set(objects.map((o) => o.key));
-  const removed = stored.results.map((row) => row.key).filter((key) => within(key) && !seen.has(key));
+  const seen = new Set(page.objects.map(o => o.key));
+  // Absence from a single page is not proof of deletion. Confirm against R2
+  // and leave excess candidates for the next tick to bound subrequests.
+  const missing = stored.results.map(row => row.key).filter(key => within(key) && !seen.has(key));
+  const checks = missing.slice(0, 20);
+  if (checks.length < missing.length) next = checks.at(-1)!;
+  const objects = page.objects.filter(o => o.key !== STORAGE_KEY && within(o.key));
+  const removed: string[] = [];
+  const current = await Promise.all(checks.map(key => env.BUCKET.head(key)));
+  current.forEach((object, i) => {
+    if (object) objects.push(object);
+    else removed.push(checks[i]);
+  });
   return apply(index, objects, removed, next);
 }
 

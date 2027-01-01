@@ -238,7 +238,9 @@ export const scheduleActions = {
 export async function runSchedules(env: Env, now = Date.now()) {
   if (!(await loadFeatureFlags(env.BUCKET)).apiKey) return;
   const request = new Request("https://davflare.invalid/api/actions");
-  env = { ...env, BUCKET: withStorageQuota(env.BUCKET, request).bucket };
+  // Monitor writes must update D1 too, or the quota ledger invalidates the entire index.
+  const { bucket } = withStorageQuota(env.BUCKET, request, undefined, undefined, undefined, env.FILE_INDEX);
+  env = { ...env, BUCKET: bucket };
   let cursor: string | undefined;
   do {
     const page = await env.BUCKET.list({ prefix, limit: 100, cursor });

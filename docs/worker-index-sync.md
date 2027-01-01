@@ -41,7 +41,7 @@ If this Worker also serves HTTP, check its domains before routing traffic. On th
 2. In the R2 bucket's event notifications, send **object creation** and **object deletion** to this queue. Preserve existing rules. Skip this step for scheduled checks alone.
 3. Create a uniquely named test object directly in R2. Find it in the drive, overwrite it with a different size, then delete it and confirm it disappears from search. Allow time for delivery or a complete scan. Keep the former deployment available until checks pass.
 
-The consumer reads current R2 metadata even for delayed deletes. Scheduled runs compare up to 150 keys per side and continue from a saved cursor. A full pass can take many intervals. A busy or rebuilding index defers synchronization. If notifications exhaust their retries, run a scheduled pass or rebuild the index. Rebuild after restoring D1 independently.
+The consumer reads current R2 metadata even for delayed deletes. Scheduled runs compare up to 150 keys per side and continue from a saved cursor. R2 can list a parent folder marker on a later page than its children. Before removing an index entry missing from the current page, the Worker checks the object with R2 HEAD. It checks up to 20 candidates per run and leaves the rest for subsequent runs. A full pass can take many intervals. A busy or rebuilding index defers synchronization. If notifications exhaust their retries, run a scheduled pass or rebuild the index. Rebuild after restoring D1 independently.
 
 ## Roll back
 

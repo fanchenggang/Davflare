@@ -5,7 +5,9 @@ import { afterEach, expect, test, vi } from "vitest";
 import { InMemoryBucket } from "../testInMemoryBucket";
 import { handleRequest } from "../../../worker";
 import { runSchedules } from "../../../functions/actions/schedule";
-import { KEYS_PREFIX } from "../../../functions/api/_apikey";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { fileIndexStatus } from "../../../functions/_storage";
+import { INTERNAL_PREFIX, KEYS_PREFIX } from "../../../functions/api/_apikey";
 import { DEFAULT_FEATURE_FLAGS, saveFeatureFlags } from "../../../functions/_flags";
 
 afterEach(() => {
@@ -135,6 +137,42 @@ test("native and external ticks share leases, retry the same notification and st
   await bucket.delete(KEYS_PREFIX + key.id + ".json");
   await runSchedules(env, now + 900000);
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test("native schedule writes keep the D1 generation and monitor metadata current", async () => {
+  const runtime = new Miniflare(
+    convertV4MiniflareOptions({
+      host: "127.0.0.1",
+      port: 0,
+      modules: true,
+      script: "export default { fetch(){return new Response()} }",
+      compatibilityDate: "2024-06-20",
+      d1Databases: ["schedules"],
+    }),
+  );
+  try {
+    const { send, env, key } = await setup(false);
+    const db = (await runtime.getD1Database("schedules")) as unknown as D1Database;
+    const indexed = { ...env, FILE_INDEX: db };
+    const created = await send({
+      action: "schedule_create",
+      args: { event: "expiring", intervalMinutes: 60, notify: false },
+    });
+    const { results } = (await created.json()) as { results: { value: { id: string } }[] };
+    const path = INTERNAL_PREFIX + "actions/schedules/" + key.id + "/" + results[0].value.id;
+    const before = await fileIndexStatus(indexed);
+    expect(before?.phase).toBe("ready");
+    const size = (await env.BUCKET.head(path))!.size;
+
+    await runSchedules(indexed, Date.now() + 100);
+
+    const updated = (await env.BUCKET.head(path))!.size;
+    expect(updated).toBeGreaterThan(size);
+    expect((await fileIndexStatus(indexed))?.generation).toBe(before!.generation);
+    expect(await db.prepare("SELECT size FROM df_files WHERE key=?").bind(path).first("size")).toBe(updated);
+  } finally {
+    await runtime.dispose();
+  }
 });
 
 test("webhook redirects are rejected without forwarding the event to another origin", async () => {
