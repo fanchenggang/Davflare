@@ -23,7 +23,11 @@ for (const id of ids) {
       }
       const home = "https://davflare.com" + locales[id].prefix + "guides/";
       if (!dir) {
-        for (const slug of ["deploy-cloudflare-workers", "obsidian-remotely-save", "webdav-server", "webdav-bookmark-sync", "webdav-errors"])
+        assert.ok(markdown.includes("](https://davflare.com" + locales[id].prefix + "ai-drive/)"), filename);
+        for (const slug of [
+          "deploy-cloudflare-workers", "obsidian-remotely-save", "webdav-server", "webdav-bookmark-sync",
+          "webdav-errors", "r2-storage-costs", "r2-vs-s3", "ai-file-organization",
+        ])
           assert.ok(markdown.includes("](" + home + slug + "/)"), filename + " missing " + slug);
       }
       for (const [, link] of markdown.matchAll(/\]\(([^\s)#]+)(?:#[^)]*)?\)/g)) {

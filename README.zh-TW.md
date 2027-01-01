@@ -10,6 +10,10 @@
 
 **操作教學**　[部署 R2](https://davflare.com/zh-tw/guides/deploy-cloudflare-workers/) · [連接 rclone](https://davflare.com/zh-tw/guides/webdav-server/) · [同步 Obsidian](https://davflare.com/zh-tw/guides/obsidian-remotely-save/) · [Chrome 與 Edge 書籤](https://davflare.com/zh-tw/guides/webdav-bookmark-sync/) · [WebDAV 疑難排解](https://davflare.com/zh-tw/guides/webdav-errors/)
 
+**儲存費用**　[R2 費用試算](https://davflare.com/zh-tw/guides/r2-storage-costs/) · [比較 R2 與 Amazon S3](https://davflare.com/zh-tw/guides/r2-vs-s3/)
+
+**AI 雲端硬碟**　[依資料夾授權](https://davflare.com/zh-tw/ai-drive/) · [用 MCP 或 CLI 預覽重新命名](https://davflare.com/zh-tw/guides/ai-file-organization/)
+
 ## 快速開始
 
 請準備 Git 和 Node.js 24，並在專案根目錄執行命令。檔案保存在你選擇的私人儲存空間。儲存和請求可能產生費用。

@@ -43,6 +43,8 @@ If Davflare helps you find files or organize your library, give it a **Star** on
 
 **Practical guides**　[Deploy on R2](https://davflare.com/guides/deploy-cloudflare-workers/) · [Connect rclone](https://davflare.com/guides/webdav-server/) · [Sync Obsidian](https://davflare.com/guides/obsidian-remotely-save/) · [Chrome and Edge bookmarks](https://davflare.com/guides/webdav-bookmark-sync/) · [WebDAV errors](https://davflare.com/guides/webdav-errors/)
 
+**Storage costs**　[R2 cost calculator](https://davflare.com/guides/r2-storage-costs/) · [Compare R2 and Amazon S3](https://davflare.com/guides/r2-vs-s3/)
+
 ## Drive
 
 - **Manage files** — Drag in files and folders, upload large files in chunks, search by filename and filter by type, size or date. Preview images, audio, video, PDFs and text in the browser.
@@ -78,6 +80,8 @@ The [extension guide](extension/README.md) also covers offline saves, library he
 </details>
 
 ## AI use cases
+
+**AI file management**　[Limit access to one folder](https://davflare.com/ai-drive/) · [Preview a rename with MCP or the CLI](https://davflare.com/guides/ai-file-organization/)
 
 ### Manage files and bookmarks with an assistant
 

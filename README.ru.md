@@ -10,6 +10,10 @@
 
 **Руководства**　[Запуск на R2](https://davflare.com/ru/guides/deploy-cloudflare-workers/) · [Подключение rclone](https://davflare.com/ru/guides/webdav-server/) · [Синхронизация Obsidian](https://davflare.com/ru/guides/obsidian-remotely-save/) · [Закладки Chrome и Edge](https://davflare.com/ru/guides/webdav-bookmark-sync/) · [Ошибки WebDAV](https://davflare.com/ru/guides/webdav-errors/)
 
+**Стоимость хранения**　[Калькулятор R2](https://davflare.com/ru/guides/r2-storage-costs/) · [Сравнение R2 и Amazon S3](https://davflare.com/ru/guides/r2-vs-s3/)
+
+**Файлы и ИИ**　[Ограничить доступ одной папкой](https://davflare.com/ru/ai-drive/) · [Проверить переименование через MCP или CLI](https://davflare.com/ru/guides/ai-file-organization/)
+
 ## Быстрый старт
 
 Установите Git и Node.js 24 и выполняйте команды в корне проекта. Данные хранятся в выбранном вами закрытом хранилище. Хранение и запросы могут быть платными.
