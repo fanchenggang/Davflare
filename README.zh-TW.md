@@ -18,6 +18,8 @@
 
 準備啟用 R2 的帳號，將私有儲存貯體繫結為 `BUCKET` 並設定 `WEBDAV_USERNAME` 與 `WEBDAV_PASSWORD` 密鑰。部署後登入 `/#/setup` 並測試上傳和下載。
 
+預設部署 Workers + R2。現有 Pages 與純 R2 部署無須變更。只想加快搜尋，可單獨啟用 D1。若其他工具也會直接寫入同一個儲存桶，可讓 Worker 透過 Cloudflare Queues 接收 R2 通知。 [設定選用的索引同步](docs/worker-index-sync.md)
+
 [部署指南](https://davflare.com/zh-tw/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages

@@ -18,6 +18,8 @@
 
 Включите R2, привяжите закрытый бакет как `BUCKET`, задайте секреты `WEBDAV_USERNAME` и `WEBDAV_PASSWORD`. После развёртывания войдите в `/#/setup` и проверьте загрузку и скачивание.
 
+По умолчанию используются Workers + R2. Для существующих проектов Pages и хранилищ только с R2 ничего менять не нужно. Для ускорения поиска достаточно D1. Если в бакет пишут другие инструменты, Worker может получать уведомления R2 через Cloudflare Queues. [Настройка синхронизации индекса](docs/worker-index-sync.md)
+
 [Инструкция](https://davflare.com/ru/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages

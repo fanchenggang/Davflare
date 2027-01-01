@@ -18,6 +18,8 @@ Git と Node.js 24 を用意し、プロジェクト直下で実行します。�
 
 R2 を有効にし、非公開バケットを `BUCKET` としてバインドします。`WEBDAV_USERNAME` と `WEBDAV_PASSWORD` をシークレットに設定します。公開後は `/#/setup` にログインし、送受信を試します。
 
+既定の構成は Workers + R2 です。既存の Pages や R2 のみの環境はそのまま使えます。検索を高速化するには D1 だけを追加できます。別のツールもバケットに書き込む場合は、Worker で Cloudflare Queues 経由の R2 通知を受信できます。 [任意のインデックス同期を設定する](docs/worker-index-sync.md)
+
 [デプロイ手順](https://davflare.com/ja/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages

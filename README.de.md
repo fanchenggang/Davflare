@@ -18,6 +18,8 @@ Installiere Git und Node.js 24 und arbeite im Projektverzeichnis. Dateien bleibe
 
 Aktiviere R2, binde den privaten Bucket als `BUCKET` ein und setze `WEBDAV_USERNAME` sowie `WEBDAV_PASSWORD` als Secrets. Prüfe nach der Anmeldung unter `/#/setup` die Funktionen und teste Upload und Download.
 
+Standard ist Workers + R2. Bestehende Pages-Projekte und reine R2-Installationen bleiben unverändert. Für schnellere Suchen genügt optional D1. Schreiben weitere Tools direkt in den Bucket, kann ein Worker R2-Meldungen über Cloudflare Queues empfangen. [Optionalen Indexabgleich einrichten](docs/worker-index-sync.md)
+
 [Installationsanleitung](https://davflare.com/de/guides/deploy-cloudflare-workers/) · [Cloudflare Workers](https://deploy.workers.cloudflare.com/?url=https://github.com/fanchenggang/Davflare)
 
 ### Cloudflare Pages

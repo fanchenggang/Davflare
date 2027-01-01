@@ -109,7 +109,7 @@ The extension’s AI features are opt-in. Semantic search and folder suggestions
 
 Workers is the default. Existing Pages deployments can stay on Pages or migrate with the same bucket. [CLI, Pages and migration guide](docs/deploy.md) · [Storage limits](docs/storage-limits.md)
 
-The [optional D1 file index](docs/deploy.md#optional-d1-file-index) accelerates search, directory counts and storage analysis. R2-only drives need no configuration changes.
+The [optional D1 file index](docs/deploy.md#optional-d1-file-index) accelerates search, directory counts and storage analysis. R2-only drives need no changes. D1 works without a queue. If other apps write to the bucket, a Worker can [process queued R2 events or run scheduled checks](docs/worker-index-sync.md).
 
 R2 alone supports [syncing favorites, tags and smart folders, and backing up marks](docs/workspace.md#sync-and-restore). [Folder-scoped WebDAV members](docs/deploy.md#optional-webdav-members) and activity logging are off by default.
 

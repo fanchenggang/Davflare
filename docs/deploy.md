@@ -79,13 +79,15 @@ R2-only drives require no changes or data migration. To accelerate drive-wide se
 2. For Wrangler deployments, uncomment the `[[d1_databases]]` example in the root or Pages Wrangler configuration, fill in the database name and ID, and redeploy. Keep the existing `BUCKET` binding.
 3. Open **Settings → Storage capacity**. Davflare creates the schema automatically and processes batches while this view is open. Progress persists between visits. Storage requests, searches, directory counts and catalog reads also advance the build. No manual SQL or scheduled trigger is required.
 
-**Data and consistency**　R2 retains file contents, quota accounting and the bookmark library. Protect D1 as private data. It stores searchable metadata, including paths, and keeps internal object keys and sizes for accounting. Davflare updates the index on writes, moves, deletes and multipart completion. After direct changes to R2, writes by another deployment or an independent database restore, select **Rebuild index**. Until then, external changes may be missing from search and statistics. Recount quota usage separately after external writes.
+**Data and consistency**　R2 retains file contents, quota accounting and the bookmark library. Protect D1 as private data. It stores searchable metadata, including paths, and keeps internal object keys and sizes for accounting. Davflare updates the index on writes, moves, deletes and multipart completion. Select **Rebuild index** after an independent database restore or after direct changes to R2 without external sync. Recount quota usage separately after external writes.
 
 **Availability and costs**　Search and analysis fall back to R2 during a rebuild or D1 failure. Removing the binding restores R2-only operation and leaves the database in your account. Builds incur R2 list requests and D1 reads and writes. Exact names use a regular index. Path substrings of three or more characters use FTS5. Shorter queries may scan many rows. Large imports or rebuilds can exhaust daily allowances. See [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
 Owners can inspect `fileIndex.phase` and `fileIndex.scanned` with `GET /api/storage`. Possible phases are `clearing`, `building`, `busy`, `ready` and `unavailable`. The counter tracks objects scanned in the current build. Send `{"action":"rebuildIndex"}` once to `PATCH /api/storage`, then use GET to continue. Retry later if a concurrent write causes HTTP 409.
 
-**Multiple domains**　Set the optional text variable `FILE_INDEX_HOST=drive.example.com` to enable indexed queries and rebuild controls on one hostname. Omit it to use the index on all aliases. Other domains continue reading from R2. Writes through this deployment maintain the shared index on all aliases. An independent writer that bypasses Davflare requires a manual rebuild.
+**Multiple domains**　Set the optional text variable `FILE_INDEX_HOST=drive.example.com` to enable indexed queries and rebuild controls on one hostname. Omit it to use the index on all aliases. Other domains continue reading from R2. Writes through this deployment maintain the shared index on all aliases.
+
+**Optional external sync**　D1 works without a queue. If other tools write directly to R2, one Worker can consume R2 events through Cloudflare Queues, compare metadata on a schedule, or do both. Existing Pages projects can continue serving the drive without a queue binding or migration. [Setup and rollback](worker-index-sync.md)
 
 ## Optional WebDAV members
 
