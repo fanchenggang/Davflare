@@ -67,9 +67,13 @@ davflare action schedule_create '{"event":"expiring","intervalMinutes":10080,"fi
 davflare action schedule_create '{"event":"received","intervalMinutes":15,"notify":true}'
 davflare action schedule_list '{"timeZone":"Asia/Shanghai"}'
 davflare action schedule_tick
+davflare action schedule_tick '{"id":"<任务 UUID>"}'
+davflare action schedule_list '{"id":"<任务 UUID>"}'
 ```
 
 - 创建时需要读取、分享和修改权限。首次执行时间可用带时区的 ISO 字符串，此后按固定分钟间隔运行，范围 5–10080。每把密钥最多 50 项，每项保留近 20 次事件。使用 `schedule_control` 传 id 和 paused 暂停或恢复，用 `schedule_cancel` 取消。
+- 单项检查建议传入 `schedule_create` 返回的任务 ID。MCP 的 `workspace` 和 HTTP API 都可传 `{"action":"schedule_tick","args":{"id":"<任务 UUID>"}}`。只检查当前密钥下这一项，未到期或已暂停时只返回状态。省略 `id` 时仍会依次检查全部任务。升级前的服务会忽略此参数，请先在 `capabilities` 中确认支持。
+- 若外部请求超时，先用同一 ID 调用 `schedule_list` 核对 `last`、`runs` 和 `retryAttempts`，避免反复恢复任务造成额外通知。在 macOS 上，可用 `caffeinate -i davflare action schedule_tick` 在这次 CLI 调用期间防止空闲休眠。长期任务建议使用 Workers Cron 或常在线的外部定时器。
 - Workers 可在 wrangler.toml 启用示例 `[triggers]`。Pages 和 Docker 用外部定时器，例如每五分钟在已安全注入该密钥的环境中执行 `davflare action schedule_tick`。创建检查不会自动安装定时器。两种触发方式共用租约。
 - `expiring` 统计未来 7 天到期的分享，`received` 轮询收件链接文件计数的正增量。不会触发任意文件写入或正文读取。直接写桶、两次轮询之间已删除的收件链接不在通知保证范围内。
 - 通知默认关闭。管理员以密钥变量配置 `ACTION_WEBHOOK_URL`，仅允许 HTTPS。启用后只向该地址发送事件 id、时间、类型、数量、状态。接收方按 `Idempotency-Key` 去重。失败退避，达到 5 次后暂停。目标变更时暂停并重新创建检查。测试请使用隔离实例。

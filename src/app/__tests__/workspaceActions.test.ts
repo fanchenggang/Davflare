@@ -109,6 +109,74 @@ test("retry only stages failed rows and rechecks mutated files", async () => {
   expect((await approve(id)).status).toBe(409);
 });
 
+test("targeted ticks skip unrelated monitors and persist the lease with the event before delivery", async () => {
+  const { send, bucket, key } = await setup(false);
+  async function create(notify: boolean) {
+    const response = await send({
+      action: "schedule_create",
+      args: { event: "expiring", intervalMinutes: 5, notify },
+    });
+    const job = (await response.json()) as { results: { value: { id: string } }[] };
+    return job.results[0].value.id;
+  }
+  const id = await create(true);
+  const other = await create(false);
+  const path = INTERNAL_PREFIX + "actions/schedules/" + key.id + "/";
+  const writes = vi.spyOn(bucket, "put");
+  const monitorWrites = () => writes.mock.calls.filter(([k]) => k.startsWith(path)).map(([k]) => k);
+  const leases: { next: number }[] = [];
+  const post = vi.fn(async () => {
+    leases.push(await (await bucket.get(path + id))!.json<{ next: number }>());
+    return new Response(null, { status: 204 });
+  });
+  vi.stubGlobal("fetch", post);
+  const tick = (id: unknown) => send({ action: "schedule_tick", args: { id } });
+  for (const bad of ["", null, "../other", 1]) expect((await tick(bad)).status).toBe(400);
+  expect((await tick(crypto.randomUUID())).status).toBe(404);
+  expect(monitorWrites()).toEqual([]);
+  const before = Date.now();
+  const rows = (await (await tick(id)).json()) as { last: { id: string } }[];
+  expect(rows).toMatchObject([{ id, last: { status: "sent" } }]);
+  expect(leases).toMatchObject([{ pending: { id: rows[0].last.id, attempts: 1 } }]);
+  expect(leases[0].next).toBeGreaterThanOrEqual(before + 300000);
+  expect(monitorWrites()).toEqual([path + id, path + id]);
+  const listed = await send({ action: "schedule_list", args: { id: other } });
+  expect(await listed.json()).toMatchObject([{ id: other }]);
+  expect(await (await tick(other)).json()).toMatchObject([{ id: other, last: { status: "complete" } }]);
+  expect(monitorWrites()).toEqual([path + id, path + id, path + other]);
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+test("a native and an external tick racing for the same event only deliver once", async () => {
+  const { send, env } = await setup(false);
+  const post = vi.fn(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", post);
+  await send({ action: "schedule_create", args: { event: "expiring", intervalMinutes: 5, notify: true } });
+  await Promise.all([runSchedules(env), send({ action: "schedule_tick" })]);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(await (await send({ action: "schedule_list" })).json()).toMatchObject([
+    { last: { status: "sent" }, runs: [{ status: "sent" }] },
+  ]);
+});
+
+test("a failed result write leaves the durable lease and never reports an unconfirmed delivery", async () => {
+  const { send, env, bucket } = await setup(false);
+  await send({ action: "schedule_create", args: { event: "expiring", intervalMinutes: 5, notify: true } });
+  const post = vi.fn().mockImplementationOnce(async () => {
+    vi.spyOn(bucket, "put").mockRejectedValueOnce(new Error("storage unavailable"));
+    return new Response(null, { status: 204 });
+  }).mockResolvedValue(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", post);
+  const first = await (await send({ action: "schedule_tick" })).json();
+  expect(first).toMatchObject([{ status: "retry_later", retryAttempts: 1 }]);
+  expect(first).not.toMatchObject([{ last: { status: "sent" } }]);
+  await send({ action: "schedule_tick" });
+  expect(post).toHaveBeenCalledTimes(1);
+  await runSchedules(env, Date.now() + 301000);
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post.mock.calls[1][1].body).toBe(post.mock.calls[0][1].body);
+});
+
 test("native and external ticks share leases, retry the same notification and stop on key revocation", async () => {
   const { send, env, bucket, key } = await setup(false);
   const fetchMock = vi

@@ -209,7 +209,9 @@ export async function verifyActions({ BASE, WEBDAV_USER, WEBDAV_PASS }, fetch, r
   const m = result(await action(direct, "schedule_create", { event: "received", intervalMinutes: 5 }));
   await post(direct, { action: "schedule_tick", dryRun: true });
   assert(!(await action(direct, "schedule_list"))[0].last);
-  assert.equal((await action(direct, "schedule_tick"))[0].last.count, 0);
+  const tick = await rpc(direct, "workspace", { action: "schedule_tick", args: { id: m.id } });
+  assert.equal(JSON.parse(tick.content[0].text)[0].last.count, 0);
+  assert.deepEqual(await action(direct, "schedule_tick"), JSON.parse(tick.content[0].text));
   result(await action(direct, "schedule_control", { id: m.id, paused: true }));
   assert((await action(direct, "schedule_list", { timeZone: "Asia/Shanghai" }))[0].paused);
   result(await action(direct, "schedule_control", { id: m.id, paused: false }));

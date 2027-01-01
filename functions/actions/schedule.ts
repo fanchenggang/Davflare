@@ -55,12 +55,16 @@ async function counts(r: Runtime) {
     (await listLinks(r, {}, true)).map((x) => [x.id, Number((x.usage as { files: number }).files)]),
   ) as Record<string, number>;
 }
-async function tick(r: Runtime, m: Monitor, etag: string, now: number) {
-  if (m.paused || m.next > now) return view(m);
-  // Claim a short lease before sending anything. Retries keep the event ID.
+async function tick(r: Runtime, current: Monitor, etag: string, now: number) {
+  if (current.paused || current.next > now) return view(current);
+  // Counting is read-only. Concurrent ticks can count, but only the ETag winner can commit or send.
+  const m: Monitor = {
+    ...current,
+    runs: current.runs?.slice(),
+    pending: current.pending && { ...current.pending },
+  };
+  let confirmed = current;
   const next = m.next + (1 + Math.floor((now - m.next) / (m.interval * 60000))) * m.interval * 60000;
-  m.next = now + 300000;
-  const lock = await save(r, m, etag);
   try {
     if (!m.pending) {
       let count = 0;
@@ -78,11 +82,14 @@ async function tick(r: Runtime, m: Monitor, etag: string, now: number) {
       if (m.destination !== (await sha256Hex(url.href))) {
         m.paused = true;
         m.last = { id, at, count, status: "destination_changed" };
-        await save(r, m, lock);
+        await save(r, m, etag);
         return view(m);
       }
+      // Persist the lease and the retry ID together before the first network side effect.
+      m.next = Math.max(now, Date.now()) + 300000;
       m.pending.attempts++;
-      const durable = await save(r, m, lock);
+      const durable = await save(r, m, etag);
+      confirmed = { ...m, runs: m.runs?.slice() };
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -110,23 +117,27 @@ async function tick(r: Runtime, m: Monitor, etag: string, now: number) {
       m.last = { id, at, count, status: "complete" };
       delete m.pending;
       m.next = next;
-      await save(r, m, lock);
+      await save(r, m, etag);
     }
     return view(m);
   } catch {
-    return { ...view(m), status: "retry_later" };
+    return { ...view(confirmed), status: "retry_later" };
   }
 }
 
-async function list(r: Runtime, run: boolean) {
+async function list(r: Runtime, run: boolean, id?: unknown) {
   const bucket = r.ctx.env.BUCKET;
-  const page = await bucket.list({ prefix: prefix + r.key.id + "/", limit: 50 });
+  const scope = prefix + r.key.id + "/";
+  if (id !== undefined) check(/^[a-f0-9-]{36}$/.test(text(id)));
+  const objects =
+    id === undefined ? (await bucket.list({ prefix: scope, limit: 50 })).objects : [{ key: scope + id }];
   const result = [];
-  for (const item of page.objects) {
+  for (const item of objects) {
     const obj = await bucket.get(item.key);
+    if (id !== undefined) check(obj, "Missing monitor", 404);
     if (!obj) continue;
     const m = await obj.json<Monitor>();
-    check(m.keyId === r.key.id);
+    check(m.keyId === r.key.id && keyOf(m) === item.key);
     result.push(run ? await tick(r, m, obj.etag, Date.now()) : view(m));
   }
   return result;
@@ -175,7 +186,7 @@ export const scheduleActions = {
     },
   ),
   schedule_list: query(
-    "timeZone? (IANA); list monitors and last 20 runs",
+    "id?, timeZone? (IANA); list monitors and last 20 runs",
     async (r, p) => {
       const timeZone = text(p.timeZone ?? "UTC");
       let formatter: Intl.DateTimeFormat;
@@ -184,14 +195,15 @@ export const scheduleActions = {
       } catch {
         throw new Failure(400, "Invalid time zone");
       }
-      return (await list(r, false)).map((m) => ({ ...m, timeZone, nextLocal: formatter.format(m.next) }));
+      return (await list(r, false, p.id)).map((m) => ({ ...m, timeZone, nextLocal: formatter.format(m.next) }));
     },
     ["read", "share"],
   ),
-  schedule_tick: query("Run due read-only checks for this key; for external cron", (r) => list(r, true), [
-    "read",
-    "share",
-  ]),
+  schedule_tick: query(
+    "id? Run one due monitor by ID or all due monitors for this key",
+    (r, p) => list(r, true, p.id),
+    ["read", "share"],
+  ),
   schedule_control: definition(
     "write",
     ["read", "share", "modify"],
